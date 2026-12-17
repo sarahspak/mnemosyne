@@ -52,8 +52,8 @@ Status is **done**, **partly**, **in progress** (being built now) or **not yet**
 Newest first.
 
 - **2026-12-17**: requirement 27 added (stems off the map, listed under their version in the panel);
-  requirement 10 amended to match. Built by two agents in parallel (map, panel) and checked on the real server (commit: COMMIT).
-- **2026-12-17**: one app, named Mnemosyne (commit: COMMIT). Repo renamed `~/repos/bounce-archive` → `~/repos/mnemosyne`; real `data/` migrated (her 5 decisions intact; backup in `data/decisions-backup-2026-12-17.json`); the old tabs' saved state moved to the Trash (`mnemosyne-old-prototype-state-2026-12-17`).
+  requirement 10 amended to match. Built by two agents in parallel (map, panel) and checked on the real server (commit: cb27b18).
+- **2026-12-17**: one app, named Mnemosyne (commit: cb27b18). Repo renamed `~/repos/bounce-archive` → `~/repos/mnemosyne`; real `data/` migrated (her 5 decisions intact; backup in `data/decisions-backup-2026-12-17.json`); the old tabs' saved state moved to the Trash (`mnemosyne-old-prototype-state-2026-12-17`).
   - The combined tab became the whole app, served at `/` with no switcher (requirement 26). Sarah named it
     Mnemosyne, after Aby Warburg's Mnemosyne Atlas and the Greek goddess of memory. The repo folder becomes
     `~/repos/mnemosyne`; the Python package stays `bounce`.
