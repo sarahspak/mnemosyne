@@ -3,18 +3,13 @@
 (laion/larger_clap_music was tried first: its text tower maps every prompt to nearly the same vector,
 cosine 0.999 between "solo piano" and "drum beat", so text search was useless. htsat-unfused works.)
 
-Setup (once; ~2 GB on the T7: venv ~0.95 GB + weights ~1.1 GB; nothing on the internal SSD or in the repo venv):
+Setup: nothing extra. torch and transformers are in the repo's uv environment (pyproject.toml), and the
+weights (~0.6 GB) live in models/hf in the repo (git-ignored). If models/hf is ever deleted, run this
+once with HF_HUB_OFFLINE=0 and the weights download again from Hugging Face (free, no account needed).
 
-    cd /Volumes/T7/agent-scratch/bounce-clap
-    UV_CACHE_DIR=$PWD/uv-cache uv venv --python 3.11 venv
-    UV_CACHE_DIR=$PWD/uv-cache uv pip install --python venv/bin/python torch "transformers<5" numpy scikit-learn
-    rm -rf uv-cache   # only needed during the install
-    # the weights download into HF_HOME on the first run below (leave out HF_HUB_OFFLINE then)
+Run (run.sh does this):
 
-Run with the T7 venv's python (torch + transformers live there, not in the repo venv):
-
-    HF_HOME=/Volumes/T7/agent-scratch/bounce-clap/hf \
-      /Volumes/T7/agent-scratch/bounce-clap/venv/bin/python prototypes/02-sonar/embed.py
+    uv run python prototypes/02-sonar/embed.py
 
 Incremental: a file already in data/02-sonar/emb/<id>.npz (made with the same model) is skipped, so re-running only embeds new
 bounces and then rebuilds the combined arrays, the t-SNE map and the neighbour lists.
@@ -43,6 +38,9 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 DATA = Path(os.environ.get("BOUNCE_DATA", ROOT / "data"))
 OUT = DATA / "02-sonar"
+os.environ.setdefault("HF_HOME", str(ROOT / "models/hf"))
+os.environ.setdefault("HF_HUB_OFFLINE", "1")
+os.environ.setdefault("TRANSFORMERS_OFFLINE", os.environ["HF_HUB_OFFLINE"])
 EMB = OUT / "emb"
 MODEL = "laion/clap-htsat-unfused"
 SR = 48000

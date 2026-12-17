@@ -1,4 +1,4 @@
-"""Long-lived CLAP text encoder. api.py starts it with the T7 venv's python on the first search.
+"""Long-lived CLAP text encoder. api.py starts it with the repo venv's python on the first search.
 
 Protocol (one JSON object per line):
   stdout first line: {"ready": true, "device": "mps", "model": ...}

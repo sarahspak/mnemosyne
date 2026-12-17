@@ -1,13 +1,13 @@
 """Sonar backend: the CLAP map and text search over CLAP window embeddings.
 
-  GET  status            what's embedded, whether the T7 venv (needed for new text queries) is there
+  GET  status            what's embedded, whether the CLAP weights (needed for new text queries) are there
   GET  map               {clap: {id: [x, y]}, neighbors: {id: [[id, cos], ...]}, manifest}
   POST search            {q?, pins?[], unpins?[], k?} -> per-file scores + best-matching window
                           q is embedded by the CLAP helper (cached, so saved searches work offline);
                           pins/unpins nudge the query toward/away from those files (Rocchio)
 
-Embeddings come from embed.py (run with the T7 venv). The text encoder runs in a long-lived helper
-subprocess (clap_helper.py) started on the first new query.
+Embeddings come from embed.py. The text encoder runs in a long-lived helper subprocess (clap_helper.py,
+the repo venv's python) started on the first new query. Weights: models/hf in the repo (git-ignored).
 """
 import json
 import os
@@ -19,9 +19,9 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-T7 = Path("/Volumes/T7/agent-scratch/bounce-clap")
-T7_PY = T7 / "venv/bin/python"
-HF_HOME = T7 / "hf"
+ROOT = HERE.parent.parent
+HF_HOME = ROOT / "models/hf"
+WEIGHTS = HF_HOME / "hub/models--laion--clap-htsat-unfused"
 
 # Survives api.py reloads (the server re-imports this module when it changes).
 _G = sys.__dict__.setdefault("_sonar_02", {"proc": None, "lock": threading.Lock(), "info": None, "cache": {}})
@@ -51,22 +51,22 @@ def _helper_state():
     p = _G["proc"]
     if p and p.poll() is None:
         return "ready" if _G["info"] else "starting"
-    return "missing" if not T7_PY.exists() else "idle"
+    return "missing" if not WEIGHTS.exists() else "idle"
 
 
 def _embed_texts(texts):
-    if not T7_PY.exists():
-        raise RuntimeError("The CLAP venv on the T7 is gone (scratch was wiped?), so new text searches "
-                           "can't be embedded. Saved searches and the map still work. To rebuild it, follow "
+    if not WEIGHTS.exists():
+        raise RuntimeError("The CLAP weights are missing from models/hf, so new text searches can't be "
+                           "embedded. Saved searches and the map still work. To fetch them again, follow "
                            "the setup lines at the top of prototypes/02-sonar/embed.py.")
     with _G["lock"]:
         p = _G["proc"]
         if not p or p.poll() is not None:
             env = {**os.environ, "HF_HOME": str(HF_HOME), "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1",
                    "TOKENIZERS_PARALLELISM": "false"}
-            p = subprocess.Popen([str(T7_PY), str(HERE / "clap_helper.py")], stdin=subprocess.PIPE,
+            p = subprocess.Popen([sys.executable, str(HERE / "clap_helper.py")], stdin=subprocess.PIPE,
                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=env,
-                                 cwd=str(T7))
+                                 cwd=str(ROOT))
             _G["proc"], _G["info"] = p, None
             first = p.stdout.readline()
             if not first:
@@ -152,7 +152,7 @@ def handle(method, path, query, body, ctx):
     if path == "status":
         man = d / "manifest.json"
         return {"embeddings": json.loads(man.read_text()) if man.exists() else None,
-                "helper": _helper_state(), "helper_info": _G["info"], "t7_venv": T7_PY.exists()}
+                "helper": _helper_state(), "helper_info": _G["info"], "weights": WEIGHTS.exists()}
     if path == "map":
         if not (d / "clap_map.json").exists():
             return {"clap": None, "neighbors": None}

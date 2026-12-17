@@ -80,9 +80,9 @@ whose Threads list its parents.
 - **Sonar:** `laion/larger_clap_music` was useless for text search (every prompt got nearly the same
   vector), so it uses `laion/clap-htsat-unfused`: 6,862 ten-second windows, embedded in 2.2 minutes.
   On rough checks its neighbours beat the librosa ones (versions of one idea in the top 5: 31% vs 27%;
-  `kin_remix_draft2` → drafts 1, 4 and 3, where librosa finds unrelated tracks). The venv and weights
-  (2.1 GB) are in `/Volumes/T7/agent-scratch/bounce-clap/`; if that folder is wiped, the map still works
-  from the saved embeddings, but text search doesn't until it's set up again (see `embed.py`).
+  `kin_remix_draft2` → drafts 1, 4 and 3, where librosa finds unrelated tracks). It runs locally on
+  the Mac GPU: torch and transformers are in the repo's uv environment and the weights (0.6 GB) are in
+  `models/hf` (git-ignored), so it works offline and with the T7 unplugged (except for the audio itself).
 - **Station:** the decks offer one version per idea and never repeat an idea already on the tape.
   Writes to the vault happen only from the wrap-up sheet, which previews every line.
 - **Lineages:** the 387 bounces are **161 pieces**: 45 families with more than one file, plus 116 single

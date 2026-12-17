@@ -1,6 +1,6 @@
 {
   "title": "Sonar",
   "tagline": "Hear the archive by moving through it; CLAP listens for words",
-  "architecture": "The embedding space is the database. Every bounce is cut into up to 24 ten-second windows and embedded with CLAP (laion/clap-htsat-unfused, run on the Mac GPU from a venv on the T7); the map, the neighbours and the text search all come from those vectors (data/02-sonar/). Sound folders are not folders but saved queries (text, plus files pinned toward or away), re-run each time, so new bounces fall in by themselves; islands are hand-drawn sets of files. The only vault write is one confirmed line under a shoebox's In the box.",
+  "architecture": "The embedding space is the database. Every bounce is cut into up to 24 ten-second windows and embedded with CLAP (laion/clap-htsat-unfused, run on the Mac GPU, weights in the repo's models/hf); the map, the neighbours and the text search all come from those vectors (data/02-sonar/). Sound folders are not folders but saved queries (text, plus files pinned toward or away), re-run each time, so new bounces fall in by themselves; islands are hand-drawn sets of files. The only vault write is one confirmed line under a shoebox's In the box.",
   "keys": "hover: hear the nearest 3 · click: play one (scrub bar) · shift-drag: draw an island · drag a dot onto a lighthouse: drop in shoebox · C: CLAP/librosa map · M: mute · F: freeze listening point · /: search · Space: play/pause · Esc: close · 0: reset zoom"
 }

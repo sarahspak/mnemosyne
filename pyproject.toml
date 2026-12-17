@@ -7,6 +7,10 @@ dependencies = [
   "numpy",
   "librosa>=0.10",
   "scikit-learn",
+  # CLAP (Sonar map + text search); weights live in models/hf, not in git
+  "torch==2.15.0",
+  "transformers==4.57.6",
+  "soundfile",
 ]
 
 [tool.uv]
