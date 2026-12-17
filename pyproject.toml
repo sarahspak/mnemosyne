@@ -1,0 +1,13 @@
+[project]
+name = "bounce-archive"
+version = "0.1.0"
+description = "Local web app to explore, sort and connect bounced audio (throwaway prototypes behind one switcher)"
+requires-python = ">=3.11"
+dependencies = [
+  "numpy",
+  "librosa>=0.10",
+  "scikit-learn",
+]
+
+[tool.uv]
+package = false
