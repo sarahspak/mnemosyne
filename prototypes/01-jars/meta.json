@@ -1,6 +1,0 @@
-{
-  "title": "Jars",
-  "tagline": "A daily hand of cards to file into sound folders by character, one home per idea; a full jar asks if it's a record.",
-  "architecture": "The file system is the database: each jar is a real folder of symlinks under /Volumes/T7/11_sound_folders (BOUNCE_JARS_ROOT), named '<YYYY-MM-DD> <original name>', and membership is read back from those folders on every request, so renaming or moving links in Finder is followed. Cards are version groups (idea_key); the hand mixes on-this-day, never-heard, near-the-fullest-jar (from the neighbour table) and a wildcard. Only 'let it lie', listening history, the day's hand, free tags and record concepts live in data/01-jars/. A jar that reaches 8 asks 'Is this a record?'; a concept can become one shoebox (shoebox new + one In the box line per member), only after a preview and a click.",
-  "keys": "Space play/pause · ←/→ (or j/k) cards · V / Shift+V flip versions · 1–9 file into jar · Shift+1–9 hear the jar (3 s of each member, then the card) · X let it lie (a year) · N new jar + file card · ? suggest, Enter take it · T free tags · Z undo · Esc stop audition"
-}

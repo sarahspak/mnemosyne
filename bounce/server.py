@@ -1,13 +1,12 @@
-"""Local server: the switcher, the prototypes, and a small JSON API over the index.
+"""Mnemosyne's local server: the app (web/) and a JSON API over the index, her decisions and the CLAP embeddings.
 
     uv run python -m bounce.server      → http://localhost:8417
 
-Shared API (all prototypes):
+  GET  /                             web/index.html; other paths are static files from web/
   GET  /api/files                    every indexed file, with parsed name fields, features, boxes it's linked from
   GET  /api/files/<id>               one file + its 12 nearest neighbours
   GET  /api/audio/<id>               the audio itself (HTTP Range, so <audio> can seek)
   GET  /api/peaks/<id>               1200 waveform peaks, 0–255
-  GET  /api/groups                   files grouped by idea_key (versions of one idea)
   GET  /api/shoeboxes                every box: stage, bpm, key, feeling, items, linked file paths
   POST /api/shoeboxes/new            {title, date?, ableton?[]}       → runs `shoebox new`
   POST /api/shoeboxes/<box>/drop     {file_id, why?}                  → one line under "In the box"
@@ -15,15 +14,14 @@ Shared API (all prototypes):
   GET  /api/vault-file?box=&file=    a file inside a box (e.g. its cover image)
   POST /api/reveal/<id>              show the file in Finder
   POST /api/open-als/<id>            open the matched Ableton set in Live
-  GET/PUT /api/state/<proto>         one JSON blob per prototype (quick storage)
-  GET/PUT /api/feedback              the switcher's notes on each prototype
-  *    /api/p/<proto>/<path>         handled by prototypes/<proto>/api.py: handle(method, path, query, body, ctx)
+  GET/PUT /api/state                 UI state {islands, searches} in data/state.json
+  families (families.py):  GET families, GET queue, GET rules,
+                           POST decide, join, split, star, title, rules, rules/delete, adopt-preview, adopted
+  CLAP (clap.py):          GET map, POST search, GET search/status
 """
-import importlib.util
 import json
 import mimetypes
 import re
-import shutil
 import sqlite3
 import subprocess
 import sys
@@ -32,16 +30,11 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import config, vault
+from . import clap, config, families, vault
 
-WEB = config.ROOT / "web"
-PROTOS = config.ROOT / "prototypes"
-STATE = config.DATA / "state"
-CACHE = config.DATA / "cache"
 JSON_FIELDS = ("dates", "tokens", "type_words")
 AUDIO_TYPES = {"wav": "audio/wav", "mp3": "audio/mpeg", "aif": "audio/aiff", "aiff": "audio/aiff",
                "flac": "audio/flac", "m4a": "audio/mp4", "ogg": "audio/ogg"}
-_modules = {}
 
 
 def db():
@@ -93,38 +86,6 @@ def one_file(fid):
         "WHERE n.file_id=? ORDER BY n.rank", (fid,))]
     d["boxes"] = box_index().get(d["path"], [])
     return d
-
-
-class Ctx:
-    """What a prototype's api.py gets."""
-    def __init__(self, proto):
-        self.proto = proto
-        self.db = db()
-        self.data_dir = config.DATA / proto
-        self.data_dir.mkdir(parents=True, exist_ok=True)
-        self.config = config
-        self.vault = vault
-        self.files = all_files
-        self.file = one_file
-
-
-def load_module(proto):
-    path = PROTOS / proto / "api.py"
-    if not path.exists():
-        return None
-    mtime = path.stat().st_mtime
-    cached = _modules.get(proto)
-    if cached and cached[0] == mtime:
-        return cached[1]
-    spec = importlib.util.spec_from_file_location(f"proto_{proto.replace('-', '_')}", path)
-    mod = importlib.util.module_from_spec(spec)
-    sys.path.insert(0, str(path.parent))
-    try:
-        spec.loader.exec_module(mod)
-    finally:
-        sys.path.remove(str(path.parent))
-    _modules[proto] = (mtime, mod)
-    return mod
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -242,13 +203,8 @@ class Handler(BaseHTTPRequestHandler):
             if method not in ("GET", "HEAD"):
                 return self.send_json({"error": "method"}, 405)
             if path == "/":
-                return self.send_file(WEB / "index.html")
-            if path == "/prototypes.json":
-                return self.send_json(list_protos())
-            m = re.match(r"^/p/([\w-]+)/?(.*)$", path)
-            if m:
-                return self.static(PROTOS / m[1], urllib.parse.unquote(m[2]))
-            return self.static(WEB, urllib.parse.unquote(path.lstrip("/")))
+                return self.send_file(config.WEB / "index.html")
+            return self.static(config.WEB, urllib.parse.unquote(path.lstrip("/")))
         except Exception as e:
             traceback.print_exc()
             try:
@@ -256,8 +212,14 @@ class Handler(BaseHTTPRequestHandler):
             except Exception:
                 pass
 
+    def reply(self, res):
+        """A module's answer: an object, or (status, object)."""
+        status, obj = res if isinstance(res, tuple) else (200, res)
+        return self.send_json(obj, status)
+
     def api(self, method, path, query):
-        parts = path.strip("/").split("/")
+        path = path.strip("/")
+        parts = path.split("/")
         head = parts[0]
         if head == "files" and len(parts) == 1:
             return self.send_json(all_files(query.get("missing") == "1"))
@@ -269,8 +231,8 @@ class Handler(BaseHTTPRequestHandler):
             if not r:
                 return self.send_json({"error": "no such file"}, 404)
             if r["ext"] in ("aif", "aiff"):  # Chrome can't play AIFF: serve a cached WAV copy
-                CACHE.mkdir(parents=True, exist_ok=True)
-                out = CACHE / f"{parts[1]}.wav"
+                config.CACHE.mkdir(parents=True, exist_ok=True)
+                out = config.CACHE / f"{parts[1]}.wav"
                 if not out.exists():
                     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", r["path"], str(out)], check=True)
                 return self.send_file(out, "audio/wav")
@@ -278,12 +240,6 @@ class Handler(BaseHTTPRequestHandler):
         if head == "peaks":
             r = db().execute("SELECT peaks FROM peaks WHERE file_id=?", (parts[1],)).fetchone()
             return self.send_bytes(r["peaks"].encode(), "application/json") if r else self.send_json([], 404)
-        if head == "groups":
-            groups = {}
-            for f in all_files():
-                if f["idea_key"]:
-                    groups.setdefault(f["idea_key"], []).append(f)
-            return self.send_json([{"idea_key": k, "files": v} for k, v in groups.items() if len(v) > 1])
         if head == "shoeboxes":
             return self.shoeboxes(method, parts[1:], query)
         if head == "vault-file":
@@ -301,34 +257,26 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"error": "no Ableton set matched"}, 404)
             subprocess.run(["open", "-R", target] if head == "reveal" else ["open", target])
             return self.send_json({"ok": True})
-        if head == "state":
-            STATE.mkdir(parents=True, exist_ok=True)
-            p = STATE / (re.sub(r"[^\w-]", "", parts[1]) + ".json")
+        if path == "state":
+            p = config.STATE_FILE
             if method == "PUT":
-                body = self.body()
+                p.parent.mkdir(parents=True, exist_ok=True)
                 tmp = p.with_suffix(".tmp")
-                tmp.write_text(json.dumps(body, indent=1))
+                tmp.write_text(json.dumps(self.body(), indent=1))
                 tmp.replace(p)
                 return self.send_json({"ok": True})
             return self.send_json(json.loads(p.read_text()) if p.exists() else None)
-        if head == "feedback":
-            p = config.DATA / "feedback.json"
-            if method == "PUT":
-                p.write_text(json.dumps(self.body(), indent=1))
-                return self.send_json({"ok": True})
-            return self.send_json(json.loads(p.read_text()) if p.exists() else {})
-        if head == "p" and len(parts) >= 2:
-            mod = load_module(parts[1])
-            if not mod:
-                return self.send_json({"error": f"{parts[1]} has no api.py"}, 404)
-            body = self.body() if method in ("POST", "PUT", "DELETE") else None
-            res = mod.handle(method, "/".join(parts[2:]), query, body, Ctx(parts[1]))
-            if isinstance(res, tuple) and len(res) == 3:  # (status, bytes, content_type)
-                return self.send_bytes(res[1], res[2], res[0])
-            if isinstance(res, tuple) and len(res) == 2 and isinstance(res[1], Path):  # (status, file path)
-                return self.send_file(res[1])
-            status, obj = res if isinstance(res, tuple) else (200, res)
-            return self.send_json(obj, status)
+        if (method == "GET" and path in families.GET_ROUTES) or (method == "POST" and path in families.POST_ROUTES):
+            body = self.body() if method == "POST" else None
+            return self.reply(families.handle(method, path, body, all_files))
+        if path == "map" and method == "GET":
+            return self.send_json(clap.sound_map())
+        if path == "search" and method == "POST":
+            return self.reply(clap.search(self.body()))
+        if path == "search/status" and method == "GET":
+            return self.send_json(clap.status())
+        if method in ("POST", "PUT", "DELETE"):
+            self.body()   # read it, so the next request on this connection starts clean
         return self.send_json({"error": "unknown endpoint"}, 404)
 
     def shoeboxes(self, method, parts, query):
@@ -349,21 +297,10 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_json({"error": "unknown shoebox call"}, 404)
 
 
-def list_protos():
-    out = []
-    for d in sorted(PROTOS.iterdir()) if PROTOS.exists() else []:
-        meta = d / "meta.json"
-        if d.is_dir() and (d / "index.html").exists():
-            m = json.loads(meta.read_text()) if meta.exists() else {}
-            out.append({"id": d.name, "title": m.get("title", d.name), "tagline": m.get("tagline", ""),
-                        "architecture": m.get("architecture", ""), "keys": m.get("keys", "")})
-    return out
-
-
 def main():
     srv = ThreadingHTTPServer(("127.0.0.1", config.PORT), Handler)
     srv.daemon_threads = True
-    print(f"bounce archive on http://localhost:{config.PORT}  (vault: {config.VAULT})", flush=True)
+    print(f"Mnemosyne on http://localhost:{config.PORT}  (vault: {config.VAULT})", flush=True)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

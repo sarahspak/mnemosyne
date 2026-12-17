@@ -1,13 +1,13 @@
 [project]
-name = "bounce-archive"
+name = "mnemosyne"
 version = "0.1.0"
-description = "Local web app to explore, sort and connect bounced audio (throwaway prototypes behind one switcher)"
+description = "Mnemosyne: a local web app to explore, sort and connect bounced audio"
 requires-python = ">=3.11"
 dependencies = [
   "numpy",
   "librosa>=0.10",
   "scikit-learn",
-  # CLAP (Sonar map + text search); weights live in models/hf, not in git
+  # CLAP (sound map + text search); weights live in models/hf, not in git
   "torch==2.15.0",
   "transformers==4.57.6",
   "soundfile",

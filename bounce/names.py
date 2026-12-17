@@ -1,6 +1,6 @@
 """Read a bounce's file name: dates, bpm, key, version, type words, and an idea key for grouping versions.
 
-Rough on purpose. Every field says where it came from so prototypes can show confidence.
+Rough on purpose. Every field says where it came from so the app can show confidence.
 """
 import datetime as dt
 import re

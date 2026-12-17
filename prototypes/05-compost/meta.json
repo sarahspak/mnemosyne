@@ -1,6 +1,0 @@
-{
-  "title": "Compost",
-  "tagline": "Sketches you don't return to rot into raw material: harvest old bounces into loops and hits, then grow new pieces from the pantry.",
-  "architecture": "Source of truth: the read-only bounces plus a freshness clock per file (last listened to or harvested here, else the file's own date) in data/05-compost/state.json; anything untouched for 6 months is in the heap. A harvest listens once with librosa (beat tracking at the bpm from the name, or the estimate, and onset detection) and renders about 8 bar-aligned loops and 8 one-shot hits from the original with ffmpeg, as 24-bit WAVs at its own sample rate; kept ones are exported to a pantry outside the archive (BOUNCE_COMPOST_ROOT, default /Volumes/T7/12_compost/<parent>/) with a _compost.json that records the parent path and offsets. 'New piece from compost' makes a shoebox dated today and links each parent sketch under Threads, after a preview of the exact lines.",
-  "keys": "1–8: loops (again to stop) · q–i: hits · shift + key: keep the pad · space: stop / listen"
-}

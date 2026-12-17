@@ -1,6 +1,0 @@
-{
-  "title": "Station",
-  "tagline": "Your archive as a late-night radio station: react to what plays, chain tracks on two decks, and the shows you keep re-airing become the album.",
-  "architecture": "Time-based, not filed: nothing is sorted. Radio picks 25-second clips weighted toward old and unheard bounces; decks suggest the next track from audio neighbours, compatible bpm/key and a different year. The truth is a listening log plus shows (running orders) in data/03-station/station.json, exported as .m3u. Shoeboxes are fed only from the wrap-up sheet: staged sketches become boxes, aired tracks get an 'aired on show' line, each previewed and ticked first.",
-  "keys": "Radio: Space skip · K keep (full track next) · X bury · L goes with the last one · B stage a box · P pause. Decks: ←/→ pick next · Space cue it · Enter mix into it · Tab note on the transition · Backspace drop the last track. 1/2/3 switch radio/decks/shows."
-}

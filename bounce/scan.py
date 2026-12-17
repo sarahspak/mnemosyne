@@ -1,8 +1,12 @@
 """Index every bounce: read-only walk of the audio folder into SQLite. Re-run any time; ids are stable.
 
     uv run python -m bounce.scan
+
+Files matching a pattern in ignore.txt (config.IGNORE) are left out, and any rows already in the index for
+them (files, features, peaks, neighbors) are deleted. analyze and embed then rebuild their maps without them.
 """
 import datetime as dt
+import fnmatch
 import hashlib
 import json
 import os
@@ -102,6 +106,40 @@ def match_project(f, projects):
     return best if best_score >= 4 else None
 
 
+def ignore_patterns():
+    """ignore.txt: one glob per line, case ignored. A line starting with # is a comment, and so is the rest of
+    a line after " #" (a # inside a name, as in "g#minor", is part of the pattern)."""
+    if not config.IGNORE.exists():
+        return []
+    out = []
+    for line in config.IGNORE.read_text().splitlines():
+        line = line.strip()
+        if line.startswith("#"):
+            continue
+        line = line.split(" #", 1)[0].split("\t#", 1)[0].strip()
+        if line:
+            out.append(line.lower())
+    return out
+
+
+def is_ignored(rel, patterns):
+    """A pattern matches the file's name, or its path relative to the audio root (for "folder/*")."""
+    rel = rel.lower()
+    name = rel.rsplit("/", 1)[-1]
+    return any(fnmatch.fnmatchcase(name, p) or fnmatch.fnmatchcase(rel, p) for p in patterns)
+
+
+def forget(db, ids):
+    """Delete every row the index holds for these files."""
+    if not ids:
+        return
+    q = ",".join("?" * len(ids))
+    db.execute(f"DELETE FROM neighbors WHERE file_id IN ({q}) OR other_id IN ({q})", [*ids, *ids])
+    for table, col in (("peaks", "file_id"), ("features", "file_id"), ("files", "id")):
+        db.execute(f"DELETE FROM {table} WHERE {col} IN ({q})", ids)
+    db.commit()
+
+
 def walk():
     root = config.AUDIO_ROOT
     for dirpath, dirnames, filenames in os.walk(root):
@@ -147,8 +185,20 @@ def main():
         sys.exit(f"{config.AUDIO_ROOT} is not mounted")
     now = dt.datetime.now().isoformat(timespec="seconds")
     db = connect()
+    patterns = ignore_patterns()
+    drop = [r["id"] for r in db.execute("SELECT id, rel FROM files") if is_ignored(r["rel"], patterns)]
+    forget(db, drop)
     known = {r["path"]: dict(r) for r in db.execute("SELECT path, size, mtime, duration, sample_rate, channels, codec, bits FROM files")}
-    rows = [build_row(p, now) for p in walk()]
+    rows, n_ignored = [], 0
+    for p in walk():
+        if is_ignored(str(p.relative_to(config.AUDIO_ROOT)), patterns):
+            n_ignored += 1
+        else:
+            rows.append(build_row(p, now))
+    print(f"ignored {n_ignored} files ({config.IGNORE.name}); removed {len(drop)} ignored files from the index",
+          flush=True)
+    if not rows:
+        sys.exit("no audio files to index")
     todo = [r for r in rows if r["path"] not in known or known[r["path"]]["size"] != r["size"]
             or known[r["path"]]["duration"] is None]
     print(f"{len(rows)} audio files, probing {len(todo)}", flush=True)

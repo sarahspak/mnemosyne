@@ -1,0 +1,7 @@
+# Bounces the app leaves out. The files stay where they are on the T7; only the app ignores them.
+# One pattern per line (* matches anything), compared with the file's name, case ignored.
+
+# Podcast episodes, not music (2026-12-17)
+*feeling_asian*
+20201108_BPandYM.mp3
+*minorlegends_ep1*

@@ -1,136 +1,56 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>bounce archive</title>
-<style>
-  :root { --bar: 44px; --ink: #e9e6df; --dim: #8b877e; --bg: #121110; --line: #2a2825; --hot: #ff6b3d; }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
-    font: 13px/1.3 ui-monospace, "SF Mono", Menlo, monospace; overflow: hidden; }
-  header { height: var(--bar); display: flex; align-items: stretch; border-bottom: 1px solid var(--line); }
-  .brand { padding: 0 16px; display: flex; align-items: center; gap: 8px; letter-spacing: .08em;
-    text-transform: uppercase; font-size: 11px; color: var(--dim); border-right: 1px solid var(--line); white-space: nowrap; }
-  .brand b { color: var(--ink); font-weight: 600; }
-  nav { display: flex; flex: 1; min-width: 0; }
-  nav button { all: unset; cursor: pointer; padding: 0 16px; display: flex; align-items: center; gap: 8px;
-    border-right: 1px solid var(--line); color: var(--dim); white-space: nowrap; position: relative; }
-  nav button:hover { color: var(--ink); background: #1b1a18; }
-  nav button.on { color: var(--ink); background: #1f1d1a; }
-  nav button.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--hot); }
-  nav kbd { font: inherit; font-size: 10px; color: var(--dim); border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; }
-  .tools { display: flex; align-items: center; gap: 4px; padding: 0 10px; border-left: 1px solid var(--line); }
-  .tools button { all: unset; cursor: pointer; padding: 4px 10px; color: var(--dim); border: 1px solid var(--line); border-radius: 3px; }
-  .tools button:hover, .tools button.on { color: var(--ink); border-color: var(--dim); }
-  main { position: absolute; top: var(--bar); left: 0; right: 0; bottom: 0; }
-  iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: none; background: #fff; }
-  iframe.on { display: block; }
-  #about { position: absolute; top: var(--bar); right: 0; width: 380px; bottom: 0; background: #181715; border-left: 1px solid var(--line);
-    padding: 16px; display: none; overflow: auto; z-index: 5; }
-  #about.open { display: block; }
-  #about h2 { margin: 0 0 4px; font-size: 15px; }
-  #about .tag { color: var(--dim); margin-bottom: 12px; }
-  #about h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); margin: 16px 0 6px; }
-  #about p { margin: 0 0 8px; white-space: pre-wrap; }
-  #about textarea { width: 100%; height: 180px; background: #0f0e0d; color: var(--ink); border: 1px solid var(--line);
-    font: inherit; padding: 8px; resize: vertical; }
-  #about .verdict { display: flex; gap: 6px; margin-top: 8px; }
-  #about .verdict button { all: unset; cursor: pointer; padding: 4px 10px; border: 1px solid var(--line); border-radius: 3px; color: var(--dim); }
-  #about .verdict button.on { color: var(--bg); background: var(--ink); }
-  #saved { color: var(--dim); font-size: 11px; margin-left: 6px; }
-  .empty { display: grid; place-items: center; height: 100%; color: var(--dim); }
-</style>
+<title>Mnemosyne</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="map.css">
+<link rel="stylesheet" href="panels.css">
+<link rel="stylesheet" href="timeline.css">
+<script src="/vendor/d3-7.9.0.min.js"></script>
 </head>
 <body>
-<header>
-  <div class="brand"><b>bounce archive</b><span id="stats"></span></div>
-  <nav id="tabs"></nav>
-  <div class="tools"><button id="aboutBtn" title="What this prototype tests, and your notes on it (N)">notes</button></div>
-</header>
-<main id="frames"><div class="empty">no prototypes yet</div></main>
-<aside id="about">
-  <h2 id="aTitle"></h2>
-  <div class="tag" id="aTag"></div>
-  <h3>architecture</h3><p id="aArch"></p>
-  <h3>keys</h3><p id="aKeys"></p>
-  <h3>your notes on this one</h3>
-  <textarea id="notes" placeholder="What works, what doesn't, what to steal for the real thing…"></textarea>
-  <div class="verdict" id="verdict">
-    <button data-v="keep">keep</button><button data-v="steal">steal parts</button><button data-v="drop">drop</button>
-    <span id="saved"></span>
+<!-- map builder -->
+<canvas id="sky"></canvas>
+<!-- backend builder: the timeline view, shown instead of the map when view = "timeline" -->
+<div id="timeline" hidden></div>
+
+<!-- lead -->
+<div id="hud" class="panel">
+  <h1>MNEMOSYNE</h1>
+  <div class="sub">Every song is a cluster of its versions. Hover to hear, click to play.</div>
+  <div class="row">
+    <button id="bLayout" title="G: pull families together, or spread every dot to its own sound">gathered</button>
+    <button id="bView" title="T: map or timeline">timeline</button>
+    <button id="bMapBy" title="C: positions from CLAP or librosa">CLAP</button>
   </div>
-</aside>
-<script type="module">
-const protos = await (await fetch("/prototypes.json")).json();
-const files = await (await fetch("/api/files")).json();
-const hours = files.reduce((s, f) => s + (f.duration || 0), 0) / 3600;
-document.getElementById("stats").textContent = `${files.length} files · ${hours.toFixed(0)} h`;
-let feedback = await (await fetch("/api/feedback")).json();
+  <div id="readout" class="mono dim"></div>
+</div>
 
-const tabs = document.getElementById("tabs"), frames = document.getElementById("frames");
-if (protos.length) frames.innerHTML = "";
-const iframes = {};
-let current = null;
+<div id="left" class="panel">
+  <nav id="tabs">
+    <button data-tab="families" class="on">Songs</button>
+    <button data-tab="queue">Same song? <b id="qn"></b></button>
+    <button data-tab="islands">Islands</button>
+    <button data-tab="searches">Searches</button>
+    <button data-tab="rules">Rules</button>
+  </nav>
+  <section id="tab-families" class="tab on"></section>  <!-- panels builder -->
+  <section id="tab-queue" class="tab"></section>        <!-- panels builder -->
+  <section id="tab-islands" class="tab"></section>      <!-- map builder -->
+  <section id="tab-searches" class="tab"></section>     <!-- map builder -->
+  <section id="tab-rules" class="tab"></section>        <!-- backend builder -->
+</div>
 
-protos.forEach((p, i) => {
-  const b = document.createElement("button");
-  b.innerHTML = `<kbd>${i + 1}</kbd>${p.title}`;
-  b.title = p.tagline;
-  b.onclick = () => show(p.id);
-  b.dataset.id = p.id;
-  tabs.append(b);
-});
+<div id="right">
+  <div id="search" class="panel"></div>   <!-- map builder -->
+  <div id="family" class="panel"></div>   <!-- panels builder -->
+</div>
 
-function show(id) {
-  const p = protos.find((x) => x.id === id) || protos[0];
-  if (!p) return;
-  for (const [k, f] of Object.entries(iframes)) {
-    if (k !== p.id) { f.classList.remove("on"); f.contentWindow?.postMessage({ type: "bounce:pause" }, "*"); }
-  }
-  if (!iframes[p.id]) {
-    const f = document.createElement("iframe");
-    f.src = `/p/${p.id}/`;
-    f.allow = "autoplay";
-    frames.append(f);
-    iframes[p.id] = f;
-  }
-  iframes[p.id].classList.add("on");
-  iframes[p.id].focus();
-  current = p;
-  tabs.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.id === p.id));
-  localStorage.setItem("bounce:proto", p.id);
-  history.replaceState(null, "", `#${p.id}`);
-  fillAbout();
-}
+<div id="deck" class="panel"></div>       <!-- map builder -->
+<div id="toast" class="panel"></div>
 
-function fillAbout() {
-  if (!current) return;
-  document.getElementById("aTitle").textContent = current.title;
-  document.getElementById("aTag").textContent = current.tagline;
-  document.getElementById("aArch").textContent = current.architecture;
-  document.getElementById("aKeys").textContent = current.keys || "–";
-  const fb = feedback[current.id] || {};
-  document.getElementById("notes").value = fb.notes || "";
-  document.querySelectorAll("#verdict button").forEach((b) => b.classList.toggle("on", b.dataset.v === fb.verdict));
-  document.getElementById("saved").textContent = fb.updated ? `saved ${fb.updated.slice(0, 16).replace("T", " ")}` : "";
-}
-
-let t;
-async function saveFb(patch) {
-  feedback[current.id] = { ...(feedback[current.id] || {}), ...patch, updated: new Date().toISOString() };
-  await fetch("/api/feedback", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(feedback) });
-  document.getElementById("saved").textContent = "saved";
-}
-document.getElementById("notes").oninput = (e) => { clearTimeout(t); t = setTimeout(() => saveFb({ notes: e.target.value }), 500); };
-document.querySelectorAll("#verdict button").forEach((b) => b.onclick = () => { saveFb({ verdict: b.dataset.v }); fillAbout(); });
-const about = document.getElementById("about"), aboutBtn = document.getElementById("aboutBtn");
-aboutBtn.onclick = () => { about.classList.toggle("open"); aboutBtn.classList.toggle("on"); };
-
-window.addEventListener("message", (e) => { if (e.data?.type === "bounce:switch" && protos[e.data.index]) show(protos[e.data.index].id); });
-window.addEventListener("keydown", (e) => {
-  if (e.altKey && /^Digit[1-9]$/.test(e.code) && protos[+e.code.slice(5) - 1]) { e.preventDefault(); show(protos[+e.code.slice(5) - 1].id); }
-});
-show(location.hash.slice(1) || localStorage.getItem("bounce:proto"));
-</script>
+<script type="module" src="app.js"></script>
 </body>
 </html>
