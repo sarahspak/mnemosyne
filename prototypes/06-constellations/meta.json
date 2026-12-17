@@ -1,0 +1,6 @@
+{
+  "title": "Constellations",
+  "tagline": "Sonar's map with Lineages' families on it: every song a cluster of its versions, joined by a line from oldest to newest; connect songs by title",
+  "architecture": "Families (Lineages' links from fingerprints, names, stems and projects, plus your title rules and confirmed 'same song?' pairs) are drawn on Sonar's CLAP map. Families start pulled together into clusters placed where their versions sound like on average; G spreads every dot to its own sound position. Your joins, splits, rejects, stars, titles and rules live in data/06-constellations/decisions.json; islands and saved searches (recipes, re-run each time) in data/state/06-constellations.json. Vault writes only after a preview: a dropped dot appends one line; Adopt makes a box with `shoebox new`.",
+  "keys": "hover: hear nearest · click: play · drag dot: onto shoebox = drop, onto another song = same song, into empty space = split · shift-drag: island · G gather/spread · T timeline · C CLAP/librosa · ↑/↓ family · Tab A/B · S star · L play the line · Q same-song queue (Y yes, R yes + rule, N no) · / search · Space · M · F · Esc"
+}

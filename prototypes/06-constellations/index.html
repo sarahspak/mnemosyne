@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Constellations</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="map.css">
+<link rel="stylesheet" href="panels.css">
+<link rel="stylesheet" href="timeline.css">
+<script src="/vendor/d3-7.9.0.min.js"></script>
+</head>
+<body>
+<!-- map builder -->
+<canvas id="sky"></canvas>
+<!-- backend builder: the timeline view, shown instead of the map when view = "timeline" -->
+<div id="timeline" hidden></div>
+
+<!-- lead -->
+<div id="hud" class="panel">
+  <h1>CONSTELLATIONS</h1>
+  <div class="sub">Every song is a cluster of its versions. Hover to hear, click to play.</div>
+  <div class="row">
+    <button id="bLayout" title="G: pull families together, or spread every dot to its own sound">gathered</button>
+    <button id="bView" title="T: map or timeline">timeline</button>
+    <button id="bMapBy" title="C: positions from CLAP or librosa">CLAP</button>
+  </div>
+  <div id="readout" class="mono dim"></div>
+</div>
+
+<div id="left" class="panel">
+  <nav id="tabs">
+    <button data-tab="families" class="on">Songs</button>
+    <button data-tab="queue">Same song? <b id="qn"></b></button>
+    <button data-tab="islands">Islands</button>
+    <button data-tab="searches">Searches</button>
+    <button data-tab="rules">Rules</button>
+  </nav>
+  <section id="tab-families" class="tab on"></section>  <!-- panels builder -->
+  <section id="tab-queue" class="tab"></section>        <!-- panels builder -->
+  <section id="tab-islands" class="tab"></section>      <!-- map builder -->
+  <section id="tab-searches" class="tab"></section>     <!-- map builder -->
+  <section id="tab-rules" class="tab"></section>        <!-- backend builder -->
+</div>
+
+<div id="right">
+  <div id="search" class="panel"></div>   <!-- map builder -->
+  <div id="family" class="panel"></div>   <!-- panels builder -->
+</div>
+
+<div id="deck" class="panel"></div>       <!-- map builder -->
+<div id="toast" class="panel"></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
