@@ -82,9 +82,14 @@ export async function launch(url, { width = 1600, height = 1000, port = 9300 + M
     wait: sleep,
     async eval(expr) {
       // replMode allows top-level await: b.eval("(await import('/p/x/store.js')).store.ui")
-      const r = await send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true, replMode: true });
+      // (replMode doesn't await a returned promise, e.g. from an async IIFE, so await it explicitly)
+      let r = await send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: false, replMode: true });
+      if (!r.exceptionDetails && r.result.subtype === "promise")
+        r = await send("Runtime.awaitPromise", { promiseObjectId: r.result.objectId, returnByValue: false });
       if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
-      return r.result.value;
+      if (!r.result.objectId) return r.result.value;
+      const v = await send("Runtime.callFunctionOn", { objectId: r.result.objectId, functionDeclaration: "function () { return this; }", returnByValue: true });
+      return v.result.value;
     },
     async key(key, o = {}) {
       const code = KEYS[key] ?? key.toUpperCase().charCodeAt(0);

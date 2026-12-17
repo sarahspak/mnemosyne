@@ -1,1 +1,58 @@
-/* timeline builder's styles */
+/* Timeline view (backend builder): Lineages' register in Sonar's sea palette. */
+#timeline { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; backdrop-filter: blur(6px);
+  --name-w: 210px; --n-w: 52px; z-index: 2; }
+#timeline[hidden] { display: none; }
+
+.tl-axis, .tl-row { display: grid; grid-template-columns: var(--name-w) minmax(0, 1fr) var(--n-w); align-items: center; }
+.tl-axis { position: sticky; top: 0; z-index: 3; height: 28px; background: #04161f; border-bottom: 1px solid var(--line); }
+.tl-axis .tl-name { padding-left: 12px; }
+.tl-axis .tl-n { text-align: right; padding-right: 12px; }
+.tl-axis .tl-track { position: relative; height: 100%; }
+.tl-axis .tl-track span { position: absolute; top: 7px; transform: translateX(5px); font: 11px var(--mono); letter-spacing: 0.1em; }
+
+.tl-row { height: 30px; border-bottom: 1px solid rgba(120, 210, 230, 0.06); cursor: pointer; scroll-margin: 32px 0 8px; }
+.tl-row:hover { background: rgba(92, 242, 200, 0.05); }
+.tl-row .tl-name { padding: 0 8px 0 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+.tl-row .tl-name small { color: var(--dim); margin-left: 6px; font: 10.5px var(--mono); }
+.tl-row .tl-name .boxed { color: var(--ping); margin-left: 5px; font-size: 11px; }
+.tl-row.solo .tl-name { color: var(--dim); }
+.tl-row .tl-n { text-align: right; padding-right: 12px; color: var(--dim); }
+
+.tl-track { position: relative; height: 100%; }
+.tl-track .yr { position: absolute; top: 0; bottom: 0; border-left: 1px solid rgba(120, 210, 230, 0.16); }
+.tl-track .qt { position: absolute; top: 0; bottom: 0; border-left: 1px dotted rgba(120, 210, 230, 0.06); }
+.tl-track .line { position: absolute; top: 16px; height: 2px; background: rgba(212, 236, 242, 0.35); border-radius: 1px; }
+.tl-track .dot { position: absolute; top: 12px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%;
+  background: var(--c); box-shadow: 0 0 6px color-mix(in srgb, var(--c) 55%, transparent); transition: transform 0.12s; }
+.tl-track .dot.single { background: transparent; border: 1.5px solid var(--c); box-shadow: none; }
+.tl-track .dot:hover { transform: scale(1.45); z-index: 2; }
+.tl-track .dot.focus { outline: 1.5px solid var(--ink); outline-offset: 2px; }
+.tl-track .dot.playing { transform: scale(1.35); outline: 2px solid var(--ping); outline-offset: 3px; z-index: 2;
+  animation: tl-ping 1.2s ease-out infinite; }
+.tl-track .dot.playing.paused { animation: none; }
+.tl-track .tick { position: absolute; top: 24px; width: 2px; height: 5px; margin-left: -1px; background: var(--dim); }
+.tl-track .tick.playing { background: var(--ping); }
+.tl-track .star { position: absolute; top: 0; margin-left: -5px; font-size: 10px; line-height: 11px; color: var(--warn); pointer-events: none;
+  text-shadow: 0 0 4px rgba(255, 180, 84, 0.6); }
+
+/* the selected family lights up; the rest step back */
+#timeline.has-sel .tl-row:not(.sel) { opacity: 0.55; }
+#timeline.has-sel .tl-row:not(.sel):hover { opacity: 0.9; }
+.tl-row.sel { background: rgba(92, 242, 200, 0.1); box-shadow: inset 3px 0 0 var(--ping); }
+.tl-row.sel .tl-name { color: var(--ping); }
+.tl-row.sel .line { background: var(--ping); }
+
+@keyframes tl-ping {
+  0% { box-shadow: 0 0 0 0 rgba(92, 242, 200, 0.6); }
+  100% { box-shadow: 0 0 0 9px rgba(92, 242, 200, 0); }
+}
+
+/* Rules tab (rules.js, backend builder) */
+.b-ruleform { display: flex; align-items: center; gap: 6px; margin: 4px 0 2px; }
+.b-ruleform input { flex: 1; min-width: 0; padding: 4px 7px; }
+.b-ruleform button { flex: none; }
+.b-eq { color: var(--ping); font: 13px var(--mono); }
+.b-rulecount { margin: 12px 0 2px; }
+.b-rule { cursor: default; }
+.b-rule .b-n { flex: none; }
+.b-rule .x { font-size: 15px; line-height: 1; }

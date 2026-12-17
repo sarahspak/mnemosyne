@@ -1,4 +1,4 @@
-# Five architectures for the bounce archive
+# Five architectures for the bounce archive (and a sixth that combines two)
 
 Three agents brainstormed in parallel, each from one angle: **interaction** (how it feels minute to
 minute), **data and intelligence** (where the truth lives, how files are understood) and **creative
@@ -91,6 +91,23 @@ whose Threads list its parents.
 - **Compost:** at 130 bpm a 4-bar loop is exactly 7.38 s, so slices are cut on the bar. Exports are 24-bit
   WAVs with a `_compost.json` sidecar, in `/Volumes/T7/12_compost/<parent>/`, a folder made only on the
   first export.
+
+## 6. Constellations: Sonar's map with Lineages' families (2026-12-17)
+
+Sarah liked Sonar's map and Lineages' families, so the sixth tab combines them. It adds a way to
+connect songs by title. The agreed list and the build contract are in
+`prototypes/06-constellations/REQUIREMENTS.md`.
+
+- Every song is a cluster of its versions on the CLAP map, joined oldest to newest. Families start
+  pulled together, and G spreads every dot to its own sound position. T switches to Lineages' timeline.
+- Title connections: an exact core-title match with nothing else backing it up goes to a "same song?"
+  queue, along with titles that contain one another, are a letter or two apart, or are initials ("htd" =
+  "hands tied down"). Y joins, R joins and saves a title rule that also catches future bounces, N never
+  asks again. On the first run there were 18 pairs, two of them obviously wrong.
+- Islands (album ideas) and saved searches come from Sonar; freeze turns a search into an island.
+- Built by three agents in parallel (backend and timeline, map and player, panels and queue), each owning
+  its own files, against a shared store and an event contract. `tools/cdp.mjs` drives headless Chrome
+  for tests, with a timeout on every step.
 
 ## Ideas not built as their own prototype
 - **Plain-text ledger (data):** the vault is the database: every keep, discard and filing is an appended
