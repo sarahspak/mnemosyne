@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lineages</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="mast">
+    <h1>Lineages</h1>
+    <p class="sub" id="stats">reading the register…</p>
+  </div>
+  <div class="controls">
+    <div class="seg" id="viewSeg">
+      <button data-v="families" class="on">Families</button>
+      <button data-v="all">All pieces</button>
+    </div>
+    <label>order
+      <select id="sort">
+        <option value="first">by first bounce</option>
+        <option value="untouched">longest untouched</option>
+        <option value="rungs">most versions</option>
+        <option value="files">most files</option>
+      </select>
+    </label>
+    <input id="q" type="search" placeholder="find a name…" autocomplete="off">
+  </div>
+</header>
+
+<main>
+  <section id="register">
+    <div class="axis" id="axis"></div>
+    <div id="rows"></div>
+  </section>
+
+  <aside id="ladderPane">
+    <div id="ladder"><p class="empty">Choose a family from the register.<br>Each row is one piece: its bounces over the years, joined by name, by Ableton project, and by audio they share.</p></div>
+    <div id="deck" class="deck">
+      <div class="deckRow">
+        <button id="play" class="big" title="space">▶</button>
+        <button id="slotA" class="slot on" title="Tab switches">A</button>
+        <button id="slotB" class="slot" title="Tab switches">B</button>
+        <div class="deckInfo" id="deckInfo">A/B: press ▶ on a rung, or the ⇅ between two rungs</div>
+      </div>
+      <canvas id="deckWave"></canvas>
+    </div>
+  </aside>
+</main>
+
+<div id="sheet" class="sheet hidden">
+  <div class="card">
+    <h2>Adopt into a shoebox</h2>
+    <p class="note">This is how an old piece gets a box: nothing is written until you press <b>Write to vault</b>. Audio is linked with file://, never copied.</p>
+    <div class="form">
+      <label>Working title <input id="adTitle"></label>
+      <label>Started <input id="adDate" readonly></label>
+      <label class="chk"><input type="checkbox" id="adStems" checked> link the stems too</label>
+    </div>
+    <h3>What will be written</h3>
+    <pre id="adPreview">…</pre>
+    <div class="actions">
+      <button id="adCancel">Cancel</button>
+      <button id="adGo" class="primary">Write to vault</button>
+    </div>
+    <p id="adResult" class="note"></p>
+  </div>
+</div>
+
+<audio id="audA" preload="none"></audio>
+<audio id="audB" preload="none"></audio>
+<script type="module" src="app.js"></script>
+</body>
+</html>

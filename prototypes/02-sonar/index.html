@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sonar</title>
+<style>
+  :root {
+    --sea0: #020b11; --sea1: #06202b; --ink: #d4ecf2; --dim: #7c9ba5; --faint: #3f5e68;
+    --ping: #5cf2c8; --line: rgba(120, 210, 230, 0.16); --panel: rgba(4, 20, 28, 0.86);
+    --warn: #ffb454; --sans: "Avenir Next", "Avenir", "Helvetica Neue", sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--sea0); color: var(--ink);
+    font: 14px/1.4 var(--sans); }
+  canvas#sea { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+  button, input, select { font: inherit; color: inherit; }
+  button { background: transparent; border: 1px solid var(--faint); border-radius: 3px; padding: 3px 9px;
+    cursor: pointer; color: var(--ink); }
+  button:hover { border-color: var(--ping); color: var(--ping); }
+  button.on { background: var(--ping); color: var(--sea0); border-color: var(--ping); }
+  select { background: #05161e; border: 1px solid var(--faint); border-radius: 3px; padding: 3px 6px; color: var(--ink); }
+  .mono { font-family: var(--mono); font-size: 12px; }
+  .dim { color: var(--dim); }
+  .panel { position: absolute; background: var(--panel); border: 1px solid var(--line); border-radius: 4px;
+    backdrop-filter: blur(6px); }
+
+  /* top-left instrument */
+  #hud { left: 14px; top: 12px; width: 268px; padding: 12px 14px; }
+  #hud h1 { margin: 0; font: 600 13px/1 var(--mono); letter-spacing: 0.42em; color: var(--ping); }
+  #hud .sub { margin: 6px 0 10px; color: var(--dim); font-size: 12.5px; }
+  .row { display: flex; align-items: center; gap: 6px; margin: 8px 0; flex-wrap: wrap; }
+  .lbl { font: 11px var(--mono); letter-spacing: 0.12em; color: var(--dim); text-transform: uppercase; }
+  #era { width: 100%; accent-color: var(--ping); }
+  #eraLbl { font: 12px var(--mono); color: var(--ink); }
+  #years { display: flex; gap: 10px; font: 11.5px var(--mono); flex-wrap: wrap; }
+  #years i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+  #readout { font: 12px var(--mono); color: var(--dim); min-height: 1.4em; }
+  #readout b { color: var(--warn); font-weight: 500; }
+
+  /* left: islands */
+  #left { left: 14px; top: 300px; width: 268px; max-height: calc(100% - 314px); overflow: auto; padding: 10px 14px; }
+  .item { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line);
+    cursor: pointer; }
+  .item:last-child { border-bottom: 0; }
+  .item .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .x { opacity: 0; border: 0; padding: 0 4px; color: var(--dim); }
+  .item:hover .x { opacity: 1; }
+  .sw { width: 10px; height: 10px; border-radius: 2px; flex: none; }
+  .hint { color: var(--dim); font-size: 12.5px; margin: 4px 0; }
+
+  /* right: search */
+  #right { right: 14px; top: 12px; width: 360px; max-height: calc(100% - 24px); display: flex; flex-direction: column; }
+  #right .head { padding: 12px 14px 8px; }
+  #q { width: 100%; background: rgba(0,0,0,0.35); border: 1px solid var(--faint); border-radius: 3px;
+    padding: 8px 10px; font-size: 14.5px; outline: none; }
+  #q:focus { border-color: var(--ping); }
+  #qmsg { font: 12px var(--mono); color: var(--dim); margin-top: 6px; min-height: 1.3em; }
+  #qmsg.err { color: var(--warn); }
+  #results { overflow: auto; padding: 0 14px; flex: 1; }
+  .res { display: grid; grid-template-columns: 26px 1fr auto; gap: 2px 8px; padding: 6px 0;
+    border-bottom: 1px solid var(--line); cursor: pointer; }
+  .res:hover .t { color: var(--ping); }
+  .res .rk { font: 11px var(--mono); color: var(--dim); padding-top: 2px; }
+  .res .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .res .m { grid-column: 2; font: 11.5px var(--mono); color: var(--dim); }
+  .res .pins { grid-row: 1 / span 2; grid-column: 3; display: flex; gap: 3px; align-items: center; }
+  .res .pins button { padding: 0 6px; font: 12px var(--mono); }
+  .bar { height: 3px; background: var(--ping); border-radius: 2px; margin-top: 3px; opacity: 0.8; }
+  #folders { padding: 8px 14px 12px; border-top: 1px solid var(--line); }
+
+  /* bottom deck (solo) */
+  #deck { left: 296px; right: 388px; bottom: 12px; padding: 10px 14px 12px; display: none; }
+  #deck.on { display: block; }
+  #deck .top { display: flex; align-items: baseline; gap: 10px; }
+  #deck .title { font-size: 16px; font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; }
+  #wave { width: 100%; height: 54px; display: block; margin: 8px 0 4px; cursor: pointer; }
+  #deck .meta { font: 12px var(--mono); color: var(--dim); }
+  #nbs { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; margin-top: 8px; }
+  #nbs .lbl { margin-bottom: 2px; }
+  #nbs a { display: block; color: var(--ink); text-decoration: none; font-size: 12.5px; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; cursor: pointer; padding: 1px 0; }
+  #nbs a:hover { color: var(--ping); }
+  #nbs a .y { font: 11px var(--mono); color: var(--dim); margin-right: 6px; }
+
+  /* overlays */
+  #start { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(2, 11, 17, 0.55);
+    z-index: 10; cursor: pointer; }
+  #start .card { text-align: center; max-width: 500px; padding: 26px 30px; background: rgba(3, 16, 23, 0.94);
+    border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 0 60px rgba(92, 242, 200, 0.08); }
+  #start .big { font: 600 15px var(--mono); letter-spacing: 0.4em; color: var(--ping); border: 1px solid var(--ping);
+    padding: 14px 26px; border-radius: 40px; display: inline-block; margin-bottom: 14px; }
+  #start p { color: var(--dim); margin: 6px 0; }
+  .modal { position: absolute; inset: 0; display: none; place-items: center; background: rgba(2, 11, 17, 0.6); z-index: 20; }
+  .modal.on { display: grid; }
+  .modal .card { width: min(720px, 92%); padding: 18px 20px; background: #05161e; border: 1px solid var(--ping);
+    border-radius: 6px; }
+  .modal h2 { margin: 0 0 6px; font-size: 16px; }
+  .modal pre { white-space: pre-wrap; word-break: break-all; background: rgba(0,0,0,0.4); padding: 10px;
+    border-left: 2px solid var(--ping); font: 12px/1.5 var(--mono); margin: 10px 0; }
+  .modal input { width: 100%; background: rgba(0,0,0,0.35); border: 1px solid var(--faint); padding: 6px 8px; border-radius: 3px; }
+  .modal .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+  #namer { position: absolute; z-index: 15; display: none; padding: 8px; width: 240px; }
+  #namer input { width: 100%; background: rgba(0,0,0,0.4); border: 1px solid var(--ping); padding: 5px 7px; border-radius: 3px; }
+  #toast { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); padding: 7px 14px; display: none;
+    font: 12.5px var(--mono); z-index: 30; }
+  #boxcard { position: absolute; z-index: 15; display: none; width: 300px; padding: 10px 12px; }
+  #boxcard .feel { font-style: italic; margin: 6px 0 8px; color: var(--ink); }
+</style>
+</head>
+<body>
+<canvas id="sea"></canvas>
+
+<div id="hud" class="panel">
+  <h1>SONAR</h1>
+  <div class="sub">Move to hear what's near. Click to play one. Shift-drag to draw an island.</div>
+  <div class="row"><span class="lbl">map by</span>
+    <button id="mClap" title="Positions from CLAP embeddings (C)">CLAP</button>
+    <button id="mLib" title="Positions from librosa timbre features (C)">librosa</button>
+  </div>
+  <div class="row" style="justify-content:space-between"><span class="lbl">era</span>
+    <span id="eraLbl">all years</span><button id="eraAll">all</button></div>
+  <input id="era" type="range" min="2018.8" max="2022.6" step="0.02" value="2022.6">
+  <div id="years"></div>
+  <div class="row" id="readout"></div>
+</div>
+
+<div id="left" class="panel">
+  <div class="lbl">islands · concepts</div>
+  <div id="islands"></div>
+  <div class="lbl" style="margin-top:12px">harbor · shoeboxes</div>
+  <div class="hint">The lighthouses on the right coast are your boxes. Drag a dot onto one to drop it in.</div>
+  <div id="harbor"></div>
+</div>
+
+<div id="right" class="panel">
+  <div class="head">
+    <div class="lbl" style="margin-bottom:6px">listen for (CLAP text search)</div>
+    <input id="q" placeholder="dusty dub chords, tape hiss" autocomplete="off" spellcheck="false">
+    <div id="qmsg"></div>
+    <div class="row" id="qtools" style="display:none">
+      <button id="saveFolder">save as sound folder</button>
+      <button id="clearQ">clear</button>
+    </div>
+  </div>
+  <div id="results"></div>
+  <div id="folders"><div class="lbl">sound folders · saved queries</div><div id="folderList"></div></div>
+</div>
+
+<div id="deck" class="panel">
+  <div class="top">
+    <button id="pp">pause</button>
+    <div class="title" id="dTitle"></div>
+    <span class="mono dim" id="dTime"></span>
+    <button id="dLike" title="Search for files that sound like this one">more like this</button>
+    <select id="dBox" title="Drop into a shoebox"></select>
+    <button id="dReveal">Finder</button>
+    <button id="dClose" title="Back to hover listening (Esc)">close</button>
+  </div>
+  <canvas id="wave"></canvas>
+  <div class="meta" id="dMeta"></div>
+  <div id="nbs">
+    <div><div class="lbl">CLAP hears near</div><div id="nbClap"></div></div>
+    <div><div class="lbl">librosa measures near</div><div id="nbLib"></div></div>
+  </div>
+</div>
+
+<div id="start">
+  <div class="card">
+    <div class="big">START LISTENING</div>
+    <p>387 bounces from 2019 to 2022, laid out by how they sound.</p>
+    <p>Hover plays the nearest two or three at once from their busiest part, panned by where they sit.
+      <span class="mono">M</span> mutes, <span class="mono">F</span> freezes the listening point.</p>
+  </div>
+</div>
+
+<div id="namer" class="panel"><div class="lbl" id="namerTitle" style="margin-bottom:5px">name this island</div>
+  <input id="namerIn" placeholder="e.g. night drive"></div>
+<div id="boxcard" class="panel"></div>
+
+<div id="dropModal" class="modal"><div class="card">
+  <h2 id="dmTitle"></h2>
+  <div class="dim">This line will be appended under <b>In the box</b> in the lid note. Nothing else in the box changes;
+    the audio stays on the T7 and is only linked.</div>
+  <pre id="dmLine"></pre>
+  <div class="lbl" style="margin-bottom:4px">why it's here (optional)</div>
+  <input id="dmWhy" placeholder="">
+  <div class="btns"><button id="dmCancel">cancel</button><button id="dmOk" class="on">append line</button></div>
+</div></div>
+
+<div id="toast" class="panel"></div>
+
+<script src="/vendor/d3-7.9.0.min.js"></script>
+<script type="module" src="sonar.js"></script>
+</body>
+</html>

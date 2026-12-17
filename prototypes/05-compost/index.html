@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Compost</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand">compost</div>
+  <nav>
+    <button data-tab="heap" class="on">the heap</button>
+    <button data-tab="soil">the soil</button>
+  </nav>
+  <div id="stats" class="stats">turning the heap…</div>
+</header>
+
+<section id="heapView" class="view">
+  <div class="heapCol">
+    <div class="filters">
+      <div class="line">
+        <select id="sort">
+          <option value="deep">deepest first (oldest)</option>
+          <option value="shallow">shallowest first</option>
+          <option value="bpm">by bpm</option>
+          <option value="name">by name</option>
+        </select>
+        <select id="kind">
+          <option value="all">mixes + stems</option>
+          <option value="mix">mixes only</option>
+          <option value="stem">stems only</option>
+        </select>
+        <label class="chk"><input type="checkbox" id="onlyHeap" checked> only the heap (&gt; 6 months)</label>
+        <input id="q" type="search" placeholder="name…">
+      </div>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div id="heap" class="heap"></div>
+  </div>
+
+  <div class="bench" id="bench">
+    <p class="hint">Pick something from the heap.<br><br>Everything you don't come back to sinks. Nothing here is thrown away: a sketch nobody returns to is chopped into loops and hits, and those go into new pieces.<br><br>Listening to a sketch for 10 seconds, or harvesting it, resets its clock.</p>
+  </div>
+</section>
+
+<section id="soilView" class="view hidden">
+  <div class="soilTop">
+    <span>group by</span>
+    <select id="group"><option value="parent">parent sketch</option><option value="character">character</option></select>
+    <span id="pantryPath" class="dim"></span>
+    <span class="grow"></span>
+    <button id="newPiece" class="primary" disabled>new piece from compost…</button>
+  </div>
+  <div id="soil" class="soil"></div>
+</section>
+
+<div id="sheet" class="sheet hidden">
+  <div class="card">
+    <h2>a new piece, grown from compost</h2>
+    <p class="dim">Makes a box dated today and links each parent sketch under Threads. Nothing is written until you press <b>write to vault</b>. Audio is linked with file://, never copied.</p>
+    <label>working title <input id="pTitle" autocomplete="off"></label>
+    <pre id="pPreview">…</pre>
+    <div class="actions"><button id="pCancel">cancel</button><button id="pGo" class="primary">write to vault</button></div>
+    <p id="pResult" class="dim"></p>
+  </div>
+</div>
+
+<audio id="full" preload="none"></audio>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "title": "Lineages",
+  "tagline": "Every piece as a family of bounces over the years: A/B the versions, star the best, pick the next move, adopt it into a shoebox.",
+  "architecture": "Source of truth: the read-only bounces plus an audio fingerprint of each (a constellation of spectrogram peaks hashed into pairs, cached in data/04-lineages/ by fingerprint.py), so two bounces that share actual audio are linked with a time offset, whatever their names say. Links (twin, version, stem-of, shared-section, same-project) each carry a confidence; links of at least 0.5, or ones you confirm, join bounces into families, one family per piece; your confirms, rejects, stars and next moves are kept in data/04-lineages/decisions.json. Adopt writes a box with `shoebox new` dated by the oldest version, then appends a file:// Production line per version and stem, after a preview of the exact lines.",
+  "keys": "↑/↓ or j/k: family · space: play/pause · Tab: switch A/B · s: star the version in focus"
+}
