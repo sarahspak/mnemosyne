@@ -67,7 +67,7 @@ These are opinions, so they are not on the diagram. Each one starts from a findi
    on this Mac, but any page open in the browser is also on this Mac. Check `Host` and `Origin` on every
    write, require a JSON content type, and refuse methods a route doesn't support.
 3. **The vault can get lines nobody saw** (`adopt-writes-unseen-lines`, `preview-not-enforced`,
-   `drop-line-built-twice`). This breaks the app's own rule that she sees the exact lines first. Have the
+   `drop-line-built-twice`). This breaks the app's own rule that the user sees the exact lines first. Have the
    server build the lines and return a token with the preview, then write only what that token covers.
 4. **Simultaneous saves fail** (`state-put-race`, `text-cache-lost-updates`). Use a lock and a separate
    temporary file for each write. `state.json` stayed valid in every run, but a failed save is a lost change.
@@ -76,7 +76,7 @@ These are opinions, so they are not on the diagram. Each one starts from a findi
 
 5. **No T7, no app** (`no-t7-no-app`). The map and families don't need the audio. Should the app start
    without the drive and only turn playback off?
-6. **Her decisions are the only data that can't be rebuilt**, and they change on one click
+6. **The user's decisions are the only data that can't be rebuilt**, and they change on one click
    (`one-click-writes`, `state-delete-one-click`, `no-fsync`). An undo would suit this app better than more
    confirm dialogs.
 7. **A broken AIFF copy is kept for good** (`aiff-partial-cache`). Convert to a temporary file, then rename it.

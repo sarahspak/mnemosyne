@@ -1,26 +1,26 @@
 # Mnemosyne: requirements
 
-What Mnemosyne must do, as agreed with Sarah. She named it on 2026-12-17, after Aby Warburg's Mnemosyne
+What Mnemosyne must do, as agreed with its owner. It was named on 2026-12-17, after Aby Warburg's Mnemosyne
 Atlas and the Greek goddess of memory.
 
 ## Vision
 
-In Sarah's words (2026-12-17), the app is "a tool to access my artistic practice, papers, documents,
-ephemera but we're focusing on songs for now". Mnemosyne will grow beyond bounced audio to her
+In the owner's words (2026-12-17), the app is "a tool to access my artistic practice, papers, documents,
+ephemera but we're focusing on songs for now". Mnemosyne will grow beyond bounced audio to
 papers, documents and ephemera. For now it covers songs only: the audio in the folder the user chooses (28).
 
 ## What it is
 
 Sonar's map with Lineages' families on it, plus connecting songs by title. (Sonar and Lineages were two of
-five throwaway prototypes; [HISTORY.md](HISTORY.md) explains them.) Requirements 1–24 were agreed with Sarah
-on 2026-12-16; later ones carry the date she asked for them. How it's built: [ARCHITECTURE.md](ARCHITECTURE.md).
+five throwaway prototypes; [HISTORY.md](HISTORY.md) explains them.) Requirements 1–24 were agreed
+on 2026-12-16; later ones carry the date they were asked for. How it's built: [ARCHITECTURE.md](ARCHITECTURE.md).
 What's done so far: [IMPLEMENTED.md](IMPLEMENTED.md).
 
-**Changing this list.** New behaviour gets the next number and the date Sarah asked for it. A changed
+**Changing this list.** New behaviour gets the next number and the date it was asked for. A changed
 requirement keeps its number, and the change is written into it with its date. Nothing is deleted: a dropped
 requirement says that it was dropped, and when.
 
-## Her decisions (2026-12-16)
+## Decisions (2026-12-16)
 
 - Exact title matches that nothing else backs up go into the "same song?" queue; they don't join on their own.
 - Families start pulled together; G spreads the dots out to where their sound puts them.
@@ -88,11 +88,11 @@ requirement says that it was dropped, and when.
 
 ## Same as everywhere else
 
-22. The original bounces are never moved, renamed or written. Her decisions live in `data/decisions.json`;
-    islands and saved searches in `data/state.json`. The vault is only written after a preview she
+22. The original bounces are never moved, renamed or written. The user's decisions live in `data/decisions.json`;
+    islands and saved searches in `data/state.json`. The vault is only written after a preview the user
     confirms, through `bounce/vault.py` and the `shoebox` CLI.
     (2026-12-17: these files moved from `data/06-constellations/decisions.json` and
-    `data/state/06-constellations.json`; her decisions were carried over.)
+    `data/state/06-constellations.json`; the decisions were carried over.)
 23. No new analysis: it reuses Sonar's CLAP map and search and Lineages' audio fingerprints. It runs at
     localhost:8417.
     (Agreed on 2026-12-16 as "a new tab at localhost:8417 (Alt+6); Sonar and Lineages stay as they are".
@@ -112,7 +112,7 @@ requirement says that it was dropped, and when.
 27. **Stems off the map** (asked for on 2026-12-17). Stems aren't shown on the map; a version that has
     stems shows a small marker; clicking a version lists its stems in the panel, where each can be played;
     a song that is only stems (no mix) appears on the map as one dot for the whole set.
-    In her words: "i don't want to show the stems for a song in the embedding map (e.g.,
+    As asked: "i don't want to show the stems for a song in the embedding map (e.g.,
     20200912_140bpm_whodoyouthinkyouare_Cmin_VICTON_ chorus.wav), but i do want to know that it exists / be
     able to click and listen to it if I click on 20200912_140bpm_whodoyouthinkyouare_Cmin_VICTON wav".
 

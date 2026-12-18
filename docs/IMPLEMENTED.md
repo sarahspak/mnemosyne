@@ -26,7 +26,7 @@ Status is **done**, **partly**, **in progress** (being built now) or **not yet**
 | 5 | Freeze a search's results into an island | done | `web/search.js`, `web/islands.js` | Builder | |
 | 6 | Islands: shift-drag lasso, named, overlapping, outlined, listed, deletable, click to focus | done | `web/islands.js`, `web/map.js` (lasso, outlines) | Builder; E2E (Islands tab) | |
 | 7 | Shoeboxes on the right edge; dropping a dot shows the exact line, then appends it | done | `web/map.js` (drop sheet); `bounce/vault.py`, `bounce/server.py` (`POST /api/shoeboxes/<box>/drop`) | Builder, on a copy of the vault | |
-| 8 | Families from shared audio, names, stems, Ableton projects; 0.5 joins | done | `bounce/links.py`, `bounce/families.py`, `bounce/fingerprint.py` | Builder (curl) | Computed fresh on every load; only her decisions are stored. |
+| 8 | Families from shared audio, names, stems, Ableton projects; 0.5 joins | done | `bounce/links.py`, `bounce/families.py`, `bounce/fingerprint.py` | Builder (curl) | Computed fresh on every load; only the user's decisions are stored. |
 | 9 | Families start gathered, clusters don't overlap; G spreads to sound positions and back | done | `web/map.js` (d3 force layout), `web/app.js` (G) | Builder; E2E (G) | |
 | 10 | Each family a line oldest → newest; mp3/wav one dot (stems off the map since 2026-12-17, see 27) | done | `web/map.js` | Builder | Built with stems as small dots around their mix; taking them off is 27. |
 | 11 | Song list: title search, sort by first / last touched / size, 2+ versions filter | done | `web/list.js` | Builder; E2E (picking from the list) | The list's sort and filter are remembered in the browser (localStorage), not in `data/`. |
@@ -44,15 +44,15 @@ Status is **done**, **partly**, **in progress** (being built now) or **not yet**
 | 23 | No new analysis: reuses the CLAP map and search and the fingerprints; runs at localhost:8417 | done | `bounce/clap.py`, `bounce/embed.py`, `bounce/fingerprint.py`, `run.sh` | Builder; E2E | |
 | 24 | Works offline: CLAP weights in the repo | done | `models/hf` (git-ignored); `bounce/embed.py`, `bounce/clap.py` start CLAP in offline mode | Not tested with the network off | Since commit 17bc777 (2026-12-16). If `models/hf` is deleted, new text searches stop working until the weights are fetched again; the map and saved searches still work. |
 | 25 | Bounces in `ignore.txt` left out entirely; files stay on the T7 | done | `ignore.txt`, `bounce/scan.py` (`ignore_patterns`, `is_ignored`; deletes their rows); `bounce/analyze.py`, `bounce/embed.py` rebuild the maps without them | The three patterns match exactly the 11 podcast files among the 387 indexed (checked 2026-12-17 against the index, read-only). Lead's final review on the real data (2026-12-17): after `./run.sh` the index has 376 files, the two podcast songs are gone from families, the queue and both maps, and the API returns none of them. | First use: Feeling Asian (7 files) and Minor Legends ep1 (4 files). |
-| 26 | One app at localhost:8417, no switcher; the five prototypes removed | done | `web/index.html` (served at `/`), `bounce/server.py`; the prototypes are in git at 284d2d6 | E2E on the real server (2026-12-17): `/` serves Mnemosyne, old switcher URLs return 404, her 5 decisions carried over (3 joins, 2 rejects; 156 songs, 44 with versions), no console errors | Named Mnemosyne on 2026-12-17. |
+| 26 | One app at localhost:8417, no switcher; the five prototypes removed | done | `web/index.html` (served at `/`), `bounce/server.py`; the prototypes are in git at 284d2d6 | E2E on the real server (2026-12-17): `/` serves Mnemosyne, old switcher URLs return 404, all 5 decisions carried over (3 joins, 2 rejects; 156 songs, 44 with versions), no console errors | Named Mnemosyne on 2026-12-17. |
 | 27 | Stems off the map; a marker on versions with stems; clicking a version lists its stems in the panel to play; a stems-only song is one dot | done | `web/map.js` (no stem dots; ticks on versions with stems; one hollow dot per stems-only song, playing the stem nearest its centre), `web/player.js` (deck says "stem of <version>"), `web/panel.js` (stem chip per version; the focused version's stems open, each with ▶, short name, waveform, length) | Builders (map: 239 version dots + 2 stems-only dots, 0 stem dots; panel: VICTON stems, focus stays on the mix); E2E on the real server: clicking the VICTON mix lists its 31 stems, "chorus" plays, focus stays on the mix, the deck names the version | The mix Sarah named, `20200912_…_VICTON.wav`, doesn't exist: the stems (folder `stems_for_phil/`, dated 0912) belong to `20200914_140bpm_whodoyouthinkyouare_Cmin_VICTON.mp3`, version 5. A lasso around a stems-only song's dot adds its representative stem to the island, so those songs can still go in an album idea. |
 
 ## Log
 
 Newest first.
 
-- **2026-12-17**: pushed to a private GitHub repo, https://github.com/sarahspak/mnemosyne. The commits were rewritten
-  first to carry Sarah's GitHub no-reply address, so every commit ID changed; the IDs in these docs are the new ones.
+- **2026-12-17**: pushed to a private GitHub repo. The commits were rewritten
+  first to carry a GitHub no-reply address, so every commit ID changed; the IDs in these docs are the new ones.
 - **2026-12-17**: architecture diagram for a design review (commit: 17f55a8; diagram and report generated in the
   commit after it). Eight draw.io pages in `docs/architecture/`, where every box, arrow and number has a check
   that passed (`tools/arch/validate.py`). No app code changed. Built by three agents in parallel; the lead added
@@ -60,8 +60,8 @@ Newest first.
   it found are under "Known gaps / next". The events table in ARCHITECTURE.md was wrong and is corrected.
 - **2026-12-17**: requirement 27 added (stems off the map, listed under their version in the panel);
   requirement 10 amended to match. Built by two agents in parallel (map, panel) and checked on the real server (commit: 2f713bc).
-- **2026-12-17**: one app, named Mnemosyne (commit: 2f713bc). Repo renamed `~/repos/bounce-archive` → `~/repos/mnemosyne`; real `data/` migrated (her 5 decisions intact; backup in `data/decisions-backup-2026-12-17.json`); the old tabs' saved state moved to the Trash (`mnemosyne-old-prototype-state-2026-12-17`).
-  - The combined tab became the whole app, served at `/` with no switcher (requirement 26). Sarah named it
+- **2026-12-17**: one app, named Mnemosyne (commit: 2f713bc). Repo renamed `~/repos/bounce-archive` → `~/repos/mnemosyne`; real `data/` migrated (all 5 decisions intact; backup in `data/decisions-backup-2026-12-17.json`); the old tabs' saved state moved to the Trash (`mnemosyne-old-prototype-state-2026-12-17`).
+  - The combined tab became the whole app, served at `/` with no switcher (requirement 26). It was named
     Mnemosyne, after Aby Warburg's Mnemosyne Atlas and the Greek goddess of memory. The repo folder becomes
     `~/repos/mnemosyne`; the Python package stays `bounce`.
   - The five prototypes and the switcher deleted; they're recoverable from git at 284d2d6. Their Python moved
@@ -71,7 +71,7 @@ Newest first.
   - `ignore.txt` leaves out the Feeling Asian and Minor Legends podcast episodes (requirement 25).
   - Data moved by `bounce/migrate.py` (run by `run.sh` first): `data/02-sonar` → `data/clap`,
     `data/04-lineages` → `data/fingerprints`, `data/06-constellations/decisions.json` → `data/decisions.json`,
-    `data/state/06-constellations.json` → `data/state.json`. Her 5 decisions made in the tab (3 joins,
+    `data/state/06-constellations.json` → `data/state.json`. The 5 decisions made in the tab (3 joins,
     2 rejects) carried over.
   - Docs: `README.md`, `AGENTS.md`, `CLAUDE.md`; the requirements moved to `docs/REQUIREMENTS.md` with a
     Vision paragraph; this tracker, `docs/ARCHITECTURE.md` and `docs/HISTORY.md` added.
@@ -82,7 +82,7 @@ Newest first.
     player; the test helper (`tools/cdp.mjs`) awaits promises.
   - Tested: each builder exercised its own requirements; the lead's end-to-end run is in the table above
     (E2E).
-- **2026-12-16**: requirements for a combined tab agreed with Sarah (her decisions and 1–24 in
+- **2026-12-16**: requirements for a combined tab agreed (the decisions and 1–24 in
   REQUIREMENTS.md); skeleton and build contract (commit 5aa0a69).
 - **2026-12-16**: CLAP moved off the T7 scratch folder into the repo (`models/hf`, the repo's uv
   environment), because the T7 is removable and scratch can be wiped (commit 17bc777).
@@ -116,7 +116,7 @@ Known before:
 - On the timeline the ★ is small and the playing ring can cover it, and same-day versions overlap a
   little (16).
 - The `playing` event fires on changes only, not as a ticking playhead (13).
-- `data/` (her decisions) isn't backed up except by Time Machine, and a bounce's id comes from its path, so
+- `data/` (the user's decisions) isn't backed up except by Time Machine, and a bounce's id comes from its path, so
   renaming or moving a bounce on the T7 loses decisions about it (22).
 - Offline use (24) hasn't been tested with the network actually off.
-- Later, per the Vision: beyond songs, to her papers, documents and ephemera.
+- Later, per the Vision: beyond songs, to papers, documents and ephemera.

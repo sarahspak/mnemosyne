@@ -152,7 +152,7 @@ Rules:
     the front end calls (from the source and from recorded traffic) is an existing `api:` node; every `api:`
     node is called by some `js:` module or listed in `omitted` with why (e.g. called only by curl).
 - Privacy: no song titles, bounce file names, shoebox names or vault text anywhere in model, results, diagram
-  or exports. Use counts, ids of code, and generic paths. (Her boxes are private.)
+  or exports. Use counts, ids of code, and generic paths. (Shoeboxes are private.)
 
 ## Results file schema (`docs/architecture/results/<owner>.json`, written by the verifier)
 
@@ -185,7 +185,7 @@ uv run python tools/arch/sandbox.py down --work DIR [--keep]
 ```
 
 What `up` does: copies `data/` into DIR; makes a synthetic fixture vault (a `Shoeboxes/` folder with one fake
-box in the format `vault.py` expects, and nothing from her real vault); puts a stub `open` first on PATH that
+box in the format `vault.py` expects, and nothing from the real vault); puts a stub `open` first on PATH that
 appends its arguments to `open.log` instead of opening Finder or Ableton; points `SHOEBOX_STATE` into DIR;
 decides from reading the `shoebox` CLI's source whether running the real CLI against the fixture is fully
 isolated, and if not uses a stub via `BOUNCE_SHOEBOX_CLI` (say which in the check's `how`); picks a free port

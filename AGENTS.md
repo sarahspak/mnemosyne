@@ -1,7 +1,8 @@
 # Rules for coding agents: Mnemosyne
 
-Mnemosyne is Sarah's local web app for exploring her bounced audio (see [README.md](README.md)). She's a
-musician, not a programmer: write to her plainly, and keep the docs readable for her.
+Mnemosyne is a local web app for exploring a folder of bounced audio (see [README.md](README.md)). Its owner and
+its users are musicians, not programmers: write plainly, and keep the docs readable for them. **Don't write the
+owner's name or personal details in any file here**: say "the user" or "the owner".
 
 Before you change anything, read [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) (what it must do),
 [docs/IMPLEMENTED.md](docs/IMPLEMENTED.md) (what's built and what's missing) and
@@ -13,10 +14,10 @@ Before you change anything, read [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) (w
   how you tested it, gaps), and a dated line in the Log with the commit hash. Move fixed items out of
   "Known gaps / next" and add new ones.
 - **When behaviour changes, update `docs/REQUIREMENTS.md`**: new behaviour gets the next number with the
-  date Sarah asked for it; a changed requirement keeps its number, with the change and its date written in.
+  date it was asked for; a changed requirement keeps its number, with the change and its date written in.
   Never delete a requirement; say it was dropped and when.
 - If the layout, data files, API, events or keys change, update `docs/ARCHITECTURE.md` too, and
-  `README.md` if what Sarah sees or runs changes.
+  `README.md` if what the user sees or runs changes.
 - When the code changes, run `uv run python tools/arch/validate.py`. It fails if the draw.io diagram in
   `docs/architecture/` no longer matches the code; then fix its model (see docs/architecture/README.md).
 
@@ -26,20 +27,20 @@ Before you change anything, read [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) (w
   or by you.
 - To leave bounces out of the app, add a pattern to `ignore.txt` with a dated `#` note saying why. Never
   delete or move audio to get it out of the way.
-- A bounce's id comes from its path, so renaming or moving one on the T7 loses her decisions about it.
+- A bounce's id comes from its path, so renaming or moving one on the T7 loses the user's decisions about it.
 
-## Her decisions are the only irreplaceable data
+## The user's decisions are the only irreplaceable data
 
 - `data/decisions.json` (joins, rejects, stars, titles, title rules, adoptions) and `data/state.json`
-  (islands, saved searches) hold what Sarah decided. Everything else in `data/` can be rebuilt by `run.sh`.
+  (islands, saved searches) hold what the user decided. Everything else in `data/` can be rebuilt by `run.sh`.
 - Never delete or hand-edit them. If their format or location changes, add an idempotent step to
   `bounce/migrate.py` that carries them over, and back them up first.
 - Families are computed fresh from evidence on every load; don't add a stored copy of them.
 
 ## Vault and shoeboxes
 
-- Write to the vault (`~/Documents/Art`) only through `bounce/vault.py`, and only after Sarah has seen a
-  preview of the exact lines and confirmed it. New boxes are made with her `shoebox new` CLI.
+- Write to the vault (`~/Documents/Art`) only through `bounce/vault.py`, and only after the user has seen a
+  preview of the exact lines and confirmed it. New boxes are made with the `shoebox new` CLI.
 - Boxes are private: never publish or share their contents (no artifacts, no uploads, nothing sent outside
   this Mac).
 - Never rewrite, tidy, rename, move or delete anything in a box. The app only appends a line under a
@@ -48,7 +49,7 @@ Before you change anything, read [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) (w
 
 ## Testing
 
-- Never test against the real `data/`, the real vault or Sarah's server on port 8417. Run your own server on
+- Never test against the real `data/`, the real vault or the user's server on port 8417. Run your own server on
   another port with copies in your scratch folder, set through `BOUNCE_DATA`, `BOUNCE_VAULT`,
   `SHOEBOX_STATE` and `BOUNCE_PORT`. The exact commands are in docs/ARCHITECTURE.md, "Testing".
 - Drive the page with `tools/cdp.mjs` (headless Chrome, every step times out). **Never use the Chrome
@@ -74,15 +75,15 @@ The app is called **Mnemosyne**. In the code the name is only in `APP_NAME` in `
 `<title>` and the hud's `<h1>` in `web/index.html`. Don't call the app "Constellations" (that was the
 prototype tab it grew from); use that name only in history notes.
 
-## Sarah's server
+## The user's server
 
-Mnemosyne runs on http://localhost:8417 in her Rex tab **"mnemosyne server"**, started with `./run.sh`. Don't
+Mnemosyne runs on http://localhost:8417 in the owner's Rex tab **"mnemosyne server"**, started with `./run.sh`. Don't
 start a second server on 8417. If your change needs a restart, restart it in that tab (Ctrl-C, then
-`./run.sh`) so it stays where she expects it, or tell her it needs one.
+`./run.sh`) so it stays where they expect it, or tell them it needs one.
 If that tab is gone, start it again with `rex run --label "mnemosyne server" --cwd ~/repos/mnemosyne --keep-open --focus=false -- ./run.sh`
 (stopping the server with Ctrl-C closes a tab that was started without `--keep-open`).
 
 ## Git
 
-The repo is private on GitHub (`origin`, sarahspak/mnemosyne). Commits use Sarah's GitHub no-reply address, set in this
-repo's git config. Never commit with or write down her personal email.
+The repo is private on GitHub (`origin`). Commits use the owner's GitHub no-reply address, set in this
+repo's git config. Never commit with or write down a personal email.

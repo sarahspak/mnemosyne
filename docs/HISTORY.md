@@ -1,7 +1,7 @@
 # History: five prototypes, then one app
 
 Mnemosyne started as five throwaway prototypes behind one switcher, each testing a different idea of
-what the archive is. Sarah picked the parts she liked, and on 2026-12-17 they were combined into one app and
+what the archive is. The owner picked the parts that worked, and on 2026-12-17 they were combined into one app and
 the prototypes removed. All of them can be recovered from git at commit **284d2d6** (the last commit with
 all five, plus the combined tab): `git show 284d2d6:<path>`, or a checkout in a separate folder. The old code
 expects the old data folders (`data/02-sonar`, `data/04-lineages`, `data/06-constellations`, ...), so run it
@@ -17,7 +17,7 @@ one cluster. All five shared one index of the 387 bounces and differed in everyt
 | # | Prototype | The question it tested | Source of truth |
 |---|-----------|------------------------|-----------------|
 | 1 | **Jars** | Do sound folders work, and as real folders? | Folders of symlinks on the T7 (`11_sound_folders`) |
-| 2 | **Sonar** | Can a model hear connections she can't name? | CLAP audio embeddings + saved text searches |
+| 2 | **Sonar** | Can a model hear connections a person can't name? | CLAP audio embeddings + saved text searches |
 | 3 | **Station** | Are albums sequenced rather than sorted? | Shows (running orders) as JSON + M3U |
 | 4 | **Lineages** | How many real pieces are there, and which deserve a box? | Links between files (fingerprints, versions, stems) |
 | 5 | **Compost** | Is the archive worth more as a pantry than a catalogue? | Harvested loops on disk |
@@ -27,7 +27,7 @@ one cluster. All five shared one index of the 387 bounces and differed in everyt
   worked in Finder and in Live's browser. Risk: one home per file felt wrong for hybrids.
 - **Sonar:** every bounce a dot in a dark sea, placed by a CLAP model (it maps audio and text into one
   space). The cursor plays the nearest two or three files at once. Lasso islands, search in words. Risk: the
-  model's idea of "similar" might not match her taste, so a switch to the plain librosa map was there to
+  model's idea of "similar" might not match a person's taste, so a switch to the plain librosa map was there to
   compare.
 - **Station:** radio mode played 25-second clips crossfaded, weighted to old and unheard material; decks
   mode offered five candidates for what comes next and the chosen transitions became a draft running order.
@@ -59,15 +59,15 @@ one cluster. All five shared one index of the 387 bounces and differed in everyt
 
 ## Why the app became Sonar's map plus Lineages' families
 
-Sarah liked Sonar's map and Lineages' families, so on 2026-12-16 a sixth tab, **Constellations**, was agreed
-that combined them and added connecting songs by title (requirements 1–24 and her decisions, in
+Sonar's map and Lineages' families were the parts worth keeping, so on 2026-12-16 a sixth tab, **Constellations**, was agreed
+that combined them and added connecting songs by title (requirements 1–24 and the decisions behind them, in
 [REQUIREMENTS.md](REQUIREMENTS.md)). Every song became a cluster of its versions on the CLAP map, joined
 oldest to newest, with Lineages' timeline as a second view and a "same song?" queue for titles that might be
 one song. Three agents built it in parallel against a shared contract (commit 284d2d6, 2026-12-17). On its
 first run the queue had 18 pairs, two of them obviously wrong.
 
-On 2026-12-17 Sarah chose to keep only that combination: the five prototypes and the switcher were removed,
-the combined tab became the whole app (served at `/`), and she named it **Mnemosyne**, after Aby Warburg's
+On 2026-12-17 the owner chose to keep only that combination: the five prototypes and the switcher were removed,
+the combined tab became the whole app (served at `/`), and it was named **Mnemosyne**, after Aby Warburg's
 Mnemosyne Atlas (panels that pinned images from different centuries side by side by affinity) and the Greek
 goddess of memory. The repo folder became `~/repos/mnemosyne`; the Python package is still `bounce`. The
 name "Constellations" now appears only in history like this.

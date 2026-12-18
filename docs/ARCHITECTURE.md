@@ -26,7 +26,7 @@ bounce/    the Python back end (run each script with `uv run python -m bounce.<n
   clap.py          the CLAP map and text search for the server; starts clap_helper.py
   clap_helper.py   long-lived process that turns search words into CLAP vectors
   links.py         evidence → links between files (build_links, fp_conf, fix_offsets, adopt_preview)
-  families.py      links + her decisions → families, the "same song?" queue, join, split, star, title, rules
+  families.py      links + the user's decisions → families, the "same song?" queue, join, split, star, title, rules
   vault.py         reads shoeboxes; the only code that writes to the vault
   migrate.py       one-time move of the prototype-era data folders (safe to re-run)
   server.py        the HTTP server: the API under /api/ and the static files in web/
@@ -62,19 +62,19 @@ its weights from `models/hf` with Hugging Face's offline mode on.
 | `analyze.log` | analyze's log | analyze |
 | `clap/` | `emb/<id>.npz` (per file: up to 24 ten-second windows, 512 numbers each), `windows.npy` + `windows.json` (all windows stacked), `files.npy` + `files.json` (one average per file), `clap_map.json` (t-SNE position per file, 0–1), `clap_neighbors.json` (12 nearest per file), `manifest.json` (model, counts), `text_cache.<model>.json` (search words already embedded, so saved searches run without the helper) | embed, clap |
 | `fingerprints/` | `fp/<id>.npz` (each file's fingerprint) and `matches.json` (every pair that shares audio: hits, offset, span) | fingerprint |
-| `decisions.json` | **Her decisions**: `links` (`{"a\|b": "confirm" \| "reject"}`; joins, splits, queue answers and the panel's ✓/✗ all land here), `stars` (`{file id: when}`), `titles` (`{family id: display title}`), `adopted` (`{family id: {box, at}}`), `rules` (`[{id, from, to, created}]`) | families |
+| `decisions.json` | **The user's decisions**: `links` (`{"a\|b": "confirm" \| "reject"}`; joins, splits, queue answers and the panel's ✓/✗ all land here), `stars` (`{file id: when}`), `titles` (`{family id: display title}`), `adopted` (`{family id: {box, at}}`), `rules` (`[{id, from, to, created}]`) | families |
 | `state.json` | UI state: `islands` (`[{id, name, members, col, created}]`) and `searches` (`[{id, name, q, pins, unpins, created}]`; recipes, not results) | the front end, through `PUT /api/state` |
 
 A file's id is the first 10 hex characters of the SHA-1 of its path inside `01_bounced_audio`. So ids are
 stable across rescans, but renaming or moving a bounce on the T7 gives it a new id, and decisions about the
 old id no longer apply to it.
 
-Only `decisions.json` and `state.json` hold anything she made. Everything else can be rebuilt from the
+Only `decisions.json` and `state.json` hold anything the user made. Everything else can be rebuilt from the
 originals by `run.sh` (deleting `clap/` or `fingerprints/` means a few minutes of recomputing).
 
 ## How families are found
 
-Families are **computed fresh on every load** from evidence; nothing about them is stored except her
+Families are **computed fresh on every load** from evidence; nothing about them is stored except the user's
 decisions. A families call takes 10–15 ms (the queue about 25 ms), so there's no cache to go stale.
 
 1. **Evidence → links** (`bounce/links.py`). Each kind of evidence gives a pair of files a confidence 0–1:
@@ -90,21 +90,21 @@ decisions. A families call takes 10–15 ms (the queue about 25 ms), so there's 
    - *same Ableton project*: mixes matched to one project, chained by date (0.6).
 
    A pair's confidence combines its evidence: 1 − (1 − c₁)(1 − c₂)…
-2. **Her title rules** (`bounce/families.py`): every file whose core title is either side of a rule
+2. **Title rules** (`bounce/families.py`): every file whose core title is either side of a rule
    ("htd = hands tied down") is chained together at 1.0. Rules are re-applied on every load, so future
    bounces join by themselves.
-3. **Her verdicts**: a confirmed pair counts as 1.0; a rejected pair never joins.
+3. **The user's verdicts**: a confirmed pair counts as 1.0; a rejected pair never joins.
 4. **Families**: links of 0.5 or more (and not rejected) join files, and each connected group is one
    family. Its id is its oldest mix's file id. mp3/wav twins collapse into one version ("rung"); stems hang
    off the version they belong to, or stay loose. Links of 0.15 to 0.5 to files outside the family are its
    "maybe" links (up to 6).
-5. Her titles, stars and adoptions are stored by file id and follow the family when it merges or its id
+5. Titles, stars and adoptions are stored by file id and follow the family when it merges or its id
    changes.
 
 **The "same song?" queue** is computed the same way, fresh, from the families: pairs of families with the
 same core title (and nothing else joining them), one title inside the other, titles a letter or two apart,
 or initials. Each gets a score from bpm, Ableton project, dates and any weak link between them. A family pair
-she has rejected never comes back. Y writes a `confirm`, N a `reject`, R a `confirm` plus a rule.
+the user has rejected never comes back. Y writes a `confirm`, N a `reject`, R a `confirm` plus a rule.
 
 ## API (all under `/api/`)
 
@@ -117,7 +117,7 @@ Files, audio and the vault:
 | `GET audio/<id>` | the audio (HTTP Range, so the player can seek); AIFF is served as a cached WAV |
 | `GET peaks/<id>` | 1200 waveform peaks, 0–255 |
 | `GET shoeboxes` | every box: stage, bpm, key, feeling, items, linked file paths |
-| `POST shoeboxes/new` | `{title, date?, ableton?[]}`: runs her `shoebox new` |
+| `POST shoeboxes/new` | `{title, date?, ableton?[]}`: runs the `shoebox new` command |
 | `POST shoeboxes/<box>/drop` | `{file_id, why?}`: one line under "In the box" |
 | `POST shoeboxes/<box>/append` | `{section, line}`: one line at the end of a section |
 | `GET vault-file?box=&file=` | a file inside a box (e.g. its cover) |
@@ -259,13 +259,13 @@ BOUNCE_PORT=<port> BOUNCE_DATA=<scratch>/data BOUNCE_VAULT=<scratch>/vault \
   SHOEBOX_STATE=<scratch>/shoebox-state uv run python -m bounce.server
 ```
 
-`SHOEBOX_STATE` keeps her `shoebox` CLI's own state (its log and what it has seen) out of the test. Use a port
+`SHOEBOX_STATE` keeps the `shoebox` CLI's own state (its log and what it has seen) out of the test. Use a port
 other than 8417 (8431–8439 have been used for tests). The audio itself is still read from the T7, read-only.
 
 Drive the page with `tools/cdp.mjs` (headless Chrome; every step times out after 15 s):
 
 ```js
-import { launch } from "/Users/sarahpak/repos/mnemosyne/tools/cdp.mjs";
+import { launch } from "./tools/cdp.mjs";   // run from the repo
 const b = await launch("http://localhost:<port>/", { width: 1600, height: 1000 });
 await b.wait(1500);
 await b.key("g"); await b.click(600, 400); await b.drag(500, 300, 700, 500, { shift: true });
