@@ -1,9 +1,9 @@
 {
  "owner": "backend",
  "tool": "tools/arch/verify_backend.py",
- "commit": "ea285c7",
+ "commit": "fcc2dfd",
  "dirty": false,
- "ran_at": "2026-12-17T22:04:12-05:00",
+ "ran_at": "2026-12-17T23:02:44-05:00",
  "checks": [
   {
    "id": "be:modules.complete",
@@ -835,9 +835,9 @@
     "seconds": {
      "migrate": 0.11,
      "scan": 0.11,
-     "analyze": 0.87,
-     "fingerprint": 4.42,
-     "embed": 2.16
+     "analyze": 0.84,
+     "fingerprint": 4.59,
+     "embed": 2.19
     }
    }
   },
@@ -1128,13 +1128,13 @@
    "how": "batches of 20 simultaneous POST append to a throwaway copy of the fixture box, until text from before the batch is gone (60 batches at most)",
    "expected": "lines are lost, and in some batch text that was there before is gone too",
    "observed": {
-    "lost_of_first_batch": 17,
+    "lost_of_first_batch": 13,
     "appends_per_batch": 20,
     "not_200": 0,
     "older_text_gone_in_batch": 1,
     "chars_before_after": [
      854,
-     66
+     136
     ]
    }
   },
@@ -1287,13 +1287,13 @@
    "how": "the same 40 simultaneous PUTs: answers, and the traceback in the sandbox's server.log",
    "expected": "some PUTs answer 500 because state.tmp is gone",
    "observed": {
-    "failed": 21,
+    "failed": 27,
     "of": 40,
     "statuses": [
      "500"
     ],
     "rounds": 1,
-    "log_lines_FileNotFoundError_state.tmp": 21
+    "log_lines_FileNotFoundError_state.tmp": 27
    }
   },
   {
@@ -1458,8 +1458,8 @@
    "expected": ">= 30 calls",
    "observed": {
     "calls": 40,
-    "p50": 9.8,
-    "p95": 10.5
+    "p50": 9.9,
+    "p95": 10.6
    }
   },
   {
@@ -1514,7 +1514,7 @@
    "how": "client wall time of POST /api/search: first new query, ten more new queries, one repeat",
    "expected": "cold > warm, >= 10 warm",
    "observed": {
-    "m:search.cold_ms": 1777,
+    "m:search.cold_ms": 1817,
     "m:search.warm_p50_ms": 12,
     "m:search.cached_ms": 3,
     "m:search.warm_calls": 10
@@ -1527,8 +1527,8 @@
    "how": "ps -o rss of the server and helper pids after the searches",
    "expected": "both > 0",
    "observed": {
-    "m:rss.server_mb": 62.5,
-    "m:rss.helper_mb": 583.9
+    "m:rss.server_mb": 61.4,
+    "m:rss.helper_mb": 584.2
    }
   },
   {
@@ -1979,12 +1979,12 @@
    "how": "wall time of `uv run python -m bounce.scan` with BOUNCE_DATA on the sandbox copy (only new files)"
   },
   "m:startup.analyze_s": {
-   "value": 0.9,
+   "value": 0.8,
    "unit": "s",
    "how": "wall time of `uv run python -m bounce.analyze` with BOUNCE_DATA on the sandbox copy (only new files)"
   },
   "m:startup.fingerprint_s": {
-   "value": 4.4,
+   "value": 4.6,
    "unit": "s",
    "how": "wall time of `uv run python -m bounce.fingerprint` with BOUNCE_DATA on the sandbox copy (only new files)"
   },
@@ -2069,12 +2069,12 @@
    "how": "sandbox start \u2192 first 200 from /api/files"
   },
   "m:startup.total_s": {
-   "value": 7.9,
+   "value": 8.1,
    "unit": "s",
    "how": "sum of the step times + server ready"
   },
   "m:sandbox.port": {
-   "value": 56309,
+   "value": 59702,
    "unit": "port",
    "how": "the sandbox's free loopback port (never 8417)"
   },
@@ -2104,7 +2104,7 @@
    "how": "simultaneous POST append to one box, each with its own line"
   },
   "m:lid.lost": {
-   "value": 17,
+   "value": 13,
    "unit": "lines",
    "how": "of the first batch, lines not in the lid afterwards (varies by run)"
   },
@@ -2124,7 +2124,7 @@
    "how": "lid length before that batch"
   },
   "m:lid.wipe_after": {
-   "value": 66,
+   "value": 136,
    "unit": "characters",
    "how": "lid length after that batch"
   },
@@ -2139,7 +2139,7 @@
    "how": "simultaneous PUT /api/state sent in one round"
   },
   "m:state.concurrent_put_errors": {
-   "value": 21,
+   "value": 27,
    "unit": "requests",
    "how": "of those, answers that were not 200 (varies by run)"
   },
@@ -2184,12 +2184,12 @@
    "how": "sequential GET /api/families after one warm-up"
   },
   "m:families.p50_ms": {
-   "value": 9.8,
+   "value": 9.9,
    "unit": "ms",
    "how": "client wall time, 50th percentile"
   },
   "m:families.p95_ms": {
-   "value": 10.5,
+   "value": 10.6,
    "unit": "ms",
    "how": "client wall time, 95th percentile"
   },
@@ -2199,7 +2199,7 @@
    "how": "the response's own `ms` field, 50th percentile"
   },
   "m:queue.p50_ms": {
-   "value": 17.6,
+   "value": 17.9,
    "unit": "ms",
    "how": "client wall time of GET /api/queue over 15 calls"
   },
@@ -2209,7 +2209,7 @@
    "how": "the tail percentile reported"
   },
   "m:search.cold_ms": {
-   "value": 1777,
+   "value": 1817,
    "unit": "ms",
    "how": "first new query: spawns the helper, loads CLAP, embeds, ranks"
   },
@@ -2229,12 +2229,12 @@
    "how": "a repeated query: text vector from the cache, no helper call"
   },
   "m:rss.helper_mb": {
-   "value": 583.9,
+   "value": 584.2,
    "unit": "MB",
    "how": "ps rss of the helper after the warm queries"
   },
   "m:rss.server_mb": {
-   "value": 62.5,
+   "value": 61.4,
    "unit": "MB",
    "how": "ps rss of the server after the warm queries"
   },
@@ -2269,7 +2269,7 @@
    "how": "files under /Volumes/T7/01_bounced_audio compared (size, mtime_ns) before the step runs and after sandbox down"
   },
   "m:verify.seconds": {
-   "value": 15.0,
+   "value": 15.3,
    "unit": "s",
    "how": "wall time of this verifier run"
   }
@@ -2280,6 +2280,6 @@
   "measure": 6,
   "failed": [],
   "total": 90,
-  "seconds": 15.0
+  "seconds": 15.3
  }
 }
