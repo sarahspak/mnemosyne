@@ -1,9 +1,9 @@
 {
  "owner": "backend",
  "tool": "tools/arch/verify_backend.py",
- "commit": "fcc2dfd",
+ "commit": "6eebc3b",
  "dirty": false,
- "ran_at": "2026-12-17T23:02:44-05:00",
+ "ran_at": "2026-12-18T00:11:44-05:00",
  "checks": [
   {
    "id": "be:modules.complete",
@@ -18,11 +18,13 @@
     "embed",
     "families",
     "fingerprint",
+    "library",
     "links",
     "migrate",
     "names",
     "scan",
     "server",
+    "steps",
     "vault"
    ],
    "observed": [
@@ -33,11 +35,13 @@
     "embed",
     "families",
     "fingerprint",
+    "library",
     "links",
     "migrate",
     "names",
     "scan",
     "server",
+    "steps",
     "vault"
    ]
   },
@@ -48,9 +52,9 @@
    "how": "ast ImportFrom (level 1) in every bounce module vs import edges + omitted",
    "expected": "every import between bounce modules is drawn or omitted; every drawn import exists; names in labels are used",
    "observed": {
-    "imports": 17,
-    "drawn": 8,
-    "omitted": 9,
+    "imports": 30,
+    "drawn": 15,
+    "omitted": 15,
     "missing": [],
     "extra": [],
     "bad_labels": []
@@ -66,6 +70,7 @@
     "api:GET /api/families",
     "api:GET /api/files",
     "api:GET /api/files/<id>",
+    "api:GET /api/library",
     "api:GET /api/map",
     "api:GET /api/peaks/<id>",
     "api:GET /api/queue",
@@ -78,6 +83,10 @@
     "api:POST /api/adopted",
     "api:POST /api/decide",
     "api:POST /api/join",
+    "api:POST /api/library/cancel",
+    "api:POST /api/library/check",
+    "api:POST /api/library/choose",
+    "api:POST /api/library/open",
     "api:POST /api/open-als/<id>",
     "api:POST /api/reveal/<id>",
     "api:POST /api/rules",
@@ -94,7 +103,7 @@
    "observed": {
     "missing": [],
     "extra": [],
-    "n": 28
+    "n": 33
    }
   },
   {
@@ -109,6 +118,7 @@
     "groups": {
      "grp:backend.routes-server": "server",
      "grp:backend.routes-vault": "vault",
+     "grp:backend.routes-library": "library",
      "grp:backend.routes-families": "families",
      "grp:backend.routes-clap": "clap"
     },
@@ -132,6 +142,7 @@
     "paths": [
      "ABLETON_ROOT",
      "AUDIO_ROOT",
+     "BASE",
      "BOXES",
      "CACHE",
      "CLAP_DIR",
@@ -142,6 +153,7 @@
      "HF_HOME",
      "IGNORE",
      "ROOT",
+     "SETTINGS",
      "SHOEBOX_CLI",
      "STATE_FILE",
      "VAULT",
@@ -150,9 +162,6 @@
     "missing": [],
     "wrong_node": [],
     "env_overrides": {
-     "AUDIO_ROOT": [
-      "BOUNCE_AUDIO_ROOT"
-     ],
      "ABLETON_ROOT": [
       "BOUNCE_ABLETON_ROOT"
      ],
@@ -165,8 +174,17 @@
      "SHOEBOX_CLI": [
       "BOUNCE_SHOEBOX_CLI"
      ],
+     "HF_HOME": [
+      "BOUNCE_HF_HOME"
+     ],
      "IGNORE": [
       "BOUNCE_IGNORE"
+     ],
+     "BASE": [
+      "BOUNCE_DATA"
+     ],
+     "SETTINGS": [
+      "BOUNCE_DATA"
      ],
      "DATA": [
       "BOUNCE_DATA"
@@ -227,6 +245,9 @@
      "ext:macos-open": [
       "mac"
      ],
+     "ext:folder-window": [
+      "mac"
+     ],
      "ext:t7-bounces": [
       "t7"
      ],
@@ -267,11 +288,12 @@
    "id": "be:runsh.stages",
    "ok": true,
    "method": "static",
-   "how": "regex over run.sh lines; ast: scan.main exits when AUDIO_ROOT is missing",
-   "expected": "migrate, scan, analyze, fingerprint, embed, then exec server",
+   "how": "run.sh read as text: the order, the if around the steps, what stops it",
+   "expected": "migrate; the steps only if bounce.library says there's a folder; exec server either way",
    "observed": {
     "order": [
      "migrate",
+     "library",
      "scan",
      "analyze",
      "fingerprint",
@@ -279,12 +301,10 @@
      "server"
     ],
     "stop_on_failure": [
-     "analyze",
-     "migrate",
-     "scan"
+     "migrate"
     ],
     "exec_last": true,
-    "scan_exits_without_t7": true,
+    "steps_behind_the_if": true,
     "bad_labels": []
    }
   },
@@ -361,6 +381,31 @@
      "ext:ffmpeg"
     ],
     [
+     "py:library",
+     "exec",
+     "ext:folder-window"
+    ],
+    [
+     "py:library",
+     "exec",
+     "py:analyze"
+    ],
+    [
+     "py:library",
+     "exec",
+     "py:embed"
+    ],
+    [
+     "py:library",
+     "exec",
+     "py:fingerprint"
+    ],
+    [
+     "py:library",
+     "exec",
+     "py:scan"
+    ],
+    [
      "py:scan",
      "exec",
      "ext:ffmpeg"
@@ -394,8 +439,8 @@
    "how": "ast: write calls (write_text, replace, mkdir, np.save*, shutil.move, open w/a, SQL INSERT/UPDATE/DELETE) with their path followed back to config.* (sandbox.Scope.roots)",
    "expected": "module\u2192store writes drawn = writes in code",
    "observed": {
-    "observed": 13,
-    "drawn": 13,
+    "observed": 14,
+    "drawn": 14,
     "missing": [],
     "extra": []
    }
@@ -407,13 +452,20 @@
    "how": "ast: read calls (read_text, np.load, open r, exists/stat/glob/iterdir, os.walk, SQL SELECT, ffmpeg -i <path>) followed back to config.* or row['path']",
    "expected": "module\u2192store reads drawn, or implied by a drawn write",
    "observed": {
-    "observed": 31,
-    "drawn": 18,
+    "observed": 38,
+    "drawn": 25,
     "missing": [],
     "extra": [],
     "annotated": [
+     "config.read_index: read_index(db): every caller passes an archive.sqlite",
+     "config.read_index: the same file, opened with mode=ro",
      "fingerprint.decode: ffmpeg -i path: path is r[1] of `SELECT id, path FROM files`, passed through ex.map(work, todo)",
-     "links.adopt_preview: globs *.als in the request's `projects`: the Ableton project folders the front end sends (files.ableton_project)"
+     "library._work: the folder being opened: is it still there after each step?",
+     "library.check: the folder the user gave: is it a folder?",
+     "library.check: the folder the user gave: is it there?",
+     "library.status: a library's `folder` in settings.json: the chosen audio folder",
+     "links.adopt_preview: globs *.als in the request's `projects`: the Ableton project folders the front end sends (files.ableton_project)",
+     "scan.build_row: the paths main() gets from walk(config.AUDIO_ROOT)"
     ]
    }
   },
@@ -421,31 +473,13 @@
    "id": "be:context.lifted",
    "ok": true,
    "method": "static",
-   "how": "module read/write/exec edges grouped by process (run.sh steps, server import closure, helper); data/* collapsed to data/",
+   "how": "read/write/exec sites grouped by the process that can reach their function (from each main(); the server also runs the steps as a job); data/* collapsed to data/",
    "expected": "process-level edges = module edges lifted to the process that runs them",
    "observed": {
-    "processes": {
-     "proc:run.sh": [
-      "analyze",
-      "config",
-      "embed",
-      "fingerprint",
-      "migrate",
-      "names",
-      "scan"
-     ],
-     "proc:server": [
-      "clap",
-      "config",
-      "families",
-      "links",
-      "names",
-      "server",
-      "vault"
-     ],
-     "proc:clap-helper": [
-      "clap_helper"
-     ]
+    "functions_reached": {
+     "proc:run.sh": 50,
+     "proc:server": 138,
+     "proc:clap-helper": 1
     },
     "missing": [],
     "extra": []
@@ -512,12 +546,27 @@
       "table:peaks"
      ],
      [
+      "py:config",
+      "read",
+      "table:files"
+     ],
+     [
       "py:embed",
       "read",
       "table:files"
      ],
      [
       "py:fingerprint",
+      "read",
+      "table:files"
+     ],
+     [
+      "py:library",
+      "read",
+      "table:features"
+     ],
+     [
+      "py:library",
       "read",
       "table:files"
      ],
@@ -581,15 +630,15 @@
     "t7_write_sites": [],
     "ffmpeg_inputs": [
      {
-      "site": "analyze.decode:27",
+      "site": "analyze.decode:28",
       "after_-i": true
      },
      {
-      "site": "embed.decode:66",
+      "site": "embed.decode:67",
       "after_-i": true
      },
      {
-      "site": "server.api:237",
+      "site": "server.api:291",
       "after_-i": true
      }
     ]
@@ -735,7 +784,7 @@
    "how": "ast of config.HF_HOME; files in the repo; uv.lock; web/index.html and web/*.js",
    "expected": "weights in models/hf, packages in the repo's .venv/uv.lock, d3 vendored, no remote script/link",
    "observed": {
-    "HF_HOME": "ROOT / 'models/hf'",
+    "HF_HOME": "Path(os.environ.get('BOUNCE_HF_HOME', ROOT / 'models/hf'))",
     "weights_dir": true,
     "venv_python": true,
     "vendor": [
@@ -764,10 +813,10 @@
    "how": "docs/architecture/model/backend.json (and frontend.json ids, if present)",
    "expected": "unique ids, known endpoints and groups, edge ids per the contract, valid kinds, every element checked",
    "observed": {
-    "nodes": 88,
-    "edges": 96,
-    "invariants": 10,
-    "findings": 12,
+    "nodes": 99,
+    "edges": 122,
+    "invariants": 14,
+    "findings": 11,
     "bad_finding": [],
     "duplicates": [],
     "unknown_endpoints": [],
@@ -793,7 +842,7 @@
    "how": "literal search of each evidence anchor in its file",
    "expected": "every anchor occurs exactly once in its file",
    "observed": {
-    "evidence": 215,
+    "evidence": 255,
     "not_found": [],
     "not_unique": []
    }
@@ -835,37 +884,10 @@
     "seconds": {
      "migrate": 0.11,
      "scan": 0.11,
-     "analyze": 0.84,
-     "fingerprint": 4.59,
-     "embed": 2.19
+     "analyze": 0.76,
+     "fingerprint": 4.31,
+     "embed": 2.06
     }
-   }
-  },
-  {
-   "id": "be:rt.scan-needs-t7",
-   "ok": true,
-   "method": "runtime",
-   "how": "bounce.scan with BOUNCE_AUDIO_ROOT pointing nowhere (BOUNCE_DATA empty scratch): exit code and message",
-   "expected": "non-zero, 'is not mounted'",
-   "observed": {
-    "exit_code": 1,
-    "says_not_mounted": true
-   }
-  },
-  {
-   "id": "be:finding.no-t7-no-app",
-   "ok": true,
-   "method": "runtime",
-   "how": "the real run.sh with BOUNCE_AUDIO_ROOT naming a missing folder, an empty scratch BOUNCE_DATA and a free BOUNCE_PORT (simulates the drive being unplugged)",
-   "expected": "run.sh exits non-zero after scan; no analyze, no server",
-   "observed": {
-    "exit_code": 1,
-    "migrate": true,
-    "scan_says_not_mounted": true,
-    "analyze": false,
-    "server": false,
-    "port_listening": false,
-    "processes_left": false
    }
   },
   {
@@ -1004,7 +1026,7 @@
     "riff": true,
     "cache_file_made": true,
     "type": "audio/wav",
-    "first_play_ms": 32
+    "first_play_ms": 33
    }
   },
   {
@@ -1128,13 +1150,13 @@
    "how": "batches of 20 simultaneous POST append to a throwaway copy of the fixture box, until text from before the batch is gone (60 batches at most)",
    "expected": "lines are lost, and in some batch text that was there before is gone too",
    "observed": {
-    "lost_of_first_batch": 13,
+    "lost_of_first_batch": 17,
     "appends_per_batch": 20,
     "not_200": 0,
     "older_text_gone_in_batch": 1,
     "chars_before_after": [
      854,
-     136
+     66
     ]
    }
   },
@@ -1287,13 +1309,13 @@
    "how": "the same 40 simultaneous PUTs: answers, and the traceback in the sandbox's server.log",
    "expected": "some PUTs answer 500 because state.tmp is gone",
    "observed": {
-    "failed": 27,
+    "failed": 22,
     "of": 40,
     "statuses": [
      "500"
     ],
     "rounds": 1,
-    "log_lines_FileNotFoundError_state.tmp": 27
+    "log_lines_FileNotFoundError_state.tmp": 22
    }
   },
   {
@@ -1459,7 +1481,7 @@
    "observed": {
     "calls": 40,
     "p50": 9.9,
-    "p95": 10.6
+    "p95": 10.2
    }
   },
   {
@@ -1514,7 +1536,7 @@
    "how": "client wall time of POST /api/search: first new query, ten more new queries, one repeat",
    "expected": "cold > warm, >= 10 warm",
    "observed": {
-    "m:search.cold_ms": 1817,
+    "m:search.cold_ms": 1762,
     "m:search.warm_p50_ms": 12,
     "m:search.cached_ms": 3,
     "m:search.warm_calls": 10
@@ -1527,8 +1549,8 @@
    "how": "ps -o rss of the server and helper pids after the searches",
    "expected": "both > 0",
    "observed": {
-    "m:rss.server_mb": 61.4,
-    "m:rss.helper_mb": 584.2
+    "m:rss.server_mb": 63.5,
+    "m:rss.helper_mb": 584.7
    }
   },
   {
@@ -1594,6 +1616,26 @@
    }
   },
   {
+   "id": "be:rt.api.library",
+   "ok": true,
+   "method": "runtime",
+   "how": "each /api/library route once on the archive copy (stub folder window); the job itself is in be:lib.*",
+   "expected": "the folder in use and its count; a folder checked; the window cancelled; a missing folder refused",
+   "observed": {
+    "status": [
+     200,
+     200,
+     200,
+     400,
+     200
+    ],
+    "files": 376,
+    "checked": 1,
+    "libraries": 1,
+    "has_vault": true
+   }
+  },
+  {
    "id": "be:rt.api.unknown",
    "ok": true,
    "method": "runtime",
@@ -1614,8 +1656,8 @@
    "how": "requests sent in this session matched against the routes from the ast",
    "expected": "every route enumerated from the code answered at least once",
    "observed": {
-    "routes": 28,
-    "answered": 28,
+    "routes": 33,
+    "answered": 33,
     "missing": []
    }
   },
@@ -1638,7 +1680,7 @@
    "id": "be:inv.t7-unchanged",
    "ok": true,
    "method": "runtime",
-   "how": "sandbox.py down: snapshot of /Volumes/T7/01_bounced_audio before (prepare) vs after (all run.sh steps, every route)",
+   "how": "sandbox.py down: snapshot of the archive's audio folder before (prepare) vs after (all run.sh steps, every route)",
    "expected": {
     "t7_unchanged": true,
     "changed": []
@@ -1686,13 +1728,438 @@
    }
   },
   {
+   "id": "be:lib.stem-folders",
+   "ok": true,
+   "method": "runtime",
+   "how": "bounce.scan on a synthetic tree: folders by year, an album, nested folders, versions and pairs of one length, and several kinds of stems folder; is_stem and stem_group of every file",
+   "expected": [],
+   "observed": {
+    "kinds": 16,
+    "files": 54,
+    "wrong": []
+   }
+  },
+  {
+   "id": "be:lib.first-run",
+   "ok": true,
+   "method": "runtime",
+   "how": "a server with an empty data folder: every GET, three writes, the data folder after",
+   "expected": "no folder, empty answers, writes refused, nothing written to data/",
+   "observed": {
+    "folder": null,
+    "empty": {
+     "files": true,
+     "families": true,
+     "queue": true,
+     "rules": true,
+     "state": true,
+     "map": true,
+     "search/status": true
+    },
+    "writes": {
+     "state": 409,
+     "decide": 409,
+     "search": 409
+    },
+    "one_file": {
+     "files/0000000000": 404,
+     "audio/0000000000": 404,
+     "peaks/0000000000": 404
+    },
+    "in_data": 0
+   }
+  },
+  {
+   "id": "be:lib.refuses",
+   "ok": true,
+   "method": "runtime",
+   "how": "POST library/check and library/open with ten folders that can't be used, and five ways to write a good one",
+   "expected": "a plain sentence for each, 400 from open, nothing saved; spaces, quotes and .. are fine",
+   "observed": {
+    "refused": {
+     "missing": "There's no folder at <work>/audio/nope.",
+     "empty": "There's no audio in <work>/audio/empty.",
+     "inside data/": "<work>/data/inside holds the app's own data, or is part of it. Choose another folder.",
+     "holds data/": "<work> holds the app's own data, or is part of it. Choose another folder.",
+     "a file": "<work>/afile.wav is a file, not a folder.",
+     "relative": "Give the whole path, starting with / or ~.",
+     "nothing": "Give the path of a folder.",
+     "not text": "Give the path of a folder.",
+     "~nobody": "~nobody-here/x can't be read.",
+     "null byte": "/tmp/\u0000x can't be read."
+    },
+    "open": [
+     400
+    ],
+    "accepted": [
+     "double",
+     "letter case",
+     "plain",
+     "quoted",
+     "up"
+    ]
+   }
+  },
+  {
+   "id": "be:lib.local-only",
+   "ok": true,
+   "method": "runtime",
+   "how": "POST library/check with eight Host and Origin pairs; choose, open and cancel from another site",
+   "expected": "200 for this server's own Host and Origin, 403 for any other",
+   "observed": {
+    "check": {
+     "localhost": 200,
+     "127.0.0.1": 200,
+     "own page": 200,
+     "other host": 403,
+     "other port": 403,
+     "other site": 403,
+     "other local app": 403,
+     "null origin": 403
+    },
+    "from_another_site": {
+     "choose": 403,
+     "open": 403,
+     "cancel": 403
+    }
+   }
+  },
+  {
+   "id": "be:lib.choose",
+   "ok": true,
+   "method": "runtime",
+   "how": "POST library/choose with a stub osascript first on PATH (no window ever opens)",
+   "expected": "the folder picked, or cancelled; a second window closes the first; cancel closes it",
+   "observed": {
+    "window_cancelled": {
+     "cancelled": true
+    },
+    "picked": true,
+    "first_when_second_opens": [
+     200,
+     {
+      "cancelled": true
+     }
+    ],
+    "windows_open_then": 1,
+    "after_cancel": [
+     200,
+     {
+      "cancelled": true
+     }
+    ],
+    "windows_left": 0
+   }
+  },
+  {
+   "id": "be:lib.cancel-retry",
+   "ok": true,
+   "method": "runtime",
+   "how": "open a 5-file folder, cancel at step 2 and again at step 4; processes after; then two opens at the same moment",
+   "expected": "cancelled both times with nothing left running; then, of two opens at once, one runs and finishes",
+   "observed": {
+    "step 2": {
+     "state": "cancelled",
+     "folder": null,
+     "listed": 0,
+     "seconds": 0.0,
+     "processes_before": 1,
+     "processes_left": 0
+    },
+    "step 4": {
+     "state": "cancelled",
+     "folder": null,
+     "listed": 0,
+     "seconds": 0.0,
+     "processes_before": 1,
+     "processes_left": 0
+    },
+    "dismissed": true,
+    "two_at_once": [
+     202,
+     409
+    ],
+    "then": {
+     "name": "five",
+     "files": 5,
+     "on_the_map": 5
+    }
+   }
+  },
+  {
+   "id": "be:lib.small-folders",
+   "ok": true,
+   "method": "runtime",
+   "how": "open folders of 1, 2, 3 and 5 synthetic files; files, map and families after each; one search",
+   "expected": "every file indexed, apart on both maps, with the others as neighbours; search answers",
+   "observed": {
+    "one": {
+     "files": 1,
+     "on_the_map": 1,
+     "apart": 1,
+     "inside_0_1": true,
+     "neighbours": 0,
+     "mapped_files": 1,
+     "NaN": false,
+     "ok": true
+    },
+    "two": {
+     "files": 2,
+     "on_the_map": 2,
+     "apart": 2,
+     "inside_0_1": true,
+     "neighbours": 1,
+     "mapped_files": 2,
+     "NaN": false,
+     "ok": true
+    },
+    "three": {
+     "files": 3,
+     "on_the_map": 3,
+     "apart": 3,
+     "inside_0_1": true,
+     "neighbours": 2,
+     "mapped_files": 3,
+     "NaN": false,
+     "ok": true
+    },
+    "five": {
+     "files": 5,
+     "on_the_map": 5,
+     "apart": 5,
+     "inside_0_1": true,
+     "neighbours": 4,
+     "mapped_files": 5,
+     "NaN": false,
+     "ok": true
+    },
+    "search": 200
+   }
+  },
+  {
+   "id": "be:lib.restart",
+   "ok": true,
+   "method": "runtime",
+   "how": "open another folder while the CLAP helper is running: the helper's pid, the server's pid and its children after",
+   "expected": "helper gone, same server process, no children",
+   "observed": {
+    "helper_before": 1,
+    "helper_alive_after": false,
+    "server_same_pid": true,
+    "children_after": 0,
+    "polls_that_failed": 1
+   }
+  },
+  {
+   "id": "be:lib.other-library",
+   "ok": true,
+   "method": "runtime",
+   "how": "after a switch, PUT state and POST decide naming the folder from before (X-Mnemosyne-Library)",
+   "expected": "409 with other_library, nothing written; each folder keeps its own state",
+   "observed": {
+    "late_state": 409,
+    "late_decide": 409,
+    "other_library": true,
+    "own_id": 200,
+    "each_kept_its_own": true
+   }
+  },
+  {
+   "id": "be:lib.unreadable-file",
+   "ok": true,
+   "method": "runtime",
+   "how": "a folder of two sounds and one .wav that isn't audio",
+   "expected": "the job finishes; the file is left out of files, songs and map, and a note says so",
+   "observed": {
+    "files": 2,
+    "on_the_map": 2,
+    "in_songs": 2,
+    "notes": [
+     "1 file couldn't be read as audio and is left out."
+    ]
+   }
+  },
+  {
+   "id": "be:lib.switch-keeps-writes",
+   "ok": true,
+   "method": "runtime",
+   "how": "PUT state without a pause while the server switches folder and starts again",
+   "expected": "the last save answered 200 is the one in the old folder's file; none reaches the new one",
+   "observed": {
+    "saves_answered_200": 7312,
+    "last_saved": 7312,
+    "answers": [
+     "200",
+     "409",
+     "no answer"
+    ]
+   }
+  },
+  {
+   "id": "be:lib.job-fails",
+   "ok": true,
+   "method": "runtime",
+   "how": "the folder being opened is moved away while the job is at step 2",
+   "expected": "failed, with a sentence; the folder in use stays, and the job can be dismissed",
+   "observed": {
+    "state": "failed",
+    "error": "<work>/audio/other went away before it was ready.",
+    "processes_left": 0,
+    "folder_in_use_same": true,
+    "dismissed": true
+   }
+  },
+  {
+   "id": "be:lib.folder-missing",
+   "ok": true,
+   "method": "runtime",
+   "how": "the folder in use renamed away while the server runs: library, files, map, search, audio, and bounce.scan",
+   "expected": "the app keeps showing what it knows; only playing is off; scan leaves the index alone",
+   "observed": {
+    "exists": false,
+    "files": 3,
+    "play": 404,
+    "open": 400,
+    "scan_exit": 1,
+    "files_map_search_same": true
+   }
+  },
+  {
+   "id": "be:lib.folder-read-only",
+   "ok": true,
+   "method": "runtime",
+   "how": "sha256 of every file in the chosen folders before the first check and after every open",
+   "expected": "unchanged",
+   "observed": {
+    "files": 18,
+    "unchanged": true
+   }
+  },
+  {
+   "id": "be:lib.always-starts",
+   "ok": true,
+   "method": "runtime",
+   "how": "the real run.sh with no folder chosen, with a folder that isn't there, and with one that is",
+   "expected": "the server answers all three times; the steps run only when the folder is there",
+   "observed": {
+    "answers": {
+     "no folder": true,
+     "missing folder": true,
+     "a folder": true
+    },
+    "steps_ran": {
+     "no folder": false,
+     "missing folder": false,
+     "a folder": true
+    },
+    "says": [
+     "No folder chosen yet: the app will ask for one.",
+     "<work>/not-there isn't there: starting with what's already indexed."
+    ]
+   }
+  },
+  {
+   "id": "be:lib.locked",
+   "ok": true,
+   "method": "runtime",
+   "how": "a server with BOUNCE_AUDIO_ROOT set: GET library, POST library/open; has_vault with and without the Shoeboxes folder and the shoebox command",
+   "expected": "locked, open refused, settings.json not touched; has_vault only with both",
+   "observed": {
+    "locked": true,
+    "open": 409,
+    "current_listed": 1,
+    "has_vault": {
+     "both": true,
+     "no Shoeboxes": false,
+     "no command": false
+    }
+   }
+  },
+  {
+   "id": "be:lib.no-ffmpeg",
+   "ok": true,
+   "method": "runtime",
+   "how": "a server and run.sh with a PATH that has no ffmpeg",
+   "expected": "check and open say it in a sentence; run.sh says it once and still starts",
+   "observed": {
+    "check": "The app needs ffmpeg to read audio, and it isn't installed. On a Mac: brew install ffmpeg",
+    "open": 400,
+    "run_sh_lines": 1,
+    "run_sh_starts": true
+   }
+  },
+  {
+   "id": "be:lib.port-in-use",
+   "ok": true,
+   "method": "runtime",
+   "how": "a second server on a port that's taken",
+   "expected": "one sentence",
+   "observed": {
+    "exit": 1,
+    "lines": 1,
+    "says": "Port <port> is already in use. Is the app already open at http://localhost:<port>? To use another port, set BOUNCE_PORT."
+   }
+  },
+  {
+   "id": "be:lib.no-weights",
+   "ok": true,
+   "method": "runtime",
+   "how": "open a folder with BOUNCE_HF_HOME naming an empty folder",
+   "expected": "the folder opens on the librosa map; the note, search and log say how to fetch the weights, without a traceback",
+   "observed": {
+    "opened": "three",
+    "clap_map": null,
+    "apart_on_the_librosa_map": 3,
+    "notes": [
+     "There's no CLAP sound map for this folder, so the map uses the simpler one and searching by sound is off. The CLAP weights are missing from models/hf."
+    ],
+    "search": 409,
+    "traceback": false
+   }
+  },
+  {
+   "id": "be:lib.archive-survives",
+   "ok": true,
+   "method": "runtime",
+   "how": "a copy of data/: sha256 of every file around bounce.migrate; one decision and one island made; then another folder opened, and the first one again (all four steps)",
+   "expected": "settings.json names the index's own folder and nothing in data/ moves; after switching away and back, ids, stems, songs, files, map, decisions and state are the same",
+   "observed": {
+    "files_changed_by_migrate": [],
+    "dir": ".",
+    "every_path_is_in_that_folder": true,
+    "bounces": 376,
+    "other_folder_starts_clean": true,
+    "same_after_coming_back": {
+     "songs": true,
+     "files": true,
+     "map": true,
+     "decisions.json": true,
+     "state.json": true
+    },
+    "ids_and_stems_same": true,
+    "new_files_since": 0,
+    "songs": 155
+   }
+  },
+  {
+   "id": "be:lib.archive-t7-unchanged",
+   "ok": true,
+   "method": "runtime",
+   "how": "sandbox.py down after the switch: the originals' sizes and mtimes",
+   "expected": true,
+   "observed": {
+    "t7_unchanged": true,
+    "orphans": []
+   }
+  },
+  {
    "id": "be:model.placeholders",
    "ok": true,
    "method": "static",
    "how": "every {m:...} in the model is a measurement in this results file",
    "expected": "all present",
    "observed": {
-    "used": 98,
+    "used": 99,
     "missing": []
    }
   },
@@ -1711,7 +2178,7 @@
    "how": "every be: check id the model cites is produced by this verifier",
    "expected": "all produced",
    "observed": {
-    "cited": 79,
+    "cited": 93,
     "unknown": []
    }
   },
@@ -1739,24 +2206,24 @@
  ],
  "measurements": {
   "m:api.routes": {
-   "value": 28,
+   "value": 33,
    "unit": "routes",
    "how": "ast of server.Handler.api/.shoeboxes + families.GET_ROUTES/POST_ROUTES"
   },
   "m:modules.count": {
-   "value": 13,
+   "value": 15,
    "unit": "modules",
    "how": "bounce/*.py except __init__"
   },
   "m:config.paths": {
-   "value": 16,
+   "value": 18,
    "unit": "paths",
    "how": "Path-valued UPPERCASE names in bounce/config.py"
   },
   "m:t7.volume": {
    "value": "T7",
    "unit": "volume",
-   "how": "the volume name in config.AUDIO_ROOT's default"
+   "how": "the volume holding the archive's audio folder (first 3 parts of its path)"
   },
   "m:server.bind_host": {
    "value": "127.0.0.1",
@@ -1773,33 +2240,38 @@
    "unit": "step",
    "how": "position in run.sh"
   },
-  "m:runsh.order.scan": {
+  "m:runsh.order.library": {
    "value": 2,
    "unit": "step",
    "how": "position in run.sh"
   },
-  "m:runsh.order.analyze": {
+  "m:runsh.order.scan": {
    "value": 3,
    "unit": "step",
    "how": "position in run.sh"
   },
-  "m:runsh.order.fingerprint": {
+  "m:runsh.order.analyze": {
    "value": 4,
    "unit": "step",
    "how": "position in run.sh"
   },
-  "m:runsh.order.embed": {
+  "m:runsh.order.fingerprint": {
    "value": 5,
    "unit": "step",
    "how": "position in run.sh"
   },
-  "m:runsh.order.server": {
+  "m:runsh.order.embed": {
    "value": 6,
    "unit": "step",
    "how": "position in run.sh"
   },
+  "m:runsh.order.server": {
+   "value": 7,
+   "unit": "step",
+   "how": "position in run.sh"
+  },
   "m:runsh.stages": {
-   "value": 6,
+   "value": 7,
    "unit": "steps",
    "how": "uv run python -m bounce.* lines in run.sh"
   },
@@ -1961,7 +2433,7 @@
   "m:data.other_files": {
    "value": 2,
    "unit": "files",
-   "how": "entries in data/ that no `X = DATA / name` in config.py names"
+   "how": "entries in data/ that no `X = DATA / name` or `X = BASE / name` in config.py names"
   },
   "m:data.other_names": {
    "value": "analyze.log, decisions-backup-2026-12-17.json",
@@ -1984,19 +2456,14 @@
    "how": "wall time of `uv run python -m bounce.analyze` with BOUNCE_DATA on the sandbox copy (only new files)"
   },
   "m:startup.fingerprint_s": {
-   "value": 4.6,
+   "value": 4.3,
    "unit": "s",
    "how": "wall time of `uv run python -m bounce.fingerprint` with BOUNCE_DATA on the sandbox copy (only new files)"
   },
   "m:startup.embed_s": {
-   "value": 2.2,
+   "value": 2.1,
    "unit": "s",
    "how": "wall time of `uv run python -m bounce.embed` with BOUNCE_DATA on the sandbox copy (only new files)"
-  },
-  "m:runsh.no_t7_exit": {
-   "value": 1,
-   "unit": "exit code",
-   "how": "run.sh with BOUNCE_AUDIO_ROOT naming a missing folder"
   },
   "m:files.indexed": {
    "value": 376,
@@ -2069,12 +2536,12 @@
    "how": "sandbox start \u2192 first 200 from /api/files"
   },
   "m:startup.total_s": {
-   "value": 8.1,
+   "value": 7.6,
    "unit": "s",
    "how": "sum of the step times + server ready"
   },
   "m:sandbox.port": {
-   "value": 59702,
+   "value": 49658,
    "unit": "port",
    "how": "the sandbox's free loopback port (never 8417)"
   },
@@ -2104,7 +2571,7 @@
    "how": "simultaneous POST append to one box, each with its own line"
   },
   "m:lid.lost": {
-   "value": 13,
+   "value": 17,
    "unit": "lines",
    "how": "of the first batch, lines not in the lid afterwards (varies by run)"
   },
@@ -2124,7 +2591,7 @@
    "how": "lid length before that batch"
   },
   "m:lid.wipe_after": {
-   "value": 136,
+   "value": 66,
    "unit": "characters",
    "how": "lid length after that batch"
   },
@@ -2139,7 +2606,7 @@
    "how": "simultaneous PUT /api/state sent in one round"
   },
   "m:state.concurrent_put_errors": {
-   "value": 27,
+   "value": 22,
    "unit": "requests",
    "how": "of those, answers that were not 200 (varies by run)"
   },
@@ -2189,7 +2656,7 @@
    "how": "client wall time, 50th percentile"
   },
   "m:families.p95_ms": {
-   "value": 10.6,
+   "value": 10.2,
    "unit": "ms",
    "how": "client wall time, 95th percentile"
   },
@@ -2199,7 +2666,7 @@
    "how": "the response's own `ms` field, 50th percentile"
   },
   "m:queue.p50_ms": {
-   "value": 17.9,
+   "value": 17.7,
    "unit": "ms",
    "how": "client wall time of GET /api/queue over 15 calls"
   },
@@ -2209,7 +2676,7 @@
    "how": "the tail percentile reported"
   },
   "m:search.cold_ms": {
-   "value": 1817,
+   "value": 1762,
    "unit": "ms",
    "how": "first new query: spawns the helper, loads CLAP, embeds, ranks"
   },
@@ -2229,12 +2696,12 @@
    "how": "a repeated query: text vector from the cache, no helper call"
   },
   "m:rss.helper_mb": {
-   "value": 584.2,
+   "value": 584.7,
    "unit": "MB",
    "how": "ps rss of the helper after the warm queries"
   },
   "m:rss.server_mb": {
-   "value": 61.4,
+   "value": 63.5,
    "unit": "MB",
    "how": "ps rss of the server after the warm queries"
   },
@@ -2258,28 +2725,33 @@
    "unit": "connections",
    "how": "connections to the proxy trap set as HTTP(S)_PROXY for every step, the server and the helper"
   },
+  "m:library.steps": {
+   "value": 4,
+   "unit": "steps",
+   "how": "library.STEPS (ast)"
+  },
   "m:rt.requests": {
-   "value": 236,
+   "value": 241,
    "unit": "requests",
    "how": "HTTP requests the verifier sent to the sandbox"
   },
   "m:t7.files_checked": {
    "value": 428,
    "unit": "files",
-   "how": "files under /Volumes/T7/01_bounced_audio compared (size, mtime_ns) before the step runs and after sandbox down"
+   "how": "files in the archive's audio folder compared (size, mtime_ns) before the step runs and after sandbox down"
   },
   "m:verify.seconds": {
-   "value": 15.3,
+   "value": 73.5,
    "unit": "s",
    "how": "wall time of this verifier run"
   }
  },
  "_summary": {
   "static": 32,
-  "runtime": 52,
+  "runtime": 72,
   "measure": 6,
   "failed": [],
-  "total": 90,
-  "seconds": 15.3
+  "total": 110,
+  "seconds": 73.6
  }
 }
