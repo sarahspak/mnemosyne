@@ -1,0 +1,3789 @@
+{
+ "owner": "frontend",
+ "nodes": [
+  {
+   "id": "grp:frontend.web",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "group",
+   "label": "web/",
+   "detail": "plain files, loaded as they are (no build step)",
+   "evidence": [
+    {
+     "file": "web/index.html",
+     "anchor": "<script type=\"module\" src=\"app.js\"></script>"
+    }
+   ],
+   "checks": [
+    "fe:flow.load.modules",
+    "fe:flow.load.static"
+   ]
+  },
+  {
+   "id": "grp:frontend.bus",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "group",
+   "label": "store.js event bus",
+   "detail": "on(event, fn) / emit(event, data): {m:fe.events} events",
+   "evidence": [
+    {
+     "file": "web/store.js",
+     "anchor": "export const on = (event, fn) =>"
+    }
+   ],
+   "checks": [
+    "fe:events.complete"
+   ]
+  },
+  {
+   "id": "grp:frontend.browser",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "group",
+   "label": "browser APIs",
+   "detail": "",
+   "evidence": [],
+   "checks": []
+  },
+  {
+   "id": "web:index.html",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "module",
+   "label": "index.html",
+   "detail": "the page: {m:fe.html.stylesheets} stylesheets, d3 as a classic script, app.js as the one module script",
+   "evidence": [
+    {
+     "file": "web/index.html",
+     "anchor": "<script type=\"module\" src=\"app.js\"></script>"
+    },
+    {
+     "file": "web/index.html",
+     "anchor": "<script src=\"/vendor/d3-7.9.0.min.js\"></script>"
+    }
+   ],
+   "checks": [
+    "fe:html.tags",
+    "fe:flow.load.document"
+   ],
+   "group": "grp:frontend.web"
+  },
+  {
+   "id": "web:css",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "module",
+   "label": "style.css · map.css · panels.css · timeline.css",
+   "detail": "every stylesheet, linked from index.html",
+   "evidence": [
+    {
+     "file": "web/index.html",
+     "anchor": "<link rel=\"stylesheet\" href=\"style.css\">"
+    }
+   ],
+   "checks": [
+    "fe:html.tags",
+    "fe:flow.load.static"
+   ],
+   "group": "grp:frontend.web"
+  },
+  {
+   "id": "web:vendor/d3",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "module",
+   "label": "vendor/d3",
+   "detail": "d3 {m:fe.d3.version}, vendored: a classic script that sets the global d3",
+   "evidence": [
+    {
+     "file": "web/index.html",
+     "anchor": "<script src=\"/vendor/d3-7.9.0.min.js\"></script>"
+    }
+   ],
+   "checks": [
+    "fe:html.tags",
+    "fe:globals.d3"
+   ],
+   "group": "grp:frontend.web"
+  },
+  {
+   "id": "js:app",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "module",
+   "label": "app.js",
+   "detail": "Loads everything, starts each builder's module, owns T / G / C / Esc and the tabs.",
+   "evidence": [
+    {
+     "file": "web/app.js",
+     "anchor": "// Wiring (lead). Loads everything"
+    }
+   ],
+   "checks": [
+    "fe:model.js-nodes",
+    "fe:modules.roles",
+    "fe:flow.load.modules",
+    "fe:app.boot"
+   ],
+   "group": "grp:frontend.web"
+  },
+  {
+   "id": "js:store",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "module",
+   "label": "store.js",
+   "detail": "Shared state and events for the app.",
+   "evidence": [
+    {
+     "file": "web/store.js",
+     "anchor": "// Shared state and events for the app."
+    }
+   ],
+   "checks": [
+    "fe:model.js-nodes",
+    "fe:modules.roles",
+    "fe:flow.load.modules",
+    "fe:events.complete",
+    "fe:store.save-debounce"
+   ],
+   "group": "grp:frontend.web"
+  },
+  {
+   "id": "js:lib",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "module",
+   "label": "lib.js",
+   "detail": "Small helpers for the whole app.",
+   "evidence": [
+    {
+     "file": "web/lib.js",
+     "anchor": "// Small helpers for the whole app."
+    }
+   ],
+   "checks": [
+    "fe:model.js-nodes",
+    "fe:modules.roles",
+    "fe:flow.load.modules",
+    "fe:lib.helpers"
+   ],
+   "group": "grp:frontend.web"
+  },
+  {
+   "id": "js:player",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "module",
+   "label": "player.js",
+   "detail": "solo play in #deck with a scrub bar, and playLine, crossfaded",
+   "evidence": [
+    {
+     "file": "web/player.js",
+     "anchor": "// map builder. The player everyone uses"
+    }
+   ],
+   "checks": [
+    "fe:model.js-nodes",
+    "fe:modules.roles",
+    "fe:flow.load.modules",
+    "fe:audio.static",
+    "fe:flow.play.playing"
+   ],
+   "group": "grp:frontend.web"
+  },
+  {
+   "id": "js:map",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "module",
+   "label": "map.js",
+   "detail": "every rung a dot placed by how it sounds (the CLAP or librosa map)",
+   "evidence": [
+    {
+     "file": "web/map.js",
+     "anchor": "// map builder. The sky:"
+    }
+   ],
+   "checks": [
+    "fe:model.js-nodes",
+    "fe:modules.roles",
+    "fe:flow.load.modules",
+    "fe:globals.d3",
+    "fe:flow.play.click"
+   ],
+   "group": "grp:frontend.web"
+  },
+  {
+   "id": "js:search",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "module",
+   "label": "search.js",
+   "detail": "the CLAP search in #search, results grouped by family",
+   "evidence": [
+    {
+     "file": "web/search.js",
+     "anchor": "// map builder. Text search"
+    }
+   ],
+   "checks": [
+    "fe:model.js-nodes",
+    "fe:modules.roles",
+    "fe:flow.load.modules",
+    "fe:flow.search.render"
+   ],
+   "group": "grp:frontend.web"
+  },
+  {
+   "id": "js:islands",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "module",
+   "label": "islands.js",
+   "detail": "hand-picked groups drawn by shift-dragging a loop on the map",
+   "evidence": [
+    {
+     "file": "web/islands.js",
+     "anchor": "// map builder. Islands"
+    }
+   ],
+   "checks": [
+    "fe:model.js-nodes",
+    "fe:modules.roles",
+    "fe:flow.load.modules",
+    "fe:flow.state.file"
+   ],
+   "group": "grp:frontend.web"
+  },
+  {
+   "id": "js:list",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "module",
+   "label": "list.js",
+   "detail": "the song list in #tab-families",
+   "evidence": [
+    {
+     "file": "web/list.js",
+     "anchor": "// panels builder: the song list"
+    }
+   ],
+   "checks": [
+    "fe:model.js-nodes",
+    "fe:modules.roles",
+    "fe:flow.load.modules",
+    "fe:storage.local"
+   ],
+   "group": "grp:frontend.web"
+  },
+  {
+   "id": "js:panel",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "module",
+   "label": "panel.js",
+   "detail": "the selected family's panel in #family",
+   "evidence": [
+    {
+     "file": "web/panel.js",
+     "anchor": "// panels builder: the selected family's panel"
+    }
+   ],
+   "checks": [
+    "fe:model.js-nodes",
+    "fe:modules.roles",
+    "fe:flow.load.modules",
+    "fe:flow.adopt.preview"
+   ],
+   "group": "grp:frontend.web"
+  },
+  {
+   "id": "js:queue",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "module",
+   "label": "queue.js",
+   "detail": "Y yes · R yes and remember the title rule · N no; then the next pair. Q opens the tab.",
+   "evidence": [
+    {
+     "file": "web/queue.js",
+     "anchor": "// panels builder: the \"same song?\" queue"
+    }
+   ],
+   "checks": [
+    "fe:model.js-nodes",
+    "fe:modules.roles",
+    "fe:flow.load.modules",
+    "fe:flow.decide.post"
+   ],
+   "group": "grp:frontend.web"
+  },
+  {
+   "id": "js:timeline",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "module",
+   "label": "timeline.js",
+   "detail": "One row per family, oldest first, on a strip over the data's years",
+   "evidence": [
+    {
+     "file": "web/timeline.js",
+     "anchor": "// Timeline view (backend builder)"
+    }
+   ],
+   "checks": [
+    "fe:model.js-nodes",
+    "fe:modules.roles",
+    "fe:flow.load.modules",
+    "fe:modules.roles"
+   ],
+   "group": "grp:frontend.web"
+  },
+  {
+   "id": "js:rules",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "module",
+   "label": "rules.js",
+   "detail": "Files whose core title matches either side are one song, including bounces that don't exist yet.",
+   "evidence": [
+    {
+     "file": "web/rules.js",
+     "anchor": "// Title rules (backend builder)"
+    }
+   ],
+   "checks": [
+    "fe:model.js-nodes",
+    "fe:modules.roles",
+    "fe:flow.load.modules",
+    "fe:endpoints.static"
+   ],
+   "group": "grp:frontend.web"
+  },
+  {
+   "id": "note:frontend.store-hub",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "note",
+   "label": "store.js is imported everywhere",
+   "detail": "imported by app, islands, list, map, panel, player, queue, rules, search, timeline ({m:fe.imports.store_importers} modules): drawn as the bus, not as edges",
+   "evidence": [
+    {
+     "file": "web/app.js",
+     "anchor": "import { store, on, loadAll, select, setView, setLayout, setMapBy, inField, modalOpen, toast } from \"./store.js\";"
+    }
+   ],
+   "checks": [
+    "fe:imports.hubs",
+    "fe:imports.static"
+   ],
+   "group": "grp:frontend.web",
+   "_importers": [
+    "js:app",
+    "js:islands",
+    "js:list",
+    "js:map",
+    "js:panel",
+    "js:player",
+    "js:queue",
+    "js:rules",
+    "js:search",
+    "js:timeline"
+   ]
+  },
+  {
+   "id": "note:frontend.lib-hub",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "note",
+   "label": "lib.js: the only fetch()",
+   "detail": "imported by map, panel, player, queue, rules, search, store ({m:fe.imports.lib_importers} modules); their calls are drawn as http edges to the endpoints",
+   "evidence": [
+    {
+     "file": "web/lib.js",
+     "anchor": "const r = await fetch(url, opts);"
+    }
+   ],
+   "checks": [
+    "fe:imports.hubs",
+    "fe:lib.helpers"
+   ],
+   "group": "grp:frontend.web",
+   "_importers": [
+    "js:map",
+    "js:panel",
+    "js:player",
+    "js:queue",
+    "js:rules",
+    "js:search",
+    "js:store"
+   ]
+  },
+  {
+   "id": "note:frontend.import-cycle",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "note",
+   "label": "import cycle",
+   "detail": "player, map, search and islands import each other ({m:fe.imports.cycle_modules} modules in one cycle)",
+   "evidence": [
+    {
+     "file": "web/player.js",
+     "anchor": "import * as map from \"./map.js\";"
+    }
+   ],
+   "checks": [
+    "fe:imports.cycles"
+   ],
+   "group": "grp:frontend.web",
+   "_members": [
+    "js:islands",
+    "js:map",
+    "js:player",
+    "js:search"
+   ]
+  },
+  {
+   "id": "note:frontend.event-boxes",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "note",
+   "label": "boxes",
+   "detail": "from map, panel (reloadBoxes()) → map",
+   "evidence": [
+    {
+     "file": "web/store.js",
+     "anchor": "emit(\"boxes\");"
+    }
+   ],
+   "checks": [
+    "fe:events.boxes"
+   ],
+   "group": "grp:frontend.bus",
+   "_emitted_by": [
+    "js:map",
+    "js:panel"
+   ],
+   "_heard_by": [
+    "js:map"
+   ],
+   "_via": [
+    "reloadBoxes()"
+   ]
+  },
+  {
+   "id": "note:frontend.event-compare",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "note",
+   "label": "compare",
+   "detail": "from map, queue (compare()) → map",
+   "evidence": [
+    {
+     "file": "web/store.js",
+     "anchor": "emit(\"compare\", store.ui.compare);"
+    }
+   ],
+   "checks": [
+    "fe:events.compare"
+   ],
+   "group": "grp:frontend.bus",
+   "_emitted_by": [
+    "js:map",
+    "js:queue"
+   ],
+   "_heard_by": [
+    "js:map"
+   ],
+   "_via": [
+    "compare()"
+   ]
+  },
+  {
+   "id": "note:frontend.event-families",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "note",
+   "label": "families",
+   "detail": "from map, panel, queue, rules (reloadFamilies()) → app, list, map, panel, queue, rules, search, timeline",
+   "evidence": [
+    {
+     "file": "web/store.js",
+     "anchor": "emit(\"families\");"
+    }
+   ],
+   "checks": [
+    "fe:events.families"
+   ],
+   "group": "grp:frontend.bus",
+   "_emitted_by": [
+    "js:map",
+    "js:panel",
+    "js:queue",
+    "js:rules"
+   ],
+   "_heard_by": [
+    "js:app",
+    "js:list",
+    "js:map",
+    "js:panel",
+    "js:queue",
+    "js:rules",
+    "js:search",
+    "js:timeline"
+   ],
+   "_via": [
+    "reloadFamilies()"
+   ]
+  },
+  {
+   "id": "note:frontend.event-focus",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "note",
+   "label": "focus",
+   "detail": "from map, panel, player, search, timeline (focusFile()) → map, panel, timeline",
+   "evidence": [
+    {
+     "file": "web/store.js",
+     "anchor": "emit(\"focus\", store.ui.focus);"
+    }
+   ],
+   "checks": [
+    "fe:events.focus"
+   ],
+   "group": "grp:frontend.bus",
+   "_emitted_by": [
+    "js:map",
+    "js:panel",
+    "js:player",
+    "js:search",
+    "js:timeline"
+   ],
+   "_heard_by": [
+    "js:map",
+    "js:panel",
+    "js:timeline"
+   ],
+   "_via": [
+    "focusFile()"
+   ]
+  },
+  {
+   "id": "note:frontend.event-layout",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "note",
+   "label": "layout",
+   "detail": "from app (setLayout()) → app, map",
+   "evidence": [
+    {
+     "file": "web/store.js",
+     "anchor": "emit(\"layout\", v)"
+    }
+   ],
+   "checks": [
+    "fe:events.layout"
+   ],
+   "group": "grp:frontend.bus",
+   "_emitted_by": [
+    "js:app"
+   ],
+   "_heard_by": [
+    "js:app",
+    "js:map"
+   ],
+   "_via": [
+    "setLayout()"
+   ]
+  },
+  {
+   "id": "note:frontend.event-mapBy",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "note",
+   "label": "mapBy",
+   "detail": "from app (setMapBy()) → app, map",
+   "evidence": [
+    {
+     "file": "web/store.js",
+     "anchor": "emit(\"mapBy\", v)"
+    }
+   ],
+   "checks": [
+    "fe:events.mapBy"
+   ],
+   "group": "grp:frontend.bus",
+   "_emitted_by": [
+    "js:app"
+   ],
+   "_heard_by": [
+    "js:app",
+    "js:map"
+   ],
+   "_via": [
+    "setMapBy()"
+   ]
+  },
+  {
+   "id": "note:frontend.event-playing",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "note",
+   "label": "playing",
+   "detail": "from player (emit()) → panel, queue, timeline",
+   "evidence": [
+    {
+     "file": "web/player.js",
+     "anchor": "const tell = () => emit(\"playing\", current());"
+    }
+   ],
+   "checks": [
+    "fe:events.playing"
+   ],
+   "group": "grp:frontend.bus",
+   "_emitted_by": [
+    "js:player"
+   ],
+   "_heard_by": [
+    "js:panel",
+    "js:queue",
+    "js:timeline"
+   ],
+   "_via": [
+    "emit()"
+   ]
+  },
+  {
+   "id": "note:frontend.event-search",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "note",
+   "label": "search",
+   "detail": "from search (setSearch()) → list, map, search",
+   "evidence": [
+    {
+     "file": "web/store.js",
+     "anchor": "emit(\"search\", store.ui.search);"
+    }
+   ],
+   "checks": [
+    "fe:events.search"
+   ],
+   "group": "grp:frontend.bus",
+   "_emitted_by": [
+    "js:search"
+   ],
+   "_heard_by": [
+    "js:list",
+    "js:map",
+    "js:search"
+   ],
+   "_via": [
+    "setSearch()"
+   ]
+  },
+  {
+   "id": "note:frontend.event-select",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "note",
+   "label": "select",
+   "detail": "from app, list, map, panel, player, queue, rules, search, timeline (reloadFamilies() · select()) → list, map, panel, queue, timeline",
+   "evidence": [
+    {
+     "file": "web/store.js",
+     "anchor": "export function select(famId) {"
+    }
+   ],
+   "checks": [
+    "fe:events.select"
+   ],
+   "group": "grp:frontend.bus",
+   "_emitted_by": [
+    "js:app",
+    "js:list",
+    "js:map",
+    "js:panel",
+    "js:player",
+    "js:queue",
+    "js:rules",
+    "js:search",
+    "js:timeline"
+   ],
+   "_heard_by": [
+    "js:list",
+    "js:map",
+    "js:panel",
+    "js:queue",
+    "js:timeline"
+   ],
+   "_via": [
+    "reloadFamilies()",
+    "select()"
+   ]
+  },
+  {
+   "id": "note:frontend.event-state",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "note",
+   "label": "state",
+   "detail": "from islands, search (saveState()) → islands, search",
+   "evidence": [
+    {
+     "file": "web/store.js",
+     "anchor": "emit(\"state\");"
+    }
+   ],
+   "checks": [
+    "fe:events.state"
+   ],
+   "group": "grp:frontend.bus",
+   "_emitted_by": [
+    "js:islands",
+    "js:search"
+   ],
+   "_heard_by": [
+    "js:islands",
+    "js:search"
+   ],
+   "_via": [
+    "saveState()"
+   ]
+  },
+  {
+   "id": "note:frontend.event-view",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "note",
+   "label": "view",
+   "detail": "from app (setView()) → app, map, timeline",
+   "evidence": [
+    {
+     "file": "web/store.js",
+     "anchor": "emit(\"view\", v)"
+    }
+   ],
+   "checks": [
+    "fe:events.view"
+   ],
+   "group": "grp:frontend.bus",
+   "_emitted_by": [
+    "js:app"
+   ],
+   "_heard_by": [
+    "js:app",
+    "js:map",
+    "js:timeline"
+   ],
+   "_via": [
+    "setView()"
+   ]
+  },
+  {
+   "id": "ext:web-audio",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "external",
+   "label": "Web Audio",
+   "detail": "one AudioContext (player.js). Deck: {m:fe.audio.deck_elements} audio elements → gain ramps → master → compressor. Map: {m:fe.audio.hover_voices} hover voices → gain → pan → hover bus → master. Crossfade {m:fe.audio.play_fade_s} s on play, {m:fe.audio.line_fade_s} s in the line",
+   "evidence": [
+    {
+     "file": "web/player.js",
+     "anchor": "ctx = new AudioContext();"
+    }
+   ],
+   "checks": [
+    "fe:audio.static",
+    "fe:flow.play.webaudio",
+    "fe:flow.play.crossfade"
+   ],
+   "group": "grp:frontend.browser"
+  },
+  {
+   "id": "ext:local-storage",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "store",
+   "label": "localStorage",
+   "detail": "one key, list: the song list's find, sort and filter",
+   "evidence": [
+    {
+     "file": "web/list.js",
+     "anchor": "const PREFS = \"list\";"
+    }
+   ],
+   "checks": [
+    "fe:storage.local"
+   ],
+   "group": "grp:frontend.browser",
+   "_keys": [
+    "list"
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "id": "edge:web:index.html->web:css",
+   "pages": [
+    "frontend"
+   ],
+   "from": "web:index.html",
+   "to": "web:css",
+   "kind": "import",
+   "label": "<link> stylesheets",
+   "evidence": [
+    {
+     "file": "web/index.html",
+     "anchor": "<link rel=\"stylesheet\" href=\"map.css\">"
+    }
+   ],
+   "checks": [
+    "fe:html.tags",
+    "fe:flow.load.static"
+   ]
+  },
+  {
+   "id": "edge:web:index.html->web:vendor/d3",
+   "pages": [
+    "frontend"
+   ],
+   "from": "web:index.html",
+   "to": "web:vendor/d3",
+   "kind": "import",
+   "label": "<script> (global d3)",
+   "evidence": [
+    {
+     "file": "web/index.html",
+     "anchor": "<script src=\"/vendor/d3-7.9.0.min.js\"></script>"
+    }
+   ],
+   "checks": [
+    "fe:html.tags",
+    "fe:flow.load.static"
+   ]
+  },
+  {
+   "id": "edge:web:index.html->js:app",
+   "pages": [
+    "frontend"
+   ],
+   "from": "web:index.html",
+   "to": "js:app",
+   "kind": "import",
+   "label": "<script type=module>",
+   "evidence": [
+    {
+     "file": "web/index.html",
+     "anchor": "<script type=\"module\" src=\"app.js\"></script>"
+    }
+   ],
+   "checks": [
+    "fe:html.tags",
+    "fe:flow.load.static"
+   ]
+  },
+  {
+   "id": "edge:js:app->js:player",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:app",
+   "to": "js:player",
+   "kind": "import",
+   "label": "* as player",
+   "evidence": [
+    {
+     "file": "web/app.js",
+     "anchor": "import * as player from \"./player.js\";"
+    }
+   ],
+   "checks": [
+    "fe:imports.static",
+    "fe:flow.load.modules"
+   ]
+  },
+  {
+   "id": "edge:js:app->js:map",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:app",
+   "to": "js:map",
+   "kind": "import",
+   "label": "* as map",
+   "evidence": [
+    {
+     "file": "web/app.js",
+     "anchor": "import * as map from \"./map.js\";"
+    }
+   ],
+   "checks": [
+    "fe:imports.static",
+    "fe:flow.load.modules"
+   ]
+  },
+  {
+   "id": "edge:js:app->js:search",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:app",
+   "to": "js:search",
+   "kind": "import",
+   "label": "* as search",
+   "evidence": [
+    {
+     "file": "web/app.js",
+     "anchor": "import * as search from \"./search.js\";"
+    }
+   ],
+   "checks": [
+    "fe:imports.static",
+    "fe:flow.load.modules"
+   ]
+  },
+  {
+   "id": "edge:js:app->js:islands",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:app",
+   "to": "js:islands",
+   "kind": "import",
+   "label": "* as islands",
+   "evidence": [
+    {
+     "file": "web/app.js",
+     "anchor": "import * as islands from \"./islands.js\";"
+    }
+   ],
+   "checks": [
+    "fe:imports.static",
+    "fe:flow.load.modules"
+   ]
+  },
+  {
+   "id": "edge:js:app->js:list",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:app",
+   "to": "js:list",
+   "kind": "import",
+   "label": "* as list",
+   "evidence": [
+    {
+     "file": "web/app.js",
+     "anchor": "import * as list from \"./list.js\";"
+    }
+   ],
+   "checks": [
+    "fe:imports.static",
+    "fe:flow.load.modules"
+   ]
+  },
+  {
+   "id": "edge:js:app->js:panel",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:app",
+   "to": "js:panel",
+   "kind": "import",
+   "label": "* as panel",
+   "evidence": [
+    {
+     "file": "web/app.js",
+     "anchor": "import * as panel from \"./panel.js\";"
+    }
+   ],
+   "checks": [
+    "fe:imports.static",
+    "fe:flow.load.modules"
+   ]
+  },
+  {
+   "id": "edge:js:app->js:queue",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:app",
+   "to": "js:queue",
+   "kind": "import",
+   "label": "* as queue",
+   "evidence": [
+    {
+     "file": "web/app.js",
+     "anchor": "import * as queue from \"./queue.js\";"
+    }
+   ],
+   "checks": [
+    "fe:imports.static",
+    "fe:flow.load.modules"
+   ]
+  },
+  {
+   "id": "edge:js:app->js:timeline",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:app",
+   "to": "js:timeline",
+   "kind": "import",
+   "label": "* as timeline",
+   "evidence": [
+    {
+     "file": "web/app.js",
+     "anchor": "import * as timeline from \"./timeline.js\";"
+    }
+   ],
+   "checks": [
+    "fe:imports.static",
+    "fe:flow.load.modules"
+   ]
+  },
+  {
+   "id": "edge:js:app->js:rules",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:app",
+   "to": "js:rules",
+   "kind": "import",
+   "label": "* as rules",
+   "evidence": [
+    {
+     "file": "web/app.js",
+     "anchor": "import * as rules from \"./rules.js\";"
+    }
+   ],
+   "checks": [
+    "fe:imports.static",
+    "fe:flow.load.modules"
+   ]
+  },
+  {
+   "id": "edge:js:player->js:map",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:player",
+   "to": "js:map",
+   "kind": "import",
+   "label": "* as map",
+   "evidence": [
+    {
+     "file": "web/player.js",
+     "anchor": "import * as map from \"./map.js\";"
+    }
+   ],
+   "checks": [
+    "fe:imports.static",
+    "fe:flow.load.modules"
+   ]
+  },
+  {
+   "id": "edge:js:player->js:search",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:player",
+   "to": "js:search",
+   "kind": "import",
+   "label": "* as search",
+   "evidence": [
+    {
+     "file": "web/player.js",
+     "anchor": "import * as search from \"./search.js\";"
+    }
+   ],
+   "checks": [
+    "fe:imports.static",
+    "fe:flow.load.modules"
+   ]
+  },
+  {
+   "id": "edge:js:map->js:player",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:map",
+   "to": "js:player",
+   "kind": "import",
+   "label": "* as player",
+   "evidence": [
+    {
+     "file": "web/map.js",
+     "anchor": "import * as player from \"./player.js\";"
+    }
+   ],
+   "checks": [
+    "fe:imports.static",
+    "fe:flow.load.modules"
+   ]
+  },
+  {
+   "id": "edge:js:map->js:islands",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:map",
+   "to": "js:islands",
+   "kind": "import",
+   "label": "* as islands",
+   "evidence": [
+    {
+     "file": "web/map.js",
+     "anchor": "import * as islands from \"./islands.js\";"
+    }
+   ],
+   "checks": [
+    "fe:imports.static",
+    "fe:flow.load.modules"
+   ]
+  },
+  {
+   "id": "edge:js:map->js:search",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:map",
+   "to": "js:search",
+   "kind": "import",
+   "label": "* as search",
+   "evidence": [
+    {
+     "file": "web/map.js",
+     "anchor": "import * as search from \"./search.js\";"
+    }
+   ],
+   "checks": [
+    "fe:imports.static",
+    "fe:flow.load.modules"
+   ]
+  },
+  {
+   "id": "edge:js:search->js:player",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:search",
+   "to": "js:player",
+   "kind": "import",
+   "label": "* as player",
+   "evidence": [
+    {
+     "file": "web/search.js",
+     "anchor": "import * as player from \"./player.js\";"
+    }
+   ],
+   "checks": [
+    "fe:imports.static",
+    "fe:flow.load.modules"
+   ]
+  },
+  {
+   "id": "edge:js:search->js:islands",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:search",
+   "to": "js:islands",
+   "kind": "import",
+   "label": "* as islands",
+   "evidence": [
+    {
+     "file": "web/search.js",
+     "anchor": "import * as islands from \"./islands.js\";"
+    }
+   ],
+   "checks": [
+    "fe:imports.static",
+    "fe:flow.load.modules"
+   ]
+  },
+  {
+   "id": "edge:js:search->js:map",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:search",
+   "to": "js:map",
+   "kind": "import",
+   "label": "* as map",
+   "evidence": [
+    {
+     "file": "web/search.js",
+     "anchor": "import * as map from \"./map.js\";"
+    }
+   ],
+   "checks": [
+    "fe:imports.static",
+    "fe:flow.load.modules"
+   ]
+  },
+  {
+   "id": "edge:js:islands->js:map",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:islands",
+   "to": "js:map",
+   "kind": "import",
+   "label": "* as map",
+   "evidence": [
+    {
+     "file": "web/islands.js",
+     "anchor": "import * as map from \"./map.js\";"
+    }
+   ],
+   "checks": [
+    "fe:imports.static",
+    "fe:flow.load.modules"
+   ]
+  },
+  {
+   "id": "edge:js:panel->js:player",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:panel",
+   "to": "js:player",
+   "kind": "import",
+   "label": "* as player",
+   "evidence": [
+    {
+     "file": "web/panel.js",
+     "anchor": "import * as player from \"./player.js\";"
+    }
+   ],
+   "checks": [
+    "fe:imports.static",
+    "fe:flow.load.modules"
+   ]
+  },
+  {
+   "id": "edge:js:queue->js:player",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:queue",
+   "to": "js:player",
+   "kind": "import",
+   "label": "* as player",
+   "evidence": [
+    {
+     "file": "web/queue.js",
+     "anchor": "import * as player from \"./player.js\";"
+    }
+   ],
+   "checks": [
+    "fe:imports.static",
+    "fe:flow.load.modules"
+   ]
+  },
+  {
+   "id": "edge:js:queue->js:panel",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:queue",
+   "to": "js:panel",
+   "kind": "import",
+   "label": "post, strength",
+   "evidence": [
+    {
+     "file": "web/queue.js",
+     "anchor": "import { post, strength } from \"./panel.js\";"
+    }
+   ],
+   "checks": [
+    "fe:imports.static",
+    "fe:flow.load.modules"
+   ]
+  },
+  {
+   "id": "edge:js:timeline->js:player",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:timeline",
+   "to": "js:player",
+   "kind": "import",
+   "label": "* as player",
+   "evidence": [
+    {
+     "file": "web/timeline.js",
+     "anchor": "import * as player from \"./player.js\";"
+    }
+   ],
+   "checks": [
+    "fe:imports.static",
+    "fe:flow.load.modules"
+   ]
+  },
+  {
+   "id": "edge:js:map->web:vendor/d3",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:map",
+   "to": "web:vendor/d3",
+   "kind": "call",
+   "label": "the global d3 (not imported)",
+   "evidence": [
+    {
+     "file": "web/map.js",
+     "anchor": "const s = d3.forceSimulation(sim)"
+    }
+   ],
+   "checks": [
+    "fe:globals.d3"
+   ]
+  },
+  {
+   "id": "edge:js:search->js:app",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:search",
+   "to": "js:app",
+   "kind": "call",
+   "label": "window.showTab()",
+   "evidence": [
+    {
+     "file": "web/search.js",
+     "anchor": "window.showTab?.(\"islands\");"
+    }
+   ],
+   "checks": [
+    "fe:globals.window"
+   ]
+  },
+  {
+   "id": "edge:js:queue->js:app",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:queue",
+   "to": "js:app",
+   "kind": "call",
+   "label": "window.showTab()",
+   "evidence": [
+    {
+     "file": "web/queue.js",
+     "anchor": "if (k === \"q\") return window.showTab?.(isOpen() ? \"families\" : \"queue\");"
+    }
+   ],
+   "checks": [
+    "fe:globals.window"
+   ]
+  },
+  {
+   "id": "edge:js:player->ext:web-audio",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:player",
+   "to": "ext:web-audio",
+   "kind": "call",
+   "label": "owns the AudioContext; crossfades the deck",
+   "evidence": [
+    {
+     "file": "web/player.js",
+     "anchor": "async function xfadeTo(id, start, sec) {"
+    }
+   ],
+   "checks": [
+    "fe:audio.static",
+    "fe:flow.play.webaudio",
+    "fe:flow.play.crossfade"
+   ]
+  },
+  {
+   "id": "edge:js:map->ext:web-audio",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:map",
+   "to": "ext:web-audio",
+   "kind": "call",
+   "label": "hover voices on the player's hover bus",
+   "evidence": [
+    {
+     "file": "web/map.js",
+     "anchor": "src.connect(gain).connect(pan).connect(bus);"
+    }
+   ],
+   "checks": [
+    "fe:audio.static"
+   ]
+  },
+  {
+   "id": "edge:js:list->ext:local-storage",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:list",
+   "to": "ext:local-storage",
+   "kind": "write",
+   "label": "getItem / setItem",
+   "evidence": [
+    {
+     "file": "web/list.js",
+     "anchor": "const savePrefs = () => localStorage.setItem(PREFS, JSON.stringify(prefs));"
+    }
+   ],
+   "checks": [
+    "fe:storage.local"
+   ]
+  },
+  {
+   "id": "edge:js:store->api:GET /api/files",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:store",
+   "to": "api:GET /api/files",
+   "kind": "http",
+   "label": "api.files",
+   "evidence": [
+    {
+     "file": "web/store.js",
+     "anchor": "api.files(),"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend",
+    "fe:flow.load.api"
+   ]
+  },
+  {
+   "id": "edge:js:store->api:GET /api/families",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:store",
+   "to": "api:GET /api/families",
+   "kind": "http",
+   "label": "api.get",
+   "evidence": [
+    {
+     "file": "web/store.js",
+     "anchor": "setFamilies(await api.get(\"families\"));"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend",
+    "fe:flow.load.api",
+    "fe:flow.decide.refetch"
+   ]
+  },
+  {
+   "id": "edge:js:store->api:GET /api/shoeboxes",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:store",
+   "to": "api:GET /api/shoeboxes",
+   "kind": "http",
+   "label": "api.boxes",
+   "evidence": [
+    {
+     "file": "web/store.js",
+     "anchor": "api.boxes().catch(() => []),"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend",
+    "fe:flow.load.api",
+    "fe:flow.adopt.reload"
+   ]
+  },
+  {
+   "id": "edge:js:store->api:GET /api/state",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:store",
+   "to": "api:GET /api/state",
+   "kind": "http",
+   "label": "api.get",
+   "evidence": [
+    {
+     "file": "web/store.js",
+     "anchor": "api.get(\"state\").catch(() => null),"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend",
+    "fe:flow.load.api"
+   ]
+  },
+  {
+   "id": "edge:js:store->api:GET /api/map",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:store",
+   "to": "api:GET /api/map",
+   "kind": "http",
+   "label": "api.get",
+   "evidence": [
+    {
+     "file": "web/store.js",
+     "anchor": "api.get(\"map\").catch(() => null),"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend",
+    "fe:flow.load.api"
+   ]
+  },
+  {
+   "id": "edge:js:store->api:PUT /api/state",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:store",
+   "to": "api:PUT /api/state",
+   "kind": "http",
+   "label": "api.put",
+   "evidence": [
+    {
+     "file": "web/store.js",
+     "anchor": "saveT = setTimeout(() => api.put(\"state\", store.state)"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend",
+    "fe:flow.state.put"
+   ]
+  },
+  {
+   "id": "edge:js:queue->api:GET /api/queue",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:queue",
+   "to": "api:GET /api/queue",
+   "kind": "http",
+   "label": "api.get",
+   "evidence": [
+    {
+     "file": "web/queue.js",
+     "anchor": "lastRefresh = api.get(\"queue\").then((res) => {"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend",
+    "fe:flow.load.api",
+    "fe:flow.decide.queue"
+   ]
+  },
+  {
+   "id": "edge:js:queue->api:POST /api/decide",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:queue",
+   "to": "api:POST /api/decide",
+   "kind": "http",
+   "label": "panel.post",
+   "evidence": [
+    {
+     "file": "web/queue.js",
+     "anchor": "await post(\"decide\", { pairs: [[it.a.file, it.b.file]]"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend",
+    "fe:flow.decide.post"
+   ]
+  },
+  {
+   "id": "edge:js:queue->api:POST /api/rules",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:queue",
+   "to": "api:POST /api/rules",
+   "kind": "http",
+   "label": "panel.post",
+   "evidence": [
+    {
+     "file": "web/queue.js",
+     "anchor": "const r = rule ? await post(\"rules\", rule) : null;"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend"
+   ]
+  },
+  {
+   "id": "edge:js:rules->api:GET /api/rules",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:rules",
+   "to": "api:GET /api/rules",
+   "kind": "http",
+   "label": "api.get",
+   "evidence": [
+    {
+     "file": "web/rules.js",
+     "anchor": "rules = (await api.get(\"rules\")).rules || [];"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend",
+    "fe:flow.load.api",
+    "fe:flow.decide.refetch"
+   ]
+  },
+  {
+   "id": "edge:js:rules->api:POST /api/rules",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:rules",
+   "to": "api:POST /api/rules",
+   "kind": "http",
+   "label": "api.post",
+   "evidence": [
+    {
+     "file": "web/rules.js",
+     "anchor": "res = await api.post(\"rules\", { from, to });"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend"
+   ]
+  },
+  {
+   "id": "edge:js:rules->api:POST /api/rules/delete",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:rules",
+   "to": "api:POST /api/rules/delete",
+   "kind": "http",
+   "label": "api.post",
+   "evidence": [
+    {
+     "file": "web/rules.js",
+     "anchor": "await api.post(\"rules/delete\", { id });"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend"
+   ]
+  },
+  {
+   "id": "edge:js:search->api:GET /api/search/status",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:search",
+   "to": "api:GET /api/search/status",
+   "kind": "http",
+   "label": "api.get",
+   "evidence": [
+    {
+     "file": "web/search.js",
+     "anchor": "try { st = await api.get(\"search/status\"); } catch {}"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend",
+    "fe:flow.search.status"
+   ]
+  },
+  {
+   "id": "edge:js:search->api:POST /api/search",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:search",
+   "to": "api:POST /api/search",
+   "kind": "http",
+   "label": "api.post",
+   "evidence": [
+    {
+     "file": "web/search.js",
+     "anchor": "res = await api.post(\"search\", { q, pins: [...pins], unpins: [...unpins], k: 40 });"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend",
+    "fe:flow.search.post"
+   ]
+  },
+  {
+   "id": "edge:js:player->api:GET /api/peaks/<id>",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:player",
+   "to": "api:GET /api/peaks/<id>",
+   "kind": "http",
+   "label": "api.peaks",
+   "evidence": [
+    {
+     "file": "web/player.js",
+     "anchor": "api.peaks(f.id).then((pk) =>"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend",
+    "fe:flow.play.peaks"
+   ]
+  },
+  {
+   "id": "edge:js:player->api:GET /api/audio/<id>",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:player",
+   "to": "api:GET /api/audio/<id>",
+   "kind": "http",
+   "label": "audioUrl",
+   "evidence": [
+    {
+     "file": "web/player.js",
+     "anchor": "p.a.src = audioUrl(id);"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend",
+    "fe:flow.play.audio-range"
+   ]
+  },
+  {
+   "id": "edge:js:player->api:POST /api/reveal/<id>",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:player",
+   "to": "api:POST /api/reveal/<id>",
+   "kind": "http",
+   "label": "api.reveal",
+   "evidence": [
+    {
+     "file": "web/player.js",
+     "anchor": "api.reveal(f.id).catch("
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend"
+   ]
+  },
+  {
+   "id": "edge:js:map->api:GET /api/audio/<id>",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:map",
+   "to": "api:GET /api/audio/<id>",
+   "kind": "http",
+   "label": "audioUrl",
+   "evidence": [
+    {
+     "file": "web/map.js",
+     "anchor": "v.el.src = `${audioUrl(f.id)}#t=${at.toFixed(2)}`;"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend",
+    "fe:audio.static"
+   ]
+  },
+  {
+   "id": "edge:js:map->api:POST /api/join",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:map",
+   "to": "api:POST /api/join",
+   "kind": "http",
+   "label": "api.post",
+   "evidence": [
+    {
+     "file": "web/map.js",
+     "anchor": "await api.post(\"join\", { a: n.id, b: o.id });"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend"
+   ]
+  },
+  {
+   "id": "edge:js:map->api:POST /api/split",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:map",
+   "to": "api:POST /api/split",
+   "kind": "http",
+   "label": "api.post",
+   "evidence": [
+    {
+     "file": "web/map.js",
+     "anchor": "await api.post(\"split\", { ids });"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend"
+   ]
+  },
+  {
+   "id": "edge:js:map->api:POST /api/shoeboxes/<box>/drop",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:map",
+   "to": "api:POST /api/shoeboxes/<box>/drop",
+   "kind": "http",
+   "label": "api.drop",
+   "evidence": [
+    {
+     "file": "web/map.js",
+     "anchor": "const r = await api.drop(box.name, f.id, $(\"#m-dmWhy\").value.trim());"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend",
+    "fe:flow.drop"
+   ]
+  },
+  {
+   "id": "edge:js:panel->api:GET /api/peaks/<id>",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:panel",
+   "to": "api:GET /api/peaks/<id>",
+   "kind": "http",
+   "label": "api.peaks",
+   "evidence": [
+    {
+     "file": "web/panel.js",
+     "anchor": "if (!peaks.has(id)) peaks.set(id, api.peaks(id).catch(() => []));"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend",
+    "fe:flow.play.peaks",
+    "fe:flow.adopt.select"
+   ]
+  },
+  {
+   "id": "edge:js:panel->api:POST /api/adopt-preview",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:panel",
+   "to": "api:POST /api/adopt-preview",
+   "kind": "http",
+   "label": "api.post",
+   "evidence": [
+    {
+     "file": "web/panel.js",
+     "anchor": "preview = await api.post(\"adopt-preview\", adoptBody());"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend",
+    "fe:flow.adopt.preview"
+   ]
+  },
+  {
+   "id": "edge:js:panel->api:POST /api/shoeboxes/new",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:panel",
+   "to": "api:POST /api/shoeboxes/new",
+   "kind": "http",
+   "label": "api.newBox",
+   "evidence": [
+    {
+     "file": "web/panel.js",
+     "anchor": "const box = await api.newBox(body.title, body.date, body.projects);"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend",
+    "fe:flow.adopt.write"
+   ]
+  },
+  {
+   "id": "edge:js:panel->api:POST /api/shoeboxes/<box>/append",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:panel",
+   "to": "api:POST /api/shoeboxes/<box>/append",
+   "kind": "http",
+   "label": "api.append",
+   "evidence": [
+    {
+     "file": "web/panel.js",
+     "anchor": "const r = await api.append(box.name, l.section, l.line);"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend",
+    "fe:flow.adopt.write"
+   ]
+  },
+  {
+   "id": "edge:js:panel->api:POST /api/adopted",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:panel",
+   "to": "api:POST /api/adopted",
+   "kind": "http",
+   "label": "api.post",
+   "evidence": [
+    {
+     "file": "web/panel.js",
+     "anchor": "await api.post(\"adopted\", { family: adoptFam.id, box: box.name });"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend",
+    "fe:flow.adopt.write",
+    "fe:flow.adopt.decisions"
+   ]
+  },
+  {
+   "id": "edge:js:panel->api:POST /api/title",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:panel",
+   "to": "api:POST /api/title",
+   "kind": "http",
+   "label": "api.post · panel.post",
+   "evidence": [
+    {
+     "file": "web/panel.js",
+     "anchor": "await api.post(\"title\", { family: adoptFam.id, title: body.title });"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend",
+    "fe:flow.adopt.write"
+   ]
+  },
+  {
+   "id": "edge:js:panel->api:POST /api/star",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:panel",
+   "to": "api:POST /api/star",
+   "kind": "http",
+   "label": "panel.post",
+   "evidence": [
+    {
+     "file": "web/panel.js",
+     "anchor": "await post(\"star\", { family: familyFileIds(F), file: already ? null : r.main });"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend"
+   ]
+  },
+  {
+   "id": "edge:js:panel->api:POST /api/split",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:panel",
+   "to": "api:POST /api/split",
+   "kind": "http",
+   "label": "panel.post",
+   "evidence": [
+    {
+     "file": "web/panel.js",
+     "anchor": "try { await post(\"split\", { ids }); } catch { return; }"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend"
+   ]
+  },
+  {
+   "id": "edge:js:panel->api:POST /api/decide",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:panel",
+   "to": "api:POST /api/decide",
+   "kind": "http",
+   "label": "panel.post",
+   "evidence": [
+    {
+     "file": "web/panel.js",
+     "anchor": "try { await post(\"decide\", { pairs: [[a, b]], verdict }); } catch { return; }"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend"
+   ]
+  }
+ ],
+ "flows": [
+  {
+   "id": "flow:load",
+   "pages": [
+    "flows"
+   ],
+   "title": "Page load",
+   "trigger": "open the app",
+   "lanes": [
+    "actor:user",
+    "web:index.html",
+    "js:app",
+    "js:store",
+    "js:queue",
+    "js:rules",
+    "py:server"
+   ],
+   "steps": [
+    {
+     "from": "actor:user",
+     "to": "py:server",
+     "kind": "http",
+     "label": "GET / → index.html; the whole load: {m:fe.load.requests} requests, {m:fe.load.kb} KiB, {m:fe.load.total_ms} ms, nothing written",
+     "evidence": [
+      {
+       "file": "bounce/server.py",
+       "anchor": "return self.send_file(config.WEB / \"index.html\")"
+      }
+     ],
+     "checks": [
+      "fe:flow.load.document",
+      "fe:flow.load.no-writes",
+      "fe:flow.load.sequence"
+     ],
+     "_segment": "load",
+     "_requests": [
+      "web:index.html"
+     ]
+    },
+    {
+     "from": "web:index.html",
+     "to": "py:server",
+     "kind": "http",
+     "label": "the parser: stylesheets, vendored d3, app.js",
+     "evidence": [
+      {
+       "file": "web/index.html",
+       "anchor": "<script type=\"module\" src=\"app.js\"></script>"
+      },
+      {
+       "file": "web/index.html",
+       "anchor": "<script src=\"/vendor/d3-7.9.0.min.js\"></script>"
+      }
+     ],
+     "checks": [
+      "fe:flow.load.static",
+      "fe:flow.load.sequence"
+     ],
+     "_segment": "load",
+     "_requests": [
+      "web:css",
+      "web:vendor/d3",
+      "js:app"
+     ]
+    },
+    {
+     "from": "js:app",
+     "to": "py:server",
+     "kind": "http",
+     "label": "the module graph: {m:fe.load.modules} modules, all fetched before any of them runs",
+     "evidence": [
+      {
+       "file": "web/app.js",
+       "anchor": "import * as player from \"./player.js\";"
+      }
+     ],
+     "checks": [
+      "fe:flow.load.modules",
+      "fe:flow.load.order",
+      "fe:flow.load.sequence"
+     ],
+     "_segment": "load",
+     "_requests": [
+      "js:*"
+     ]
+    },
+    {
+     "from": "js:store",
+     "to": "py:server",
+     "kind": "http",
+     "label": "loadAll(): GET files, families, shoeboxes, state and map at once ({m:fe.load.api_ms} ms; families {m:fe.load.families_ms} ms)",
+     "evidence": [
+      {
+       "file": "web/store.js",
+       "anchor": "const [files, fam, boxes, st, map] = await Promise.all(["
+      }
+     ],
+     "checks": [
+      "fe:flow.load.api",
+      "fe:flow.load.sequence"
+     ],
+     "_segment": "load",
+     "_requests": [
+      "api:GET /api/files",
+      "api:GET /api/families",
+      "api:GET /api/shoeboxes",
+      "api:GET /api/state",
+      "api:GET /api/map"
+     ]
+    },
+    {
+     "from": "js:queue",
+     "to": "py:server",
+     "kind": "http",
+     "label": "init(): GET /api/queue (the count on its tab)",
+     "evidence": [
+      {
+       "file": "web/queue.js",
+       "anchor": "lastRefresh = api.get(\"queue\").then((res) => {"
+      }
+     ],
+     "checks": [
+      "fe:flow.load.api",
+      "fe:flow.load.sequence"
+     ],
+     "_segment": "load",
+     "_requests": [
+      "api:GET /api/queue"
+     ]
+    },
+    {
+     "from": "js:rules",
+     "to": "py:server",
+     "kind": "http",
+     "label": "init(): GET /api/rules",
+     "evidence": [
+      {
+       "file": "web/rules.js",
+       "anchor": "rules = (await api.get(\"rules\")).rules || [];"
+      }
+     ],
+     "checks": [
+      "fe:flow.load.api",
+      "fe:flow.load.sequence"
+     ],
+     "_segment": "load",
+     "_requests": [
+      "api:GET /api/rules"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "flow:play",
+   "pages": [
+    "flows"
+   ],
+   "title": "Click a dot to play",
+   "trigger": "click a version's dot on the map, then ▶ on another version in the panel",
+   "lanes": [
+    "actor:user",
+    "js:map",
+    "js:player",
+    "js:panel",
+    "ext:web-audio",
+    "py:server",
+    "ext:t7-bounces"
+   ],
+   "steps": [
+    {
+     "from": "actor:user",
+     "to": "js:map",
+     "kind": "call",
+     "label": "click a dot: select its song, focus the file",
+     "evidence": [
+      {
+       "file": "web/map.js",
+       "anchor": "player.play(n.id, store.ui.search?.best_start?.[n.id]);"
+      }
+     ],
+     "checks": [
+      "fe:flow.play.click"
+     ]
+    },
+    {
+     "from": "js:map",
+     "to": "js:player",
+     "kind": "call",
+     "label": "player.play(id)",
+     "evidence": [
+      {
+       "file": "web/player.js",
+       "anchor": "export async function play(id, at) {"
+      }
+     ],
+     "checks": [
+      "fe:flow.play.playing"
+     ]
+    },
+    {
+     "from": "js:player",
+     "to": "py:server",
+     "kind": "http",
+     "label": "GET /api/peaks/<id> for the deck's waveform ({m:fe.play.peaks_ms} ms)",
+     "evidence": [
+      {
+       "file": "web/player.js",
+       "anchor": "api.peaks(f.id).then((pk) =>"
+      }
+     ],
+     "checks": [
+      "fe:flow.play.peaks",
+      "fe:flow.play.sequence"
+     ],
+     "_segment": "play.click",
+     "_requests": [
+      "api:GET /api/peaks/<id>"
+     ]
+    },
+    {
+     "from": "js:panel",
+     "to": "py:server",
+     "kind": "http",
+     "label": "GET /api/peaks/<id> for each version the panel shows ({m:fe.play.panel_peaks}, the clicked one again)",
+     "evidence": [
+      {
+       "file": "web/panel.js",
+       "anchor": "if (!peaks.has(id)) peaks.set(id, api.peaks(id).catch(() => []));"
+      }
+     ],
+     "checks": [
+      "fe:flow.play.peaks",
+      "fe:flow.play.sequence"
+     ],
+     "_segment": "play.click",
+     "_requests": [
+      "api:GET /api/peaks/<id>"
+     ]
+    },
+    {
+     "from": "js:player",
+     "to": "py:server",
+     "kind": "http",
+     "label": "the deck's audio element: GET /api/audio/<id> with Range from the start → {m:fe.play.audio_status}, then a seek to the busiest point → {m:fe.play.audio_status}",
+     "evidence": [
+      {
+       "file": "web/player.js",
+       "anchor": "p.a.src = audioUrl(id);"
+      }
+     ],
+     "checks": [
+      "fe:flow.play.audio-range",
+      "fe:flow.play.sequence"
+     ],
+     "_segment": "play.click",
+     "_requests": [
+      "api:GET /api/audio/<id>"
+     ],
+     "_media": "player",
+     "_parallel": true
+    },
+    {
+     "from": "py:server",
+     "to": "ext:t7-bounces",
+     "kind": "read",
+     "label": "streams byte ranges of the original bounce (read-only)",
+     "evidence": [
+      {
+       "file": "bounce/server.py",
+       "anchor": "return self.send_file(r[\"path\"], AUDIO_TYPES.get(r[\"ext\"]))"
+      }
+     ],
+     "checks": [
+      "fe:flow.play.t7-file",
+      "fe:sandbox.t7-unchanged"
+     ]
+    },
+    {
+     "from": "js:player",
+     "to": "ext:web-audio",
+     "kind": "call",
+     "label": "audio element → gain ramp up over {m:fe.audio.play_fade_s} s → master → compressor",
+     "evidence": [
+      {
+       "file": "web/player.js",
+       "anchor": "ramp(nxt, levelFix(store.byId.get(id)) * 0.9, sec);"
+      }
+     ],
+     "checks": [
+      "fe:flow.play.webaudio"
+     ]
+    },
+    {
+     "from": "actor:user",
+     "to": "js:panel",
+     "kind": "call",
+     "label": "▶ on another version",
+     "evidence": [
+      {
+       "file": "web/panel.js",
+       "anchor": "if (act === \"play\") {"
+      }
+     ],
+     "checks": [
+      "fe:flow.play.crossfade"
+     ]
+    },
+    {
+     "from": "js:player",
+     "to": "py:server",
+     "kind": "http",
+     "label": "GET /api/peaks/<id> for it",
+     "evidence": [
+      {
+       "file": "web/player.js",
+       "anchor": "api.peaks(f.id).then((pk) =>"
+      }
+     ],
+     "checks": [
+      "fe:flow.play.sequence"
+     ],
+     "_segment": "play.xfade",
+     "_requests": [
+      "api:GET /api/peaks/<id>"
+     ]
+    },
+    {
+     "from": "js:player",
+     "to": "py:server",
+     "kind": "http",
+     "label": "the other audio element: GET /api/audio/<id> (ranged)",
+     "evidence": [
+      {
+       "file": "web/player.js",
+       "anchor": "p.a.src = audioUrl(id);"
+      }
+     ],
+     "checks": [
+      "fe:flow.play.sequence"
+     ],
+     "_segment": "play.xfade",
+     "_requests": [
+      "api:GET /api/audio/<id>"
+     ],
+     "_media": "player",
+     "_parallel": true
+    },
+    {
+     "from": "js:player",
+     "to": "ext:web-audio",
+     "kind": "call",
+     "label": "crossfade: both elements play while the old one's gain ramps down, then it pauses",
+     "evidence": [
+      {
+       "file": "web/player.js",
+       "anchor": "if (prev.id && !prev.a.paused) fadeOut(prev, sec);"
+      }
+     ],
+     "checks": [
+      "fe:flow.play.crossfade"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "flow:search",
+   "pages": [
+    "flows"
+   ],
+   "title": "Search by sound",
+   "trigger": "type words and press Enter; new words again; then the first words again",
+   "lanes": [
+    "actor:user",
+    "js:search",
+    "js:map",
+    "py:server",
+    "py:clap",
+    "proc:clap-helper",
+    "store:data/clap/"
+   ],
+   "steps": [
+    {
+     "from": "actor:user",
+     "to": "js:search",
+     "kind": "call",
+     "label": "/ then type words, Enter",
+     "evidence": [
+      {
+       "file": "web/search.js",
+       "anchor": "if (e.key === \"Enter\") { pins.clear(); unpins.clear(); runSearch(e.target.value); }"
+      }
+     ],
+     "checks": [
+      "fe:flow.search.post"
+     ]
+    },
+    {
+     "from": "js:search",
+     "to": "py:server",
+     "kind": "http",
+     "label": "GET /api/search/status: once per search, no polling",
+     "evidence": [
+      {
+       "file": "web/search.js",
+       "anchor": "try { st = await api.get(\"search/status\"); } catch {}"
+      }
+     ],
+     "checks": [
+      "fe:flow.search.status",
+      "fe:flow.search.no-polling",
+      "fe:flow.search.sequence"
+     ],
+     "_segment": "search.cold",
+     "_requests": [
+      "api:GET /api/search/status"
+     ]
+    },
+    {
+     "from": "js:search",
+     "to": "py:server",
+     "kind": "http",
+     "label": "POST /api/search {q, pins, unpins, k}: cold, {m:fe.search.cold_ms} ms",
+     "evidence": [
+      {
+       "file": "web/search.js",
+       "anchor": "res = await api.post(\"search\", { q, pins: [...pins], unpins: [...unpins], k: 40 });"
+      }
+     ],
+     "checks": [
+      "fe:flow.search.post",
+      "fe:flow.search.cold",
+      "fe:flow.search.sequence"
+     ],
+     "_segment": "search.cold",
+     "_requests": [
+      "api:POST /api/search"
+     ]
+    },
+    {
+     "from": "py:server",
+     "to": "py:clap",
+     "kind": "call",
+     "label": "clap.search()",
+     "evidence": [
+      {
+       "file": "bounce/server.py",
+       "anchor": "clap.search(self.body())"
+      }
+     ],
+     "checks": [
+      "be:routes.handlers"
+     ]
+    },
+    {
+     "from": "py:clap",
+     "to": "proc:clap-helper",
+     "kind": "spawn",
+     "label": "the first new words start clap_helper.py, which embeds them",
+     "evidence": [
+      {
+       "file": "bounce/clap.py",
+       "anchor": "p = subprocess.Popen([sys.executable, str(HELPER)], stdin=subprocess.PIPE,"
+      }
+     ],
+     "checks": [
+      "fe:flow.search.cold"
+     ]
+    },
+    {
+     "from": "py:clap",
+     "to": "store:data/clap/",
+     "kind": "write",
+     "label": "keeps the words' vector in the text cache",
+     "evidence": [
+      {
+       "file": "bounce/clap.py",
+       "anchor": "cache[q] = [round(float(v), 6) for v in _embed_texts([q])[0]]"
+      }
+     ],
+     "checks": [
+      "fe:flow.search.text-cache"
+     ]
+    },
+    {
+     "from": "js:search",
+     "to": "py:server",
+     "kind": "http",
+     "label": "new words, helper running: status, then POST /api/search, {m:fe.search.warm_ms} ms",
+     "evidence": [
+      {
+       "file": "web/search.js",
+       "anchor": "res = await api.post(\"search\", { q, pins: [...pins], unpins: [...unpins], k: 40 });"
+      }
+     ],
+     "checks": [
+      "fe:flow.search.warm",
+      "fe:flow.search.status",
+      "fe:flow.search.sequence"
+     ],
+     "_segment": "search.warm",
+     "_requests": [
+      "api:GET /api/search/status",
+      "api:POST /api/search"
+     ]
+    },
+    {
+     "from": "js:search",
+     "to": "py:server",
+     "kind": "http",
+     "label": "the first words again, from the cache: {m:fe.search.cached_ms} ms",
+     "evidence": [
+      {
+       "file": "web/search.js",
+       "anchor": "res = await api.post(\"search\", { q, pins: [...pins], unpins: [...unpins], k: 40 });"
+      }
+     ],
+     "checks": [
+      "fe:flow.search.warm",
+      "fe:flow.search.status",
+      "fe:flow.search.sequence"
+     ],
+     "_segment": "search.cached",
+     "_requests": [
+      "api:GET /api/search/status",
+      "api:POST /api/search"
+     ]
+    },
+    {
+     "from": "js:search",
+     "to": "js:map",
+     "kind": "call",
+     "label": "setSearch(): the search event lights the map and the song list ({m:fe.search.k} results)",
+     "evidence": [
+      {
+       "file": "web/search.js",
+       "anchor": "setSearch(res);"
+      }
+     ],
+     "checks": [
+      "fe:flow.search.render",
+      "fe:events.search"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "flow:decide",
+   "pages": [
+    "flows"
+   ],
+   "title": "Same song? decision",
+   "trigger": "Q opens the queue, Y on the first pair",
+   "lanes": [
+    "actor:user",
+    "js:queue",
+    "js:store",
+    "js:rules",
+    "py:server",
+    "py:families",
+    "store:data/decisions.json"
+   ],
+   "steps": [
+    {
+     "from": "actor:user",
+     "to": "js:queue",
+     "kind": "call",
+     "label": "Q opens the tab",
+     "evidence": [
+      {
+       "file": "web/queue.js",
+       "anchor": "if (k === \"q\") return window.showTab?.(isOpen() ? \"families\" : \"queue\");"
+      }
+     ],
+     "checks": [
+      "fe:flow.decide.queue"
+     ]
+    },
+    {
+     "from": "js:queue",
+     "to": "py:server",
+     "kind": "http",
+     "label": "GET /api/queue",
+     "evidence": [
+      {
+       "file": "web/queue.js",
+       "anchor": "lastRefresh = api.get(\"queue\").then((res) => {"
+      }
+     ],
+     "checks": [
+      "fe:flow.decide.queue",
+      "fe:flow.decide.sequence"
+     ],
+     "_segment": "decide.open",
+     "_requests": [
+      "api:GET /api/queue"
+     ]
+    },
+    {
+     "from": "actor:user",
+     "to": "js:queue",
+     "kind": "call",
+     "label": "Y: the same song",
+     "evidence": [
+      {
+       "file": "web/queue.js",
+       "anchor": "if (k === \"y\" || k === \"r\" || k === \"n\") { e.preventDefault(); return decide(k); }"
+      }
+     ],
+     "checks": [
+      "fe:flow.decide.post"
+     ]
+    },
+    {
+     "from": "js:queue",
+     "to": "py:server",
+     "kind": "http",
+     "label": "POST /api/decide {pairs, verdict: confirm}, through panel.js's post() ({m:fe.decide.post_ms} ms)",
+     "evidence": [
+      {
+       "file": "web/queue.js",
+       "anchor": "await post(\"decide\", { pairs: [[it.a.file, it.b.file]]"
+      }
+     ],
+     "checks": [
+      "fe:flow.decide.post",
+      "fe:flow.decide.sequence"
+     ],
+     "_segment": "decide.y",
+     "_requests": [
+      "api:POST /api/decide"
+     ]
+    },
+    {
+     "from": "py:server",
+     "to": "py:families",
+     "kind": "call",
+     "label": "families.handle()",
+     "evidence": [
+      {
+       "file": "bounce/server.py",
+       "anchor": "families.handle(method, path, body, all_files)"
+      }
+     ],
+     "checks": [
+      "be:routes.handlers"
+     ]
+    },
+    {
+     "from": "py:families",
+     "to": "store:data/decisions.json",
+     "kind": "write",
+     "label": "links[a|b] = confirm, the only change",
+     "evidence": [
+      {
+       "file": "bounce/families.py",
+       "anchor": "d[\"links\"][k] = body[\"verdict\"]"
+      }
+     ],
+     "checks": [
+      "fe:flow.decide.file"
+     ]
+    },
+    {
+     "from": "js:store",
+     "to": "py:server",
+     "kind": "http",
+     "label": "reloadFamilies(): GET /api/families, computed fresh; songs {m:fe.decide.pieces_before} → {m:fe.decide.pieces_after}",
+     "evidence": [
+      {
+       "file": "web/store.js",
+       "anchor": "setFamilies(await api.get(\"families\"));"
+      }
+     ],
+     "checks": [
+      "fe:flow.decide.refetch",
+      "fe:flow.decide.merged",
+      "fe:flow.decide.sequence"
+     ],
+     "_segment": "decide.y",
+     "_requests": [
+      "api:GET /api/families"
+     ]
+    },
+    {
+     "from": "js:queue",
+     "to": "py:server",
+     "kind": "http",
+     "label": "the families event: GET /api/queue",
+     "evidence": [
+      {
+       "file": "web/queue.js",
+       "anchor": "on(\"families\", refresh);"
+      }
+     ],
+     "checks": [
+      "fe:flow.decide.refetch",
+      "fe:flow.decide.sequence"
+     ],
+     "_segment": "decide.y",
+     "_requests": [
+      "api:GET /api/queue"
+     ]
+    },
+    {
+     "from": "js:rules",
+     "to": "py:server",
+     "kind": "http",
+     "label": "the families event: GET /api/rules (decision to refetched: {m:fe.decide.roundtrip_ms} ms)",
+     "evidence": [
+      {
+       "file": "web/rules.js",
+       "anchor": "on(\"families\", refresh);"
+      }
+     ],
+     "checks": [
+      "fe:flow.decide.refetch",
+      "fe:flow.decide.sequence"
+     ],
+     "_segment": "decide.y",
+     "_requests": [
+      "api:GET /api/rules"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "flow:state",
+   "pages": [
+    "flows"
+   ],
+   "title": "Islands and saved searches",
+   "trigger": "save the search on screen; shift-drag a loop and name it; × deletes it",
+   "lanes": [
+    "actor:user",
+    "js:search",
+    "js:map",
+    "js:islands",
+    "js:store",
+    "py:server",
+    "store:data/state.json"
+   ],
+   "steps": [
+    {
+     "from": "actor:user",
+     "to": "js:search",
+     "kind": "call",
+     "label": "save, name it",
+     "evidence": [
+      {
+       "file": "web/search.js",
+       "anchor": "$(\"#m-save\").onclick = save;"
+      }
+     ],
+     "checks": [
+      "fe:flow.state.put"
+     ]
+    },
+    {
+     "from": "js:search",
+     "to": "js:store",
+     "kind": "call",
+     "label": "saveState(): the state event now, the PUT after {m:fe.state.save_debounce_ms} ms",
+     "evidence": [
+      {
+       "file": "web/store.js",
+       "anchor": "export function saveState() {"
+      }
+     ],
+     "checks": [
+      "fe:store.save-debounce",
+      "fe:flow.state.put"
+     ]
+    },
+    {
+     "from": "js:store",
+     "to": "py:server",
+     "kind": "http",
+     "label": "PUT /api/state: the whole {islands, searches} ({m:fe.state.put_ms} ms)",
+     "evidence": [
+      {
+       "file": "web/store.js",
+       "anchor": "saveT = setTimeout(() => api.put(\"state\", store.state)"
+      }
+     ],
+     "checks": [
+      "fe:flow.state.put",
+      "fe:flow.state.sequence"
+     ],
+     "_segment": "state.search",
+     "_requests": [
+      "api:PUT /api/state"
+     ]
+    },
+    {
+     "from": "py:server",
+     "to": "store:data/state.json",
+     "kind": "write",
+     "label": "replaces the file with the body",
+     "evidence": [
+      {
+       "file": "bounce/server.py",
+       "anchor": "tmp.write_text(json.dumps(self.body(), indent=1))"
+      }
+     ],
+     "checks": [
+      "fe:flow.state.file"
+     ]
+    },
+    {
+     "from": "actor:user",
+     "to": "js:map",
+     "kind": "call",
+     "label": "shift-drag a loop around dots, name it",
+     "evidence": [
+      {
+       "file": "web/map.js",
+       "anchor": "if (e.shiftKey) { lasso = [[x, y]]; capture(e); return; }"
+      }
+     ],
+     "checks": [
+      "fe:flow.state.file"
+     ]
+    },
+    {
+     "from": "js:map",
+     "to": "js:islands",
+     "kind": "call",
+     "label": "addIsland()",
+     "evidence": [
+      {
+       "file": "web/map.js",
+       "anchor": "(name) => { pendingLasso = null; islands.addIsland(name, members); },"
+      }
+     ],
+     "checks": [
+      "fe:flow.state.file"
+     ]
+    },
+    {
+     "from": "js:store",
+     "to": "py:server",
+     "kind": "http",
+     "label": "PUT /api/state, with the island",
+     "evidence": [
+      {
+       "file": "web/islands.js",
+       "anchor": "list.push(isl);"
+      }
+     ],
+     "checks": [
+      "fe:flow.state.put",
+      "fe:flow.state.sequence"
+     ],
+     "_segment": "state.island",
+     "_requests": [
+      "api:PUT /api/state"
+     ]
+    },
+    {
+     "from": "actor:user",
+     "to": "js:islands",
+     "kind": "call",
+     "label": "× deletes it at once, no confirm",
+     "evidence": [
+      {
+       "file": "web/islands.js",
+       "anchor": "store.state.islands = (store.state.islands || []).filter((x) => x.id !== it.dataset.id);"
+      }
+     ],
+     "checks": [
+      "fe:flow.state.put"
+     ]
+    },
+    {
+     "from": "js:store",
+     "to": "py:server",
+     "kind": "http",
+     "label": "PUT /api/state, without it",
+     "evidence": [
+      {
+       "file": "web/islands.js",
+       "anchor": "store.state.islands = (store.state.islands || []).filter((x) => x.id !== it.dataset.id);"
+      }
+     ],
+     "checks": [
+      "fe:flow.state.put",
+      "fe:flow.state.file",
+      "fe:flow.state.sequence"
+     ],
+     "_segment": "state.delete",
+     "_requests": [
+      "api:PUT /api/state"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "flow:adopt",
+   "pages": [
+    "flows"
+   ],
+   "title": "Adopt into a shoebox, and drop a bounce into one",
+   "trigger": "select a song, Adopt → shoebox…, edit the title, Write to vault; then drag a dot onto a lighthouse",
+   "lanes": [
+    "actor:user",
+    "js:list",
+    "js:panel",
+    "js:map",
+    "js:store",
+    "js:queue",
+    "js:rules",
+    "py:server",
+    "py:families",
+    "py:vault",
+    "ext:shoebox-cli",
+    "ext:vault",
+    "store:data/decisions.json"
+   ],
+   "steps": [
+    {
+     "from": "actor:user",
+     "to": "js:list",
+     "kind": "call",
+     "label": "pick a song in the list",
+     "evidence": [
+      {
+       "file": "web/list.js",
+       "anchor": "if (row) select(row.dataset.id);"
+      }
+     ],
+     "checks": [
+      "fe:flow.adopt.select"
+     ]
+    },
+    {
+     "from": "js:panel",
+     "to": "py:server",
+     "kind": "http",
+     "label": "GET /api/peaks/<id> for each version",
+     "evidence": [
+      {
+       "file": "web/panel.js",
+       "anchor": "if (!peaks.has(id)) peaks.set(id, api.peaks(id).catch(() => []));"
+      }
+     ],
+     "checks": [
+      "fe:flow.adopt.select",
+      "fe:flow.adopt.sequence"
+     ],
+     "_segment": "adopt.select",
+     "_requests": [
+      "api:GET /api/peaks/<id>"
+     ]
+    },
+    {
+     "from": "actor:user",
+     "to": "js:panel",
+     "kind": "call",
+     "label": "Adopt → shoebox…",
+     "evidence": [
+      {
+       "file": "web/panel.js",
+       "anchor": "if (act === \"adopt\") return openAdopt();"
+      }
+     ],
+     "checks": [
+      "fe:flow.adopt.preview"
+     ]
+    },
+    {
+     "from": "js:panel",
+     "to": "py:server",
+     "kind": "http",
+     "label": "POST /api/adopt-preview: the exact lines it would write",
+     "evidence": [
+      {
+       "file": "web/panel.js",
+       "anchor": "preview = await api.post(\"adopt-preview\", adoptBody());"
+      }
+     ],
+     "checks": [
+      "fe:flow.adopt.preview",
+      "fe:flow.adopt.sequence"
+     ],
+     "_segment": "adopt.open",
+     "_requests": [
+      "api:POST /api/adopt-preview"
+     ]
+    },
+    {
+     "from": "js:panel",
+     "to": "py:server",
+     "kind": "http",
+     "label": "title edited: POST /api/adopt-preview again ({m:fe.adopt.previews} previews in all)",
+     "evidence": [
+      {
+       "file": "web/panel.js",
+       "anchor": "previewT = setTimeout(refreshPreview, 200);"
+      }
+     ],
+     "checks": [
+      "fe:flow.adopt.preview",
+      "fe:flow.adopt.sequence"
+     ],
+     "_segment": "adopt.title",
+     "_requests": [
+      "api:POST /api/adopt-preview"
+     ]
+    },
+    {
+     "from": "py:server",
+     "to": "py:families",
+     "kind": "call",
+     "label": "each preview: families.handle(), then links.adopt_preview()",
+     "evidence": [
+      {
+       "file": "bounce/families.py",
+       "anchor": "return lin.adopt_preview(files(), body)"
+      }
+     ],
+     "checks": [
+      "be:routes.handlers"
+     ]
+    },
+    {
+     "from": "py:families",
+     "to": "ext:vault",
+     "kind": "read",
+     "label": "a preview only reads: vault, shoebox CLI state and decisions stay byte-identical",
+     "evidence": [
+      {
+       "file": "bounce/links.py",
+       "anchor": "exists = (config.BOXES / box).exists()"
+      }
+     ],
+     "checks": [
+      "fe:flow.adopt.preview-no-write"
+     ]
+    },
+    {
+     "from": "actor:user",
+     "to": "js:panel",
+     "kind": "call",
+     "label": "Write to vault",
+     "evidence": [
+      {
+       "file": "web/panel.js",
+       "anchor": "$(\"#p-adGo\").onclick = writeAdopt;"
+      }
+     ],
+     "checks": [
+      "fe:flow.adopt.confirm-step"
+     ]
+    },
+    {
+     "from": "js:panel",
+     "to": "py:server",
+     "kind": "http",
+     "label": "POST /api/adopt-preview (fresh), then POST /api/shoeboxes/new ({m:fe.adopt.new_ms} ms)",
+     "evidence": [
+      {
+       "file": "web/panel.js",
+       "anchor": "const box = await api.newBox(body.title, body.date, body.projects);"
+      }
+     ],
+     "checks": [
+      "fe:flow.adopt.write",
+      "fe:flow.adopt.sequence"
+     ],
+     "_segment": "adopt.write",
+     "_requests": [
+      "api:POST /api/adopt-preview",
+      "api:POST /api/shoeboxes/new"
+     ]
+    },
+    {
+     "from": "py:server",
+     "to": "py:vault",
+     "kind": "call",
+     "label": "vault.new_box()",
+     "evidence": [
+      {
+       "file": "bounce/server.py",
+       "anchor": "vault.new_box(body[\"title\"]"
+      }
+     ],
+     "checks": [
+      "be:routes.handlers"
+     ]
+    },
+    {
+     "from": "py:vault",
+     "to": "ext:shoebox-cli",
+     "kind": "exec",
+     "label": "shoebox new: the new lid, a line in LOG.md",
+     "evidence": [
+      {
+       "file": "bounce/vault.py",
+       "anchor": "r = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=30)"
+      }
+     ],
+     "checks": [
+      "fe:flow.adopt.vault"
+     ]
+    },
+    {
+     "from": "js:panel",
+     "to": "py:server",
+     "kind": "http",
+     "label": "POST /api/shoeboxes/<box>/append, one per previewed line ({m:fe.adopt.appends})",
+     "evidence": [
+      {
+       "file": "web/panel.js",
+       "anchor": "const r = await api.append(box.name, l.section, l.line);"
+      }
+     ],
+     "checks": [
+      "fe:flow.adopt.write",
+      "fe:flow.adopt.sequence"
+     ],
+     "_segment": "adopt.write",
+     "_requests": [
+      "api:POST /api/shoeboxes/<box>/append"
+     ]
+    },
+    {
+     "from": "py:server",
+     "to": "py:vault",
+     "kind": "call",
+     "label": "vault.append_to_section()",
+     "evidence": [
+      {
+       "file": "bounce/server.py",
+       "anchor": "vault.append_to_section(urllib.parse.unquote(parts[0])"
+      }
+     ],
+     "checks": [
+      "be:routes.handlers"
+     ]
+    },
+    {
+     "from": "py:vault",
+     "to": "ext:vault",
+     "kind": "write",
+     "label": "appends each line to its section, bumps updated",
+     "evidence": [
+      {
+       "file": "bounce/vault.py",
+       "anchor": "lid.write_text(_bump_updated(\"\\n\".join(lines)))"
+      }
+     ],
+     "checks": [
+      "fe:flow.adopt.vault"
+     ]
+    },
+    {
+     "from": "js:panel",
+     "to": "py:server",
+     "kind": "http",
+     "label": "POST /api/adopted, then POST /api/title",
+     "evidence": [
+      {
+       "file": "web/panel.js",
+       "anchor": "await api.post(\"adopted\", { family: adoptFam.id, box: box.name });"
+      }
+     ],
+     "checks": [
+      "fe:flow.adopt.write",
+      "fe:flow.adopt.sequence"
+     ],
+     "_segment": "adopt.write",
+     "_requests": [
+      "api:POST /api/adopted",
+      "api:POST /api/title"
+     ]
+    },
+    {
+     "from": "py:server",
+     "to": "py:families",
+     "kind": "call",
+     "label": "families.handle()",
+     "evidence": [
+      {
+       "file": "bounce/server.py",
+       "anchor": "families.handle(method, path, body, all_files)"
+      }
+     ],
+     "checks": [
+      "be:routes.handlers"
+     ]
+    },
+    {
+     "from": "py:families",
+     "to": "store:data/decisions.json",
+     "kind": "write",
+     "label": "adopted[family] = the box; titles[family] = the new title",
+     "evidence": [
+      {
+       "file": "bounce/families.py",
+       "anchor": "d[\"adopted\"][body[\"family\"]] = {\"box\": body[\"box\"], \"at\": now}"
+      }
+     ],
+     "checks": [
+      "fe:flow.adopt.decisions"
+     ]
+    },
+    {
+     "from": "js:store",
+     "to": "py:server",
+     "kind": "http",
+     "label": "reloadFamilies() and reloadBoxes(): GET /api/families, GET /api/shoeboxes",
+     "evidence": [
+      {
+       "file": "web/panel.js",
+       "anchor": "await Promise.all([reloadFamilies(), reloadBoxes()]);"
+      }
+     ],
+     "checks": [
+      "fe:flow.adopt.reload",
+      "fe:flow.adopt.sequence"
+     ],
+     "_segment": "adopt.write",
+     "_requests": [
+      "api:GET /api/families",
+      "api:GET /api/shoeboxes"
+     ]
+    },
+    {
+     "from": "js:queue",
+     "to": "py:server",
+     "kind": "http",
+     "label": "the families event: GET /api/queue",
+     "evidence": [
+      {
+       "file": "web/queue.js",
+       "anchor": "on(\"families\", refresh);"
+      }
+     ],
+     "checks": [
+      "fe:flow.adopt.sequence"
+     ],
+     "_segment": "adopt.write",
+     "_requests": [
+      "api:GET /api/queue"
+     ]
+    },
+    {
+     "from": "js:rules",
+     "to": "py:server",
+     "kind": "http",
+     "label": "the families event: GET /api/rules (Write took {m:fe.adopt.write_ms} ms)",
+     "evidence": [
+      {
+       "file": "web/rules.js",
+       "anchor": "on(\"families\", refresh);"
+      }
+     ],
+     "checks": [
+      "fe:flow.adopt.sequence"
+     ],
+     "_segment": "adopt.write",
+     "_requests": [
+      "api:GET /api/rules"
+     ]
+    },
+    {
+     "from": "actor:user",
+     "to": "js:map",
+     "kind": "call",
+     "label": "drag a dot onto a lighthouse: a sheet shows the line",
+     "evidence": [
+      {
+       "file": "web/map.js",
+       "anchor": "if (t?.kind === \"box\") confirmDrop(t.l.box, n.f);"
+      }
+     ],
+     "checks": [
+      "fe:flow.drop"
+     ]
+    },
+    {
+     "from": "js:map",
+     "to": "py:server",
+     "kind": "http",
+     "label": "append line: POST /api/shoeboxes/<box>/drop {file_id, why}",
+     "evidence": [
+      {
+       "file": "web/map.js",
+       "anchor": "const r = await api.drop(box.name, f.id, $(\"#m-dmWhy\").value.trim());"
+      }
+     ],
+     "checks": [
+      "fe:flow.drop",
+      "fe:flow.adopt.sequence"
+     ],
+     "_segment": "adopt.drop",
+     "_requests": [
+      "api:POST /api/shoeboxes/<box>/drop"
+     ]
+    },
+    {
+     "from": "py:server",
+     "to": "py:vault",
+     "kind": "call",
+     "label": "vault.drop_bounce()",
+     "evidence": [
+      {
+       "file": "bounce/server.py",
+       "anchor": "vault.drop_bounce(urllib.parse.unquote(parts[0])"
+      }
+     ],
+     "checks": [
+      "be:routes.handlers"
+     ]
+    },
+    {
+     "from": "py:vault",
+     "to": "ext:vault",
+     "kind": "write",
+     "label": "one line under In the box: the line the sheet showed",
+     "evidence": [
+      {
+       "file": "bounce/vault.py",
+       "anchor": "return append_to_section(name, \"In the box\", line)"
+      }
+     ],
+     "checks": [
+      "fe:flow.drop"
+     ]
+    },
+    {
+     "from": "js:store",
+     "to": "py:server",
+     "kind": "http",
+     "label": "reloadBoxes(): GET /api/shoeboxes",
+     "evidence": [
+      {
+       "file": "web/store.js",
+       "anchor": "store.boxes = await api.boxes().catch(() => store.boxes);"
+      }
+     ],
+     "checks": [
+      "fe:flow.drop",
+      "fe:flow.adopt.sequence"
+     ],
+     "_segment": "adopt.drop",
+     "_requests": [
+      "api:GET /api/shoeboxes"
+     ]
+    }
+   ]
+  }
+ ],
+ "omitted": [
+  {
+   "what": "edge:js:*->js:store",
+   "reason": "every module but lib.js imports store.js (state and the event bus): shown once, as the bus and a note",
+   "checks": [
+    "fe:imports.hubs",
+    "fe:imports.static"
+   ]
+  },
+  {
+   "what": "edge:js:*->js:lib",
+   "reason": "the modules that talk to the server import lib.js for fetch: their calls are drawn as http edges to the endpoints instead",
+   "checks": [
+    "fe:imports.hubs",
+    "fe:imports.static"
+   ]
+  },
+  {
+   "what": "api:GET /api/files/<id>",
+   "reason": "lib.js defines api.file() but no module calls it: reachable only by curl",
+   "checks": [
+    "fe:endpoints.unused",
+    "fe:endpoints.coverage"
+   ]
+  },
+  {
+   "what": "api:POST /api/open-als/<id>",
+   "reason": "lib.js defines api.openAls() but no module calls it: no button opens the matched Ableton set",
+   "checks": [
+    "fe:endpoints.unused",
+    "fe:endpoints.coverage"
+   ]
+  },
+  {
+   "what": "api:GET /api/vault-file",
+   "reason": "lib.js defines vaultFileUrl() but no module calls it: a box's cover is never shown",
+   "checks": [
+    "fe:endpoints.unused",
+    "fe:endpoints.coverage"
+   ]
+  }
+ ],
+ "findings": [
+  {
+   "id": "finding:one-click-writes",
+   "pages": [
+    "findings"
+   ],
+   "area": "frontend",
+   "label": "{m:fe.finding.one_click_writes} actions write decisions.json on one click or key, with no confirm",
+   "detail": "Panel: ✓, ✗, split off, S (star). Queue: Y, N, R. Rules: ×. Dragging a version out of its cluster on the map, which does the same split, asks first.",
+   "evidence": [
+    {
+     "file": "web/panel.js",
+     "anchor": "if (act === \"confirm\" || act === \"reject\") return decide(b.dataset.a, b.dataset.b, act);"
+    },
+    {
+     "file": "web/panel.js",
+     "anchor": "if (act === \"split\") return split(id);"
+    },
+    {
+     "file": "web/panel.js",
+     "anchor": "if (k === \"s\" && F) return star(store.ui.focus);"
+    },
+    {
+     "file": "web/queue.js",
+     "anchor": "if (k === \"y\" || k === \"r\" || k === \"n\") { e.preventDefault(); return decide(k); }"
+    },
+    {
+     "file": "web/rules.js",
+     "anchor": "if (x) del(x.dataset.del);"
+    },
+    {
+     "file": "web/map.js",
+     "anchor": "else if (t?.kind === \"split\") confirmSplit(n);"
+    }
+   ],
+   "checks": [
+    "fe:finding.one-click-writes"
+   ]
+  },
+  {
+   "id": "finding:state-delete-one-click",
+   "pages": [
+    "findings"
+   ],
+   "area": "frontend",
+   "label": "× deletes an island or a saved search from state.json at once, with no confirm",
+   "detail": "One click, then PUT /api/state with the whole state minus that entry.",
+   "evidence": [
+    {
+     "file": "web/islands.js",
+     "anchor": "store.state.islands = (store.state.islands || []).filter((x) => x.id !== it.dataset.id);"
+    },
+    {
+     "file": "web/search.js",
+     "anchor": "store.state.searches = store.state.searches.filter((x) => x !== s);"
+    }
+   ],
+   "checks": [
+    "fe:finding.state-delete"
+   ]
+  },
+  {
+   "id": "finding:adopt-writes-unseen-lines",
+   "pages": [
+    "findings"
+   ],
+   "area": "vault",
+   "label": "Write to vault pressed right after a title edit writes lines that were not on screen",
+   "detail": "The sheet previews an edit {m:fe.adopt.preview_debounce_ms} ms after typing stops. Write takes the title in the box and a preview fetched after the click, then writes it without showing it first. In the run the sheet still showed the old title and the fixture vault got a box with the new one.",
+   "evidence": [
+    {
+     "file": "web/panel.js",
+     "anchor": "previewT = setTimeout(refreshPreview, 200);"
+    },
+    {
+     "file": "web/panel.js",
+     "anchor": "await refreshPreview();\n    if (!preview) throw new Error(\"no preview\");"
+    }
+   ],
+   "checks": [
+    "fe:finding.adopt-unseen"
+   ]
+  },
+  {
+   "id": "finding:drop-line-built-twice",
+   "pages": [
+    "findings"
+   ],
+   "area": "vault",
+   "label": "The line a drop writes is built twice: in the browser for the sheet, then on the server for the lid",
+   "detail": "The sheet asks the server for nothing and the POST carries only file_id and why. The lines matched for the bounce dropped in the run.",
+   "evidence": [
+    {
+     "file": "web/map.js",
+     "anchor": "const line = () => `- ${today} · [${f.name}](file://${pyQuote(f.path)}) ·"
+    },
+    {
+     "file": "bounce/vault.py",
+     "anchor": "line = f\"- {today} · [{row['name']}]({file_url(row['path'])}) · {why}\""
+    }
+   ],
+   "checks": [
+    "fe:finding.drop-line-twice"
+   ]
+  },
+  {
+   "id": "finding:unused-endpoints",
+   "pages": [
+    "findings"
+   ],
+   "area": "frontend",
+   "label": "{m:fe.endpoints.unused} endpoints have no caller in the page",
+   "detail": "GET /api/files/<id>, POST /api/open-als/<id>, GET /api/vault-file. lib.js has a helper for each, no module calls it, and none was among the {m:fe.requests} requests the run recorded.",
+   "evidence": [
+    {
+     "file": "web/lib.js",
+     "anchor": "file: (id) => get("
+    },
+    {
+     "file": "web/lib.js",
+     "anchor": "openAls: (id) => post("
+    },
+    {
+     "file": "web/lib.js",
+     "anchor": "export const vaultFileUrl = (box, file) =>"
+    }
+   ],
+   "checks": [
+    "fe:finding.endpoints-unused",
+    "fe:endpoints.unused"
+   ]
+  },
+  {
+   "id": "finding:import-cycle",
+   "pages": [
+    "findings"
+   ],
+   "area": "frontend",
+   "label": "{m:fe.imports.cycle_modules} modules import each other in one cycle: player, map, search, islands",
+   "detail": "Each can reach the others through static imports.",
+   "evidence": [
+    {
+     "file": "web/player.js",
+     "anchor": "import * as map from \"./map.js\";"
+    },
+    {
+     "file": "web/map.js",
+     "anchor": "import * as search from \"./search.js\";"
+    },
+    {
+     "file": "web/search.js",
+     "anchor": "import * as islands from \"./islands.js\";"
+    },
+    {
+     "file": "web/islands.js",
+     "anchor": "import * as map from \"./map.js\";"
+    }
+   ],
+   "checks": [
+    "fe:imports.cycles"
+   ]
+  },
+  {
+   "id": "finding:d3-global",
+   "pages": [
+    "findings"
+   ],
+   "area": "frontend",
+   "label": "map.js uses a global d3 it never imports",
+   "detail": "index.html sets it with a classic script. With only that script blocked, map.js throws and nothing on the page starts: no API call is made.",
+   "evidence": [
+    {
+     "file": "web/map.js",
+     "anchor": "let T = d3.zoomIdentity, zoom = null;"
+    },
+    {
+     "file": "web/index.html",
+     "anchor": "<script src=\"/vendor/d3-7.9.0.min.js\"></script>"
+    }
+   ],
+   "checks": [
+    "fe:finding.d3-global",
+    "fe:globals.d3"
+   ]
+  },
+  {
+   "id": "finding:showtab-global",
+   "pages": [
+    "findings"
+   ],
+   "area": "frontend",
+   "label": "queue.js and search.js reach into app.js through window.showTab",
+   "detail": "The import graph doesn't show it. With the global removed, Q does nothing and reports no error.",
+   "evidence": [
+    {
+     "file": "web/app.js",
+     "anchor": "window.showTab = showTab;"
+    },
+    {
+     "file": "web/queue.js",
+     "anchor": "if (k === \"q\") return window.showTab?.(isOpen() ? \"families\" : \"queue\");"
+    },
+    {
+     "file": "web/search.js",
+     "anchor": "window.showTab?.(\"islands\");"
+    }
+   ],
+   "checks": [
+    "fe:finding.showtab-global",
+    "fe:globals.window"
+   ]
+  },
+  {
+   "id": "finding:peaks-twice",
+   "pages": [
+    "findings"
+   ],
+   "area": "frontend",
+   "label": "One click on a dot fetches that bounce's peaks {m:fe.finding.peaks_per_click} times",
+   "detail": "player.js asks for the deck's waveform and panel.js for its list of versions.",
+   "evidence": [
+    {
+     "file": "web/player.js",
+     "anchor": "api.peaks(f.id).then((pk) =>"
+    },
+    {
+     "file": "web/panel.js",
+     "anchor": "if (!peaks.has(id)) peaks.set(id, api.peaks(id).catch(() => []));"
+    }
+   ],
+   "checks": [
+    "fe:finding.peaks-twice"
+   ]
+  },
+  {
+   "id": "finding:rule-add-double-get",
+   "pages": [
+    "findings"
+   ],
+   "area": "frontend",
+   "label": "Adding one title rule GETs /api/rules {m:fe.finding.rule_add_gets} times",
+   "detail": "The families event already makes rules.js refresh; add() then refreshes again.",
+   "evidence": [
+    {
+     "file": "web/rules.js",
+     "anchor": "on(\"families\", refresh);"
+    },
+    {
+     "file": "web/rules.js",
+     "anchor": "await reloadFamilies();\n  await refresh();"
+    }
+   ],
+   "checks": [
+    "fe:finding.rule-add-double-get"
+   ]
+  }
+ ]
+}

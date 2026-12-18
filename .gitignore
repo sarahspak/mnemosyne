@@ -4,3 +4,5 @@ __pycache__/
 *.pyc
 .DS_Store
 models/
+# made by tools/arch/validate.py on every run (34 MB)
+docs/architecture/export/

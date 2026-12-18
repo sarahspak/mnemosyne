@@ -51,6 +51,11 @@ Status is **done**, **partly**, **in progress** (being built now) or **not yet**
 
 Newest first.
 
+- **2026-12-17**: architecture diagram for a design review (commit: HASH1; diagram and report generated in the
+  commit after it). Eight draw.io pages in `docs/architecture/`, where every box, arrow and number has a check
+  that passed (`tools/arch/validate.py`). No app code changed. Built by three agents in parallel; the lead added
+  the shoebox write finding, the hand-off steps in the flows, and tests that break the app on purpose. The bugs
+  it found are under "Known gaps / next". The events table in ARCHITECTURE.md was wrong and is corrected.
 - **2026-12-17**: requirement 27 added (stems off the map, listed under their version in the panel);
   requirement 10 amended to match. Built by two agents in parallel (map, panel) and checked on the real server (commit: cb27b18).
 - **2026-12-17**: one app, named Mnemosyne (commit: cb27b18). Repo renamed `~/repos/bounce-archive` → `~/repos/mnemosyne`; real `data/` migrated (her 5 decisions intact; backup in `data/decisions-backup-2026-12-17.json`); the old tabs' saved state moved to the Trash (`mnemosyne-old-prototype-state-2026-12-17`).
@@ -84,6 +89,19 @@ Newest first.
   Lineages, Compost (commits 32c65b9 and c0cada6).
 
 ## Known gaps / next
+
+Found by the architecture checks on 2026-12-17, not fixed yet (details in
+[architecture/README.md](architecture/README.md), "Review notes"):
+
+- Writes to one shoebox that overlap can lose lines and even wipe the lid's older text (7, 15).
+- "Write to vault" pressed right after a title edit writes lines that weren't in the preview on screen; the
+  server also writes without any preview (7, 15).
+- The server accepts a write that names another website as its origin.
+- Overlapping saves of islands and searches can fail with an error (4, 6).
+- Without the T7 plugged in, the app doesn't start.
+- A failed AIFF conversion leaves a broken copy that is then played from the cache.
+
+Known before:
 
 - In tight clusters at normal zoom, version numbers overlap labels (1).
 - Hover sound returns while the player is paused; it's only silenced while playing (2).

@@ -17,6 +17,8 @@ Before you change anything, read [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) (w
   Never delete a requirement; say it was dropped and when.
 - If the layout, data files, API, events or keys change, update `docs/ARCHITECTURE.md` too, and
   `README.md` if what Sarah sees or runs changes.
+- When the code changes, run `uv run python tools/arch/validate.py`. It fails if the draw.io diagram in
+  `docs/architecture/` no longer matches the code; then fix its model (see docs/architecture/README.md).
 
 ## The originals are read-only
 

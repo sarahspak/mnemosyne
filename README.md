@@ -87,5 +87,6 @@ To leave something else out, add a line (with a dated `#` note saying why), then
 - [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md): what the app must do, numbered, with Sarah's decisions.
 - [docs/IMPLEMENTED.md](docs/IMPLEMENTED.md): what's built, how it was tested, the log and known gaps.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how it works: files, data, API, front end, testing.
+- [docs/architecture/](docs/architecture/README.md): draw.io diagrams for a design review, with every claim checked by code.
 - [docs/HISTORY.md](docs/HISTORY.md): the five prototypes it grew out of.
 - [AGENTS.md](AGENTS.md): rules for coding agents working here.

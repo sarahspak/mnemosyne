@@ -4,7 +4,8 @@ A local web app: a Python server (standard library only, plus numpy and the anal
 http://localhost:8417, bound to 127.0.0.1, and a front end in plain JavaScript modules with no build step
 (d3 is vendored). It reads the bounces in `/Volumes/T7/01_bounced_audio` and never writes there.
 What it must do is in [REQUIREMENTS.md](REQUIREMENTS.md); what's done is in [IMPLEMENTED.md](IMPLEMENTED.md);
-how it got here is in [HISTORY.md](HISTORY.md).
+how it got here is in [HISTORY.md](HISTORY.md). The draw.io diagrams for a design review, each claim checked by
+code, are in [architecture/](architecture/README.md); re-run `uv run python tools/arch/validate.py` after a change.
 
 The name Mnemosyne (after Aby Warburg's Mnemosyne Atlas and the Greek goddess of memory) is in three places
 in the code: the `APP_NAME` constant in `web/store.js`, and the `<title>` and the hud's `<h1>` in
@@ -184,19 +185,21 @@ family merged or split); `reloadBoxes()` does the same for shoeboxes.
 
 **Events**: `on(event, fn)` / `emit(event, data)`.
 
-| Event | Data | Emitted by | Listened to by |
-| --- | --- | --- | --- |
-| `families` | — | `reloadFamilies()` | everyone |
-| `select` | family id or null | anyone, via `select(id)` | map, list, panel, timeline |
-| `focus` | file id or null | panel (A/B), map (click), via `focusFile(id)` | map, panel, timeline |
-| `search` | response or null | search, via `setSearch(res)` | map, list |
-| `state` | — | `saveState()` (islands, searches) | map, islands, search |
-| `view` | "map" or "timeline" | app (T), via `setView` | map, timeline |
-| `layout` | "gathered" or "sound" | app (G), via `setLayout` | map |
-| `mapBy` | "clap" or "librosa" | app (C), via `setMapBy` | map |
-| `compare` | {a, b} or null | queue, via `compare(a, b)` | map, panel |
-| `playing` | {id, t, dur, playing} or null | player | panel, timeline, map |
-| `boxes` | — | `reloadBoxes()` | map |
+| Event | Data | Sent through | Who sends it | Who listens |
+| --- | --- | --- | --- | --- |
+| `families` | — | `reloadFamilies()` | map, panel, queue, rules | app, list, map, panel, queue, rules, search, timeline |
+| `select` | family id or null | `select(id)`, `reloadFamilies()` | app, list, map, panel, player, queue, rules, search, timeline | list, map, panel, queue, timeline |
+| `focus` | file id or null | `focusFile(id)` | map, panel, player, search, timeline | map, panel, timeline |
+| `search` | response or null | `setSearch(res)` | search | list, map, search |
+| `state` | — | `saveState()` | islands, search | islands, search |
+| `view` | "map" or "timeline" | `setView` | app (T) | app, map, timeline |
+| `layout` | "gathered" or "sound" | `setLayout` | app (G) | app, map |
+| `mapBy` | "clap" or "librosa" | `setMapBy` | app (C) | app, map |
+| `compare` | {a, b} or null | `compare(a, b)` | map, queue | map |
+| `playing` | {id, t, dur, playing} or null | `emit()` | player | panel, queue, timeline |
+| `boxes` | — | `reloadBoxes()` | map, panel | map |
+
+(Corrected 2026-12-17: `tools/arch/verify_frontend.mjs` reads this from the code.)
 
 `playing` fires when playback changes (start, pause, next clip, stop), not continuously as the playhead moves.
 
