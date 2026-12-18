@@ -7,7 +7,7 @@ Atlas and the Greek goddess of memory.
 
 In Sarah's words (2026-12-17), the app is "a tool to access my artistic practice, papers, documents,
 ephemera but we're focusing on songs for now". Mnemosyne will grow beyond bounced audio to her
-papers, documents and ephemera. For now it covers songs only: the bounces in `/Volumes/T7/01_bounced_audio`.
+papers, documents and ephemera. For now it covers songs only: the audio in the folder the user chooses (28).
 
 ## What it is
 
@@ -115,6 +115,27 @@ requirement says that it was dropped, and when.
     In her words: "i don't want to show the stems for a song in the embedding map (e.g.,
     20200912_140bpm_whodoyouthinkyouare_Cmin_VICTON_ chorus.wav), but i do want to know that it exists / be
     able to click and listen to it if I click on 20200912_140bpm_whodoyouthinkyouare_Cmin_VICTON wav".
+
+28. **Choose your own audio folder** (asked for on 2026-12-17: "allow users to select the path that contains
+    their audio files"). Anyone can point the app at their own folder, in the app, without editing code or
+    setting anything in a terminal.
+    - **First time:** with no folder chosen yet, the page opens and asks for one before anything else.
+    - **Two ways to choose:** a button that opens the Mac's own folder window, or a box to paste a path into
+      (which also works where there is no such window).
+    - **Changing it later:** the current folder's name is shown at the top left; clicking it opens the same choice,
+      with the folders used before listed.
+    - **Before anything starts**, the app says how many audio files it found there and asks to go ahead. It
+      refuses, in plain words, a folder that doesn't exist, can't be read or has no audio in it.
+    - **While it listens to the files**, the page shows which step it's on and how far along it is, and it can be
+      cancelled. The folder in use stays in use until the new one is ready, and if the new one fails.
+    - **Nothing is lost by switching.** Each folder has its own songs, decisions, islands and saved searches.
+      Going back to a folder brings all of it back. The archive already in use keeps everything where it is.
+    - **If the folder isn't there** (an unplugged drive), the app still opens: the map, songs and search work from
+      what it already knows, it says the folder is missing, and only playing is off.
+    - The chosen folder is only ever read, as in 22.
+    - `BOUNCE_AUDIO_ROOT` still overrides the choice, for tests and scripts; the page then says so.
+    Amends 22 and 23, which named one folder on one drive. The Ableton folder, the vault and the shoebox command
+    stay optional settings.
 
 ## Build contract
 
