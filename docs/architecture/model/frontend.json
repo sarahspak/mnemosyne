@@ -404,6 +404,29 @@
    ]
   },
   {
+   "id": "js:writes",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "module",
+   "label": "writes.js",
+   "detail": "The server works out the exact lines and gives a token for them; the sheet shows the lines, and can write nothing but that token.",
+   "evidence": [
+    {
+     "file": "web/writes.js",
+     "anchor": "// Writing to a shoebox, for the Adopt sheet and the drop sheet"
+    }
+   ],
+   "group": "grp:frontend.web",
+   "checks": [
+    "fe:model.js-nodes",
+    "fe:modules.roles",
+    "fe:flow.load.modules",
+    "fe:guard.unseen",
+    "fe:guard.one-press"
+   ]
+  },
+  {
    "id": "note:frontend.store-hub",
    "pages": [
     "frontend"
@@ -443,7 +466,7 @@
    ],
    "kind": "note",
    "label": "lib.js: the only fetch()",
-   "detail": "imported by library, map, panel, player, queue, rules, search, store ({m:fe.imports.lib_importers} modules); their calls are drawn as http edges to the endpoints",
+   "detail": "imported by library, map, panel, player, queue, rules, search, store, writes ({m:fe.imports.lib_importers} modules); their calls are drawn as http edges to the endpoints",
    "evidence": [
     {
      "file": "web/lib.js",
@@ -463,7 +486,8 @@
     "js:queue",
     "js:rules",
     "js:search",
-    "js:store"
+    "js:store",
+    "js:writes"
    ]
   },
   {
@@ -1945,28 +1969,6 @@
    ]
   },
   {
-   "id": "edge:js:map->api:POST /api/shoeboxes/<box>/drop",
-   "pages": [
-    "frontend"
-   ],
-   "from": "js:map",
-   "to": "api:POST /api/shoeboxes/<box>/drop",
-   "kind": "http",
-   "label": "api.drop",
-   "evidence": [
-    {
-     "file": "web/map.js",
-     "anchor": "const r = await api.drop(box.name, f.id, $(\"#m-dmWhy\").value.trim());"
-    }
-   ],
-   "checks": [
-    "fe:endpoints.static",
-    "fe:endpoints.labels",
-    "fe:endpoints.backend",
-    "fe:flow.drop"
-   ]
-  },
-  {
    "id": "edge:js:panel->api:GET /api/peaks/<id>",
    "pages": [
     "frontend"
@@ -1990,95 +1992,6 @@
    ]
   },
   {
-   "id": "edge:js:panel->api:POST /api/adopt-preview",
-   "pages": [
-    "frontend"
-   ],
-   "from": "js:panel",
-   "to": "api:POST /api/adopt-preview",
-   "kind": "http",
-   "label": "api.post",
-   "evidence": [
-    {
-     "file": "web/panel.js",
-     "anchor": "preview = await api.post(\"adopt-preview\", adoptBody());"
-    }
-   ],
-   "checks": [
-    "fe:endpoints.static",
-    "fe:endpoints.labels",
-    "fe:endpoints.backend",
-    "fe:flow.adopt.preview"
-   ]
-  },
-  {
-   "id": "edge:js:panel->api:POST /api/shoeboxes/new",
-   "pages": [
-    "frontend"
-   ],
-   "from": "js:panel",
-   "to": "api:POST /api/shoeboxes/new",
-   "kind": "http",
-   "label": "api.newBox",
-   "evidence": [
-    {
-     "file": "web/panel.js",
-     "anchor": "const box = await api.newBox(body.title, body.date, body.projects);"
-    }
-   ],
-   "checks": [
-    "fe:endpoints.static",
-    "fe:endpoints.labels",
-    "fe:endpoints.backend",
-    "fe:flow.adopt.write"
-   ]
-  },
-  {
-   "id": "edge:js:panel->api:POST /api/shoeboxes/<box>/append",
-   "pages": [
-    "frontend"
-   ],
-   "from": "js:panel",
-   "to": "api:POST /api/shoeboxes/<box>/append",
-   "kind": "http",
-   "label": "api.append",
-   "evidence": [
-    {
-     "file": "web/panel.js",
-     "anchor": "const r = await api.append(box.name, l.section, l.line);"
-    }
-   ],
-   "checks": [
-    "fe:endpoints.static",
-    "fe:endpoints.labels",
-    "fe:endpoints.backend",
-    "fe:flow.adopt.write"
-   ]
-  },
-  {
-   "id": "edge:js:panel->api:POST /api/adopted",
-   "pages": [
-    "frontend"
-   ],
-   "from": "js:panel",
-   "to": "api:POST /api/adopted",
-   "kind": "http",
-   "label": "api.post",
-   "evidence": [
-    {
-     "file": "web/panel.js",
-     "anchor": "await api.post(\"adopted\", { family: adoptFam.id, box: box.name });"
-    }
-   ],
-   "checks": [
-    "fe:endpoints.static",
-    "fe:endpoints.labels",
-    "fe:endpoints.backend",
-    "fe:flow.adopt.write",
-    "fe:flow.adopt.decisions"
-   ]
-  },
-  {
    "id": "edge:js:panel->api:POST /api/title",
    "pages": [
     "frontend"
@@ -2086,18 +1999,17 @@
    "from": "js:panel",
    "to": "api:POST /api/title",
    "kind": "http",
-   "label": "api.post · panel.post",
+   "label": "panel.post",
    "evidence": [
     {
      "file": "web/panel.js",
-     "anchor": "await api.post(\"title\", { family: adoptFam.id, title: body.title });"
+     "anchor": "try { await post(\"title\", { family: famId, title }); } catch { return render(); }"
     }
    ],
    "checks": [
     "fe:endpoints.static",
     "fe:endpoints.labels",
-    "fe:endpoints.backend",
-    "fe:flow.adopt.write"
+    "fe:endpoints.backend"
    ]
   },
   {
@@ -2392,6 +2304,92 @@
     "fe:endpoints.labels",
     "fe:endpoints.backend",
     "fe:library.cancel"
+   ]
+  },
+  {
+   "id": "edge:js:map->js:writes",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:map",
+   "to": "js:writes",
+   "kind": "import",
+   "label": "writer",
+   "evidence": [
+    {
+     "file": "web/map.js",
+     "anchor": "import { writer } from \"./writes.js\";"
+    }
+   ],
+   "checks": [
+    "fe:imports.static",
+    "fe:flow.load.modules"
+   ]
+  },
+  {
+   "id": "edge:js:panel->js:writes",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:panel",
+   "to": "js:writes",
+   "kind": "import",
+   "label": "writer",
+   "evidence": [
+    {
+     "file": "web/panel.js",
+     "anchor": "import { writer } from \"./writes.js\";"
+    }
+   ],
+   "checks": [
+    "fe:imports.static",
+    "fe:flow.load.modules"
+   ]
+  },
+  {
+   "id": "edge:js:writes->api:POST /api/shoeboxes/preview",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:writes",
+   "to": "api:POST /api/shoeboxes/preview",
+   "kind": "http",
+   "label": "api.post",
+   "evidence": [
+    {
+     "file": "web/writes.js",
+     "anchor": "r = await api.post(\"shoeboxes/preview\", body);"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend",
+    "fe:flow.adopt.preview",
+    "fe:flow.drop"
+   ]
+  },
+  {
+   "id": "edge:js:writes->api:POST /api/shoeboxes/write",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:writes",
+   "to": "api:POST /api/shoeboxes/write",
+   "kind": "http",
+   "label": "api.post",
+   "evidence": [
+    {
+     "file": "web/writes.js",
+     "anchor": "r = await api.post(\"shoeboxes/write\", { token: t });"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend",
+    "fe:flow.adopt.write",
+    "fe:flow.drop"
    ]
   }
  ],
@@ -2861,7 +2859,7 @@
      "evidence": [
       {
        "file": "bounce/server.py",
-       "anchor": "clap.search(self.body())"
+       "anchor": "clap.search(body)"
       }
      ],
      "checks": [
@@ -3216,7 +3214,7 @@
      "evidence": [
       {
        "file": "bounce/server.py",
-       "anchor": "tmp.write_text(json.dumps(self.body(), indent=1))"
+       "anchor": "tmp.write_text(json.dumps(body, indent=1))"
       }
      ],
      "checks": [
@@ -3323,10 +3321,12 @@
     "js:list",
     "js:panel",
     "js:map",
+    "js:writes",
     "js:store",
     "js:queue",
     "js:rules",
     "py:server",
+    "py:shoeboxes",
     "py:families",
     "py:vault",
     "ext:shoebox-cli",
@@ -3386,13 +3386,29 @@
     },
     {
      "from": "js:panel",
-     "to": "py:server",
-     "kind": "http",
-     "label": "POST /api/adopt-preview: the exact lines it would write",
+     "to": "js:writes",
+     "kind": "call",
+     "label": "open the sheet, then every edit of the title: the button goes off",
      "evidence": [
       {
        "file": "web/panel.js",
-       "anchor": "preview = await api.post(\"adopt-preview\", adoptBody());"
+       "anchor": "adoptWriter.open();"
+      }
+     ],
+     "checks": [
+      "fe:flow.adopt.preview",
+      "fe:guard.unseen"
+     ]
+    },
+    {
+     "from": "js:writes",
+     "to": "py:server",
+     "kind": "http",
+     "label": "POST /api/shoeboxes/preview: the exact lines, and a token for them",
+     "evidence": [
+      {
+       "file": "web/writes.js",
+       "anchor": "r = await api.post(\"shoeboxes/preview\", body);"
       }
      ],
      "checks": [
@@ -3401,18 +3417,48 @@
      ],
      "_segment": "adopt.open",
      "_requests": [
-      "api:POST /api/adopt-preview"
+      "api:POST /api/shoeboxes/preview"
      ]
     },
     {
-     "from": "js:panel",
-     "to": "py:server",
-     "kind": "http",
-     "label": "title edited: POST /api/adopt-preview again ({m:fe.adopt.previews} previews in all)",
+     "from": "py:server",
+     "to": "py:shoeboxes",
+     "kind": "call",
+     "label": "shoeboxes.handle(): works out the lines and keeps them",
      "evidence": [
       {
-       "file": "web/panel.js",
-       "anchor": "previewT = setTimeout(refreshPreview, 200);"
+       "file": "bounce/server.py",
+       "anchor": "return self.reply(shoeboxes.handle(method, path, body, all_files))"
+      }
+     ],
+     "checks": [
+      "be:routes.handlers"
+     ]
+    },
+    {
+     "from": "py:shoeboxes",
+     "to": "py:vault",
+     "kind": "read",
+     "label": "a preview only reads: vault, shoebox CLI state and decisions stay byte-identical",
+     "evidence": [
+      {
+       "file": "bounce/shoeboxes.py",
+       "anchor": "made = vault.dry_run(title, date, projects)"
+      }
+     ],
+     "checks": [
+      "fe:flow.adopt.preview-no-write"
+     ]
+    },
+    {
+     "from": "js:writes",
+     "to": "py:server",
+     "kind": "http",
+     "label": "title edited: POST /api/shoeboxes/preview again, {m:fe.adopt.preview_debounce_ms} ms after the typing stops ({m:fe.adopt.previews} previews in all)",
+     "evidence": [
+      {
+       "file": "web/writes.js",
+       "anchor": "r = await api.post(\"shoeboxes/preview\", body);"
       }
      ],
      "checks": [
@@ -3421,63 +3467,34 @@
      ],
      "_segment": "adopt.title",
      "_requests": [
-      "api:POST /api/adopt-preview"
-     ]
-    },
-    {
-     "from": "py:server",
-     "to": "py:families",
-     "kind": "call",
-     "label": "each preview: families.handle(), then links.adopt_preview()",
-     "evidence": [
-      {
-       "file": "bounce/families.py",
-       "anchor": "return lin.adopt_preview(files(), body)"
-      }
-     ],
-     "checks": [
-      "be:routes.handlers"
-     ]
-    },
-    {
-     "from": "py:families",
-     "to": "ext:vault",
-     "kind": "read",
-     "label": "a preview only reads: vault, shoebox CLI state and decisions stay byte-identical",
-     "evidence": [
-      {
-       "file": "bounce/links.py",
-       "anchor": "exists = (config.BOXES / box).exists()"
-      }
-     ],
-     "checks": [
-      "fe:flow.adopt.preview-no-write"
+      "api:POST /api/shoeboxes/preview"
      ]
     },
     {
      "from": "actor:user",
-     "to": "js:panel",
+     "to": "js:writes",
      "kind": "call",
-     "label": "Write to vault",
+     "label": "Write to vault, on only while the lines on screen match the title",
      "evidence": [
       {
-       "file": "web/panel.js",
-       "anchor": "$(\"#p-adGo\").onclick = writeAdopt;"
+       "file": "web/writes.js",
+       "anchor": "go.addEventListener(\"click\", (e) => {"
       }
      ],
      "checks": [
-      "fe:flow.adopt.confirm-step"
+      "fe:flow.adopt.confirm-step",
+      "fe:guard.unseen"
      ]
     },
     {
-     "from": "js:panel",
+     "from": "js:writes",
      "to": "py:server",
      "kind": "http",
-     "label": "POST /api/adopt-preview (fresh), then POST /api/shoeboxes/new ({m:fe.adopt.new_ms} ms)",
+     "label": "POST /api/shoeboxes/write {token}: the only write ({m:fe.adopt.post_ms} ms)",
      "evidence": [
       {
-       "file": "web/panel.js",
-       "anchor": "const box = await api.newBox(body.title, body.date, body.projects);"
+       "file": "web/writes.js",
+       "anchor": "r = await api.post(\"shoeboxes/write\", { token: t });"
       }
      ],
      "checks": [
@@ -3486,84 +3503,63 @@
      ],
      "_segment": "adopt.write",
      "_requests": [
-      "api:POST /api/adopt-preview",
-      "api:POST /api/shoeboxes/new"
+      "api:POST /api/shoeboxes/write"
      ]
     },
     {
      "from": "py:server",
-     "to": "py:vault",
+     "to": "py:shoeboxes",
      "kind": "call",
-     "label": "vault.new_box()",
+     "label": "shoeboxes.handle(): does what that token's preview said",
      "evidence": [
       {
        "file": "bounce/server.py",
-       "anchor": "vault.new_box(body[\"title\"]"
+       "anchor": "return self.reply(shoeboxes.handle(method, path, body, all_files))"
       }
      ],
      "checks": [
       "be:routes.handlers"
+     ]
+    },
+    {
+     "from": "py:shoeboxes",
+     "to": "py:vault",
+     "kind": "call",
+     "label": "vault.new_box(), then vault.add_lines()",
+     "evidence": [
+      {
+       "file": "bounce/shoeboxes.py",
+       "anchor": "vault.new_box(title, date, projects, box)"
+      }
+     ],
+     "checks": [
+      "fe:flow.adopt.vault"
      ]
     },
     {
      "from": "py:vault",
      "to": "ext:shoebox-cli",
      "kind": "exec",
-     "label": "shoebox new: the new lid, a line in LOG.md",
+     "label": "shoebox new: the new note, a line in LOG.md",
      "evidence": [
       {
        "file": "bounce/vault.py",
-       "anchor": "r = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=30)"
+       "anchor": "r = subprocess.run([*cmd,"
       }
      ],
      "checks": [
       "fe:flow.adopt.vault"
-     ]
-    },
-    {
-     "from": "js:panel",
-     "to": "py:server",
-     "kind": "http",
-     "label": "POST /api/shoeboxes/<box>/append, one per previewed line ({m:fe.adopt.appends})",
-     "evidence": [
-      {
-       "file": "web/panel.js",
-       "anchor": "const r = await api.append(box.name, l.section, l.line);"
-      }
-     ],
-     "checks": [
-      "fe:flow.adopt.write",
-      "fe:flow.adopt.sequence"
-     ],
-     "_segment": "adopt.write",
-     "_requests": [
-      "api:POST /api/shoeboxes/<box>/append"
-     ]
-    },
-    {
-     "from": "py:server",
-     "to": "py:vault",
-     "kind": "call",
-     "label": "vault.append_to_section()",
-     "evidence": [
-      {
-       "file": "bounce/server.py",
-       "anchor": "vault.append_to_section(urllib.parse.unquote(parts[0])"
-      }
-     ],
-     "checks": [
-      "be:routes.handlers"
      ]
     },
     {
      "from": "py:vault",
      "to": "ext:vault",
      "kind": "write",
-     "label": "appends each line to its section, bumps updated",
+     "label": "adds the lines that were shown, replacing the note whole",
      "evidence": [
       {
        "file": "bounce/vault.py",
-       "anchor": "lid.write_text(_bump_updated(\"\\n\".join(lines)))"
+       "anchor": "_put(lid_of(name), change)"
       }
      ],
      "checks": [
@@ -3571,39 +3567,18 @@
      ]
     },
     {
-     "from": "js:panel",
-     "to": "py:server",
-     "kind": "http",
-     "label": "POST /api/adopted, then POST /api/title",
-     "evidence": [
-      {
-       "file": "web/panel.js",
-       "anchor": "await api.post(\"adopted\", { family: adoptFam.id, box: box.name });"
-      }
-     ],
-     "checks": [
-      "fe:flow.adopt.write",
-      "fe:flow.adopt.sequence"
-     ],
-     "_segment": "adopt.write",
-     "_requests": [
-      "api:POST /api/adopted",
-      "api:POST /api/title"
-     ]
-    },
-    {
-     "from": "py:server",
+     "from": "py:shoeboxes",
      "to": "py:families",
      "kind": "call",
-     "label": "families.handle()",
+     "label": "families.adopt()",
      "evidence": [
       {
-       "file": "bounce/server.py",
-       "anchor": "families.handle(method, path, body, all_files)"
+       "file": "bounce/shoeboxes.py",
+       "anchor": "families.adopt(fam_id, box,"
       }
      ],
      "checks": [
-      "be:routes.handlers"
+      "fe:flow.adopt.decisions"
      ]
     },
     {
@@ -3614,7 +3589,7 @@
      "evidence": [
       {
        "file": "bounce/families.py",
-       "anchor": "d[\"adopted\"][body[\"family\"]] = {\"box\": body[\"box\"], \"at\": now}"
+       "anchor": "d[\"adopted\"][family] = {\"box\": box,"
       }
      ],
      "checks": [
@@ -3696,14 +3671,34 @@
      ]
     },
     {
-     "from": "js:map",
+     "from": "js:writes",
      "to": "py:server",
      "kind": "http",
-     "label": "append line: POST /api/shoeboxes/<box>/drop {file_id, why}",
+     "label": "the sheet opens: POST /api/shoeboxes/preview {do, box, file_id, why}",
      "evidence": [
       {
-       "file": "web/map.js",
-       "anchor": "const r = await api.drop(box.name, f.id, $(\"#m-dmWhy\").value.trim());"
+       "file": "web/writes.js",
+       "anchor": "r = await api.post(\"shoeboxes/preview\", body);"
+      }
+     ],
+     "checks": [
+      "fe:flow.drop",
+      "fe:flow.adopt.sequence"
+     ],
+     "_segment": "adopt.sheet",
+     "_requests": [
+      "api:POST /api/shoeboxes/preview"
+     ]
+    },
+    {
+     "from": "js:writes",
+     "to": "py:server",
+     "kind": "http",
+     "label": "append line: POST /api/shoeboxes/write {token}",
+     "evidence": [
+      {
+       "file": "web/writes.js",
+       "anchor": "r = await api.post(\"shoeboxes/write\", { token: t });"
       }
      ],
      "checks": [
@@ -3712,22 +3707,37 @@
      ],
      "_segment": "adopt.drop",
      "_requests": [
-      "api:POST /api/shoeboxes/<box>/drop"
+      "api:POST /api/shoeboxes/write"
      ]
     },
     {
      "from": "py:server",
-     "to": "py:vault",
+     "to": "py:shoeboxes",
      "kind": "call",
-     "label": "vault.drop_bounce()",
+     "label": "shoeboxes.handle()",
      "evidence": [
       {
        "file": "bounce/server.py",
-       "anchor": "vault.drop_bounce(urllib.parse.unquote(parts[0])"
+       "anchor": "return self.reply(shoeboxes.handle(method, path, body, all_files))"
       }
      ],
      "checks": [
       "be:routes.handlers"
+     ]
+    },
+    {
+     "from": "py:shoeboxes",
+     "to": "py:vault",
+     "kind": "call",
+     "label": "vault.add_lines()",
+     "evidence": [
+      {
+       "file": "bounce/shoeboxes.py",
+       "anchor": "\"steps\": [([item], lambda: vault.add_lines(box, [item]))]"
+      }
+     ],
+     "checks": [
+      "fe:flow.drop"
      ]
     },
     {
@@ -3738,7 +3748,7 @@
      "evidence": [
       {
        "file": "bounce/vault.py",
-       "anchor": "return append_to_section(name, \"In the box\", line)"
+       "anchor": "_put(lid_of(name), change)"
       }
      ],
      "checks": [
@@ -4061,50 +4071,6 @@
    ]
   },
   {
-   "id": "finding:adopt-writes-unseen-lines",
-   "pages": [
-    "findings"
-   ],
-   "area": "vault",
-   "label": "Write to vault pressed right after a title edit writes lines that were not on screen",
-   "detail": "The sheet previews an edit {m:fe.adopt.preview_debounce_ms} ms after typing stops. Write takes the title in the box and a preview fetched after the click, then writes it without showing it first. In the run the sheet still showed the old title and the fixture vault got a box with the new one.",
-   "evidence": [
-    {
-     "file": "web/panel.js",
-     "anchor": "previewT = setTimeout(refreshPreview, 200);"
-    },
-    {
-     "file": "web/panel.js",
-     "anchor": "await refreshPreview();\n    if (!preview) throw new Error(\"no preview\");"
-    }
-   ],
-   "checks": [
-    "fe:finding.adopt-unseen"
-   ]
-  },
-  {
-   "id": "finding:drop-line-built-twice",
-   "pages": [
-    "findings"
-   ],
-   "area": "vault",
-   "label": "The line a drop writes is built twice: in the browser for the sheet, then on the server for the lid",
-   "detail": "The sheet asks the server for nothing and the POST carries only file_id and why. The lines matched for the bounce dropped in the run.",
-   "evidence": [
-    {
-     "file": "web/map.js",
-     "anchor": "const line = () => `- ${today} · [${f.name}](file://${pyQuote(f.path)}) ·"
-    },
-    {
-     "file": "bounce/vault.py",
-     "anchor": "line = f\"- {today} · [{row['name']}]({file_url(row['path'])}) · {why}\""
-    }
-   ],
-   "checks": [
-    "fe:finding.drop-line-twice"
-   ]
-  },
-  {
    "id": "finding:unused-endpoints",
    "pages": [
     "findings"
@@ -4253,6 +4219,87 @@
    ],
    "checks": [
     "fe:finding.rule-add-double-get"
+   ]
+  }
+ ],
+ "invariants": [
+  {
+   "id": "inv:shoebox-only-seen-lines",
+   "pages": [
+    "invariants"
+   ],
+   "label": "A shoebox gets only lines that were on screen when the button was pressed",
+   "detail": "{m:fe.guard.presses} presses of Write to vault at every moment after a title edit, with quick, late and crossing answers: each box made was the one on screen when the press began. A refused write shows the new lines and waits for another press.",
+   "evidence": [
+    {
+     "file": "web/writes.js",
+     "anchor": "if (!e.pointerType || pressed === token) write();"
+    },
+    {
+     "file": "web/writes.js",
+     "anchor": "token = r.token;"
+    }
+   ],
+   "checks": [
+    "fe:guard.unseen",
+    "fe:guard.refused"
+   ]
+  },
+  {
+   "id": "inv:shoebox-one-press-one-write",
+   "pages": [
+    "invariants"
+   ],
+   "label": "One press writes once",
+   "detail": "a double click and a held Enter each sent one write and added one line; a press that began before the lines were showing sent none",
+   "evidence": [
+    {
+     "file": "web/writes.js",
+     "anchor": "if (!token || writing || ended) return;"
+    }
+   ],
+   "checks": [
+    "fe:guard.one-press"
+   ]
+  },
+  {
+   "id": "inv:shoebox-lines-one-builder",
+   "pages": [
+    "invariants"
+   ],
+   "label": "The lines are built in one place, on the server",
+   "detail": "no module in web/ builds a line; the page shows what the preview says, and a write sends only its token",
+   "evidence": [
+    {
+     "file": "web/writes.js",
+     "anchor": "r = await api.post(\"shoeboxes/preview\", body);"
+    },
+    {
+     "file": "web/writes.js",
+     "anchor": "r = await api.post(\"shoeboxes/write\", { token: t });"
+    }
+   ],
+   "checks": [
+    "fe:guard.one-builder",
+    "fe:flow.adopt.write",
+    "fe:flow.drop"
+   ]
+  },
+  {
+   "id": "inv:shoebox-outcome-said",
+   "pages": [
+    "invariants"
+   ],
+   "label": "The page says what was written, or that it isn't known, and can't write again",
+   "detail": "the shoebox command made to fail halfway, and a write whose answer never came",
+   "evidence": [
+    {
+     "file": "web/writes.js",
+     "anchor": "    ended = go.hidden = true;"
+    }
+   ],
+   "checks": [
+    "fe:guard.outcome"
    ]
   }
  ]

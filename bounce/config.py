@@ -26,7 +26,7 @@ IGNORE = Path(os.environ.get("BOUNCE_IGNORE", ROOT / "ignore.txt"))   # tracked:
 
 # Everything the app writes lives under BASE (git-ignored).
 BASE = Path(os.environ.get("BOUNCE_DATA", ROOT / "data"))
-SETTINGS = BASE / "settings.json"     # {"current": id, "libraries": {id: {"folder", "dir", "opened"}}}
+SETTINGS = BASE / "settings.json"     # {"current": id, "libraries": {id: {"folder", "dir", "opened"}}, "own_names"?: [word]}
 
 
 def library_id(folder):
@@ -49,20 +49,23 @@ def read_index(db, sql):
 
 
 def read_settings():
-    """The libraries and which is current. Without a settings file, an index made before folders could be chosen
-    counts as the current library and stays where it is (dir "."); its folder is each file's path minus its rel."""
+    """The libraries and which is current. With none saved yet, an index made before folders could be chosen counts
+    as the current library and stays where it is (dir "."); its folder is each file's path minus its rel."""
+    saved = {}
     if SETTINGS.exists():
         try:
-            return json.loads(SETTINGS.read_text())
+            saved = json.loads(SETTINGS.read_text())
         except ValueError:
             raise SystemExit(f"{SETTINGS} isn't valid JSON, so the app can't tell which folder is in use. Fix it, or "
                              "move it away to choose the folder again.") from None
+    if saved.get("libraries"):
+        return saved
     roots = Counter(path[:-len(rel) - 1] for path, rel in read_index(BASE / "archive.sqlite", "SELECT path, rel FROM files")
                     if path.endswith("/" + rel))
     if not roots:
-        return {"current": None, "libraries": {}}
+        return {**saved, "current": None, "libraries": {}}
     folder = roots.most_common(1)[0][0]
-    return {"current": library_id(folder), "libraries": {library_id(folder): {"folder": folder, "dir": "."}}}
+    return {**saved, "current": library_id(folder), "libraries": {library_id(folder): {"folder": folder, "dir": "."}}}
 
 
 def find_library(settings, folder):
@@ -95,6 +98,7 @@ def _current():
     return i, Path(lib["folder"]), lib["dir"]
 
 
+OWN_NAMES = {str(n).lower() for n in read_settings().get("own_names") or []}     # the user's, for names.py to skip
 LOCKED = bool(os.environ.get("BOUNCE_AUDIO_ROOT"))
 LIBRARY, AUDIO_ROOT, _dir = _current()
 DATA = BASE / (_dir or "libraries/none")   # with no folder chosen: a path that's never made

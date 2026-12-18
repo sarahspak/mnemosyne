@@ -6,6 +6,7 @@ import { store, on, select, focusFile, reloadFamilies, reloadBoxes, YEARS, yearC
 import * as player from "./player.js";
 import * as islands from "./islands.js";
 import * as search from "./search.js";
+import { writer } from "./writes.js";
 
 const $ = (s) => document.querySelector(s);
 const cv = $("#sky"), g = cv.getContext("2d");
@@ -638,31 +639,39 @@ function updateVoices(now) {
 }
 
 // ---------- the shoebox drop sheet ----------
-const pyQuote = (p) => p.split("/").map((s) => encodeURIComponent(s).replace(/[!'()*]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase())).join("/");
+let dropping = null, dropWriter = null;   // {box, f} on the sheet; its preview and write (writes.js)
 export function confirmDrop(box, f) {
   silenceAll();
-  const today = new Date().toLocaleDateString("sv-SE");
-  const line = () => `- ${today} · [${f.name}](file://${pyQuote(f.path)}) · ${$("#m-dmWhy").value.trim() || "bounce from " + f.date}`;
+  dropping = { box, f };
   $("#m-dmTitle").textContent = `Drop into “${box.title}” (${box.name})`;
   $("#m-dmWhy").value = "";
   $("#m-dmWhy").placeholder = `bounce from ${f.date}`;
-  const upd = () => ($("#m-dmLine").textContent = line() + (f.boxes?.includes(box.name) ? "\n\n(already linked in this box: nothing will change)" : ""));
-  upd();
-  $("#m-dmWhy").oninput = upd;
+  $("#m-dmCancel").textContent = "cancel";
   $("#m-drop").classList.add("on");
   setTimeout(() => $("#m-dmWhy").focus(), 30);
-  const close = () => $("#m-drop").classList.remove("on");
-  $("#m-dmCancel").onclick = close;
-  $("#m-dmOk").onclick = async () => {
-    $("#m-dmOk").disabled = true;
-    try {
-      const r = await api.drop(box.name, f.id, $("#m-dmWhy").value.trim());
-      toast(r.added ? `Appended to ${box.name}` : `Already in ${box.name}, nothing changed`);
-      await reloadBoxes();
-    } catch (e) { toast("Drop failed: " + errText(e), true); }
-    $("#m-dmOk").disabled = false;
-    close();
-  };
+  dropWriter.open();
+}
+function closeDrop() { if (dropWriter.close()) $("#m-drop").classList.remove("on"); }
+
+function wireDrop() {
+  dropWriter = writer({
+    sheet: $("#m-drop"), go: $("#m-dmOk"), cancel: $("#m-dmCancel"), pre: $("#m-dmLine"), note: $("#m-dmNote"),
+    ask: () => ({ do: "drop", box: dropping.box.name, file_id: dropping.f.id, why: $("#m-dmWhy").value.trim() }),
+    text: (r) => { $("#m-dmSection").textContent = r.writes[0].section; return r.writes.map((w) => w.line).join("\n"); },
+    done(r) {
+      closeDrop();
+      toast(r.written.length ? `Appended to ${r.box}` : `Already in ${r.box}, nothing changed`);
+      reloadBoxes();
+    },
+    after: reloadBoxes,
+  });
+  $("#m-dmCancel").onclick = closeDrop;
+  $("#m-dmWhy").addEventListener("input", () => dropWriter.edit(200));
+  $("#m-dmWhy").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") dropWriter.write();   // does nothing until the lines for this note are showing
+    if (e.key === "Escape") closeDrop();
+    e.stopPropagation();
+  });
 }
 
 // a small yes/no sheet for join and split
@@ -907,9 +916,10 @@ function sheets() {
   document.body.insertAdjacentHTML("beforeend", `
     <div id="m-drop" class="modal"><div class="card">
       <h2 id="m-dmTitle"></h2>
-      <div class="dim">This line will be appended under <b>In the box</b> in the lid note. Nothing else in the box changes;
+      <div class="dim">This line will be appended under <b id="m-dmSection">In the box</b> in the lid note. Nothing else in the box changes;
         the audio stays where it is and is only linked.</div>
       <pre id="m-dmLine"></pre>
+      <p id="m-dmNote" class="w-note" role="status"></p>
       <div class="lbl" style="margin-bottom:4px">why it's here (optional)</div>
       <input id="m-dmWhy" class="m-wide" placeholder="">
       <div class="btns"><button id="m-dmCancel">cancel</button><button id="m-dmOk" class="on">append line</button></div>
@@ -919,11 +929,7 @@ function sheets() {
       <div class="btns"><button id="m-cfCancel">cancel</button><button id="m-cfOk" class="on">ok</button></div>
     </div></div>
     <div id="m-boxcard" class="panel"></div>`);
-  $("#m-dmWhy").addEventListener("keydown", (e) => {
-    if (e.key === "Enter") $("#m-dmOk").click();
-    if (e.key === "Escape") $("#m-dmCancel").click();
-    e.stopPropagation();
-  });
+  wireDrop();
   addEventListener("keydown", (e) => {
     if (e.key !== "Escape" && e.key !== "Enter") return;
     if ($("#m-confirm").classList.contains("on")) { e.preventDefault(); $(e.key === "Enter" ? "#m-cfOk" : "#m-cfCancel").click(); }

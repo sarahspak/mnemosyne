@@ -20,7 +20,7 @@
 // verifier scans its own output for every such string from the sandbox before writing it.
 import { spawn, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { launch } from "../cdp.mjs";
@@ -246,7 +246,7 @@ const AUDIO = {
 };
 const SAVE_DEBOUNCE_MS = num(SRC.store, /saveT = setTimeout\([\s\S]*?\), (\d+)\);/);
 
-const PREVIEW_DEBOUNCE_MS = num(SRC.panel, /previewT = setTimeout\(refreshPreview, (\d+)\);/);
+const PREVIEW_DEBOUNCE_MS = num(SRC.panel, /adoptWriter\.edit\((\d+)\)/);
 
 export const STATIC = { MODULES, CSS, IMPORTS, CYCLES, HTML_CSS, HTML_CLASSIC, HTML_MODULES, HELPERS, URL_HELPERS, WRAPPERS, CALLS,
   ENDPOINTS_BY_MODULE, FE_ENDPOINTS, DEFINED_UNUSED, EMIT_WRAPPERS, EVENT_TABLE, STORAGE, OTHER_STORAGE, WINDOW_GLOBALS, GLOBAL_USES,
@@ -262,7 +262,7 @@ if (argv.includes("--dump-static")) {
 const model = readJson(MODEL) || { owner: "frontend", nodes: [], edges: [], flows: [], omitted: [] };
 const be = readJson(BE_MODEL);
 const NODES = new Map(model.nodes.map((n) => [n.id, n]));
-const FINDINGS = model.findings || [];
+const FINDINGS = [...(model.findings || []), ...(model.invariants || [])];   // findings and guarantees: checked the same way
 const BE_IDS = new Set([...(be?.nodes || []), ...(be?.edges || []), ...(be?.flows || []), ...(be?.invariants || []), ...(be?.findings || [])].map((x) => x.id));
 const BE_API = sorted((be?.nodes || []).filter((n) => n.id.startsWith("api:")).map((n) => n.id));
 const globRe = (g) => new RegExp("^" + g.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*?") + "$");
@@ -384,7 +384,13 @@ function staticChecks() {
   check("fe:store.save-debounce", "static", "saveState() in store.js: PUT /api/state from a timer, debounced", true, SAVE_DEBOUNCE_MS > 0);
   measure("m:fe.state.save_debounce_ms", SAVE_DEBOUNCE_MS, "ms", "setTimeout delay in saveState(), web/store.js");
 
-  measure("m:fe.adopt.preview_debounce_ms", PREVIEW_DEBOUNCE_MS, "ms", "setTimeout delay before the adopt sheet previews a title edit, web/panel.js");
+  measure("m:fe.adopt.preview_debounce_ms", PREVIEW_DEBOUNCE_MS, "ms", "pause after a title edit before the adopt sheet asks for its new lines, web/panel.js");
+
+  check("fe:guard.one-builder", "static", "no module in web/ builds a line for a note (a file:// link in Markdown): only writes.js asks for a preview, the one write it can send is {token}, and none of the old routes is left",
+    { builds_links: [], preview_from: ["writes"], write_from: ["writes"], write_sends: ["{ token: t }"], old_routes: [] },
+    { builds_links: MODULES.filter((m) => /\]\(file:|file:\/\/\$\{/.test(SRC[m])), preview_from: sorted(CALLS.filter((c) => c.api === "api:POST /api/shoeboxes/preview").map((c) => c.module)),
+      write_from: sorted(CALLS.filter((c) => c.api === "api:POST /api/shoeboxes/write").map((c) => c.module)), write_sends: MODULES.flatMap((m) => [...SRC[m].matchAll(/"shoeboxes\/write", (\{[^}]*\})/g)].map((x) => x[1])),
+      old_routes: MODULES.filter((m) => /adopt-preview|shoeboxes\/new|\/(drop|append)`|"adopted",/.test(SRC[m])) });
 
   // evidence anchors: the file exists and the anchor occurs exactly once
   const ev = [...model.nodes, ...model.edges, ...FINDINGS, ...(model.flows || []).flatMap((f) => f.steps)].flatMap((x) => (x.evidence || []).map((e) => ({ ...e, of: x.id || `${x.from}->${x.to}` })));
@@ -393,7 +399,7 @@ function staticChecks() {
   const noEv = [...model.nodes.filter((n) => !["group", "note"].includes(n.kind)), ...model.edges, ...FINDINGS].filter((x) => !(x.evidence || []).length).map((x) => x.id);
   check("fe:evidence.present", "static", "every node (except groups and notes), edge and finding has evidence", [], noEv);
   check("fe:model.findings-schema", "static", "every finding is finding:<name>, on the findings page only, with an area the contract names",
-    [], FINDINGS.filter((f) => !/^finding:[a-z0-9-]+$/.test(f.id) || !same(f.pages, ["findings"]) || !["backend", "frontend", "data", "vault"].includes(f.area) || !f.label).map((f) => f.id));
+    [], (model.findings || []).filter((f) => !/^finding:[a-z0-9-]+$/.test(f.id) || !same(f.pages, ["findings"]) || !["backend", "frontend", "data", "vault"].includes(f.area) || !f.label).map((f) => f.id));
 }
 
 // ================================================================= runtime
@@ -900,14 +906,14 @@ async function runtime(rec) {
       const vault0 = hashTree(sb.vault), sbs0 = hashTree(sb.shoebox_state), dec0 = fileHash(DEC);
       seg("adopt.open");
       await clickSel(`#family [data-act="adopt"]`);
-      await b.waitForRequest((r) => r.seg === "adopt.open" && targetOf(r) === "api:POST /api/adopt-preview", { timeout: 15000 });
+      await b.waitForRequest((r) => r.seg === "adopt.open" && targetOf(r) === "api:POST /api/shoeboxes/preview", { timeout: 15000 });
       await b.idle({ quiet: 400, timeout: 15000, ignore: isMedia });
       done("adopt.open");
       await clickSel("#p-adTitle");
       await ev(`document.querySelector('#p-adTitle').select()`);
       seg("adopt.title");
       await b.type("fe verify box");
-      await b.waitForRequest((r) => r.seg === "adopt.title" && targetOf(r) === "api:POST /api/adopt-preview", { timeout: 15000 });
+      await b.waitForRequest((r) => r.seg === "adopt.title" && targetOf(r) === "api:POST /api/shoeboxes/preview", { timeout: 15000 });
       await b.idle({ quiet: 500, timeout: 15000, ignore: isMedia });
       done("adopt.title");
       const shown = await ev(`document.querySelector('#p-adPreview').textContent`);
@@ -915,11 +921,11 @@ async function runtime(rec) {
       const vault1 = hashTree(sb.vault), sbs1 = hashTree(sb.shoebox_state), dec1 = fileHash(DEC);
       check("fe:flow.adopt.preview-no-write", "runtime", "after the sheet opened and the title was edited (two previews): fixture vault, shoebox CLI state and decisions.json byte-identical (sha256 of every file)",
         { vault: [], shoebox_state: [], decisions: true }, { vault: treeDiff(vault0, vault1), shoebox_state: treeDiff(sbs0, sbs1), decisions: dec0 === dec1 });
-      const prevs = [...rec["adopt.open"], ...rec["adopt.title"]].filter((r) => targetOf(r) === "api:POST /api/adopt-preview");
+      const prevs = [...rec["adopt.open"], ...rec["adopt.title"]].filter((r) => targetOf(r) === "api:POST /api/shoeboxes/preview");
       const pb = parseBody(prevs[0]);
-      check("fe:flow.adopt.preview", "runtime", "POST /api/adopt-preview from panel.js when the sheet opens and again after a title edit; body {title, date, projects, versions, stems, star} with the family's file ids; 200",
-        { n: 2, from_panel: true, keys: ["date", "projects", "star", "stems", "title", "versions"], versions_in_family: true, status: true },
-        { n: prevs.length, from_panel: prevs.every((r) => stackIds(r).includes("js:panel")), keys: Object.keys(pb || {}).sort(),
+      check("fe:flow.adopt.preview", "runtime", "POST /api/shoeboxes/preview from writes.js when the sheet opens and again after a title edit; body {do, family, title, date, projects, versions, stems, star} with the family's file ids; 200",
+        { n: 2, from_writes: true, keys: ["date", "do", "family", "projects", "star", "stems", "title", "versions"], versions_in_family: true, status: true },
+        { n: prevs.length, from_writes: prevs.every((r) => stackIds(r)[1] === "js:writes"), keys: Object.keys(pb || {}).sort(),
           versions_in_family: (pb?.versions || []).every((v) => fam.members.includes(v)), status: prevs.every((r) => r.status === 200) });
       seg("adopt.write");
       await clickSel("#p-adGo");
@@ -928,34 +934,32 @@ async function runtime(rec) {
       done("adopt.write");
       const W = rec["adopt.write"];
       const writes = (t) => W.filter((r) => targetOf(r) === t);
-      check("fe:flow.adopt.confirm-step", "runtime", "nothing that writes (shoeboxes/new, append, adopted, title) is sent before Write to vault is pressed",
-        [], [...rec["adopt.select"], ...rec["adopt.open"], ...rec["adopt.title"]].filter((r) => r.method !== "GET" && targetOf(r) !== "api:POST /api/adopt-preview").map((r) => targetOf(r)));
+      check("fe:flow.adopt.confirm-step", "runtime", "nothing that writes is sent before Write to vault is pressed",
+        [], [...rec["adopt.select"], ...rec["adopt.open"], ...rec["adopt.title"]].filter((r) => r.method !== "GET" && targetOf(r) !== "api:POST /api/shoeboxes/preview").map((r) => targetOf(r)));
       const vault2 = hashTree(sb.vault), sbs2 = hashTree(sb.shoebox_state);
       const vd = treeDiff(vault1, vault2);
       const newDirs = vd.filter((k) => /^Shoeboxes\/[^/]+\/$/.test(k));
       const boxName = newDirs[0]?.slice("Shoeboxes/".length, -1);
       const lid = boxName ? readFileSync(join(sb.vault, "Shoeboxes", boxName, `${boxName}.md`), "utf8") : "";
-      const appends = writes("api:POST /api/shoeboxes/<box>/append");
-      const order = ["api:POST /api/adopt-preview", "api:POST /api/shoeboxes/new", "api:POST /api/shoeboxes/<box>/append", "api:POST /api/adopted", "api:POST /api/title"];
-      check("fe:flow.adopt.write", "runtime", "Write to vault, from panel.js in this order: adopt-preview (fresh), shoeboxes/new, one append per previewed line (to the new box), adopted, title; all 200",
-        { order, appends: lines.length, to_new_box: true, from_panel: true, all_200: true },
-        { order: [...new Set(W.filter((r) => r.method === "POST").map(targetOf))], appends: appends.length,
-          to_new_box: appends.every((r) => decodeURIComponent(new URL(r.url).pathname.split("/")[3]) === boxName),
-          from_panel: W.filter((r) => r.method === "POST").every((r) => stackIds(r).includes("js:panel")), all_200: W.every((r) => r.status === 200) });
-      check("fe:flow.adopt.vault", "runtime", "the vault after Write: one new box (its lid), LOG.md appended by the shoebox CLI, every previewed line in the lid, the fixture box untouched",
-        { new_boxes: 1, changed: ["LOG.md", "Shoeboxes/<new box>/", "Shoeboxes/<new box>/<new box>.md"], lines_in_lid: true, fixture_untouched: true },
+      const sent = W.filter((r) => r.method !== "GET");
+      check("fe:flow.adopt.write", "runtime", "Write to vault sends one request that writes, from writes.js: POST /api/shoeboxes/write with nothing but the token; no new preview; 200",
+        { sent: ["api:POST /api/shoeboxes/write"], keys: ["token"], from_writes: true, all_200: true },
+        { sent: sent.map(targetOf), keys: Object.keys(parseBody(sent[0] || {}) || {}), from_writes: sent.every((r) => stackIds(r)[1] === "js:writes"), all_200: W.every((r) => r.status === 200) });
+      const around = lid.split("\n").filter((l) => l.trim() && !shown.includes(l.trim()));   // the command's empty note, summed up on the sheet as "new note"
+      check("fe:flow.adopt.vault", "runtime", "the vault after Write: one new box, LOG.md appended by the shoebox CLI, every line the sheet showed in the note, no line linking a file or naming one of the song's files that it did not show, the fixture box untouched",
+        { new_boxes: 1, changed: ["LOG.md", "Shoeboxes/<new box>/", "Shoeboxes/<new box>/<new box>.md"], lines_in_lid: true, unshown_about_song: 0, fixture_untouched: true },
         { new_boxes: newDirs.length, changed: sorted(vd.map((k) => (boxName ? k.split(boxName).join("<new box>") : k))), lines_in_lid: lines.length > 0 && lines.every((l) => lid.includes(l)),
+          unshown_about_song: around.filter((l) => /file:\/\//.test(l) || fam.members.some((id) => l.includes(byId.get(id).name))).length,
           fixture_untouched: Object.keys(vault1).filter((k) => !k.startsWith(`Shoeboxes/${boxName}`) && k !== "LOG.md").every((k) => vault1[k] === vault2[k]) });
       const dd = readJson(DEC);
       check("fe:flow.adopt.decisions", "runtime", "decisions.json after Write: adopted[family] names the new box, titles[family] the typed title",
         { adopted: true, title: "fe verify box" }, { adopted: dd.adopted?.[famId]?.box === boxName, title: dd.titles?.[famId] });
-      check("fe:flow.adopt.reload", "runtime", "then store.js reloads: GET /api/families (reloadFamilies) and GET /api/shoeboxes (reloadBoxes), after /api/adopted answered",
+      check("fe:flow.adopt.reload", "runtime", "then store.js reloads: GET /api/families (reloadFamilies) and GET /api/shoeboxes (reloadBoxes), after the write was sent",
         { families: true, shoeboxes: true }, Object.fromEntries([["families", "api:GET /api/families"], ["shoeboxes", "api:GET /api/shoeboxes"]].map(([n, t]) =>
-          [n, writes(t).some((r) => stackIds(r).includes("js:store") && r.t >= (writes("api:POST /api/adopted")[0]?.t ?? Infinity))])));
-      measure("m:fe.adopt.previews", prevs.length, "requests", "POST /api/adopt-preview before Write (open + one title edit)");
-      measure("m:fe.adopt.appends", appends.length, "requests", "POST /api/shoeboxes/<box>/append on Write");
+          [n, writes(t).some((r) => stackIds(r).includes("js:store") && r.t >= (writes("api:POST /api/shoeboxes/write")[0]?.t ?? Infinity))])));
+      measure("m:fe.adopt.previews", prevs.length, "requests", "POST /api/shoeboxes/preview before Write (open + one title edit)");
       measure("m:fe.adopt.write_ms", Math.max(...W.map((r) => r.t + (r.ms ?? 0))) - Math.min(...W.map((r) => r.t)), "ms", "Write to vault: first request sent → last finished");
-      measure("m:fe.adopt.new_ms", writes("api:POST /api/shoeboxes/new")[0]?.ms, "ms", "POST /api/shoeboxes/new (runs the shoebox CLI), browser-seen");
+      measure("m:fe.adopt.post_ms", writes("api:POST /api/shoeboxes/write")[0]?.ms, "ms", "POST /api/shoeboxes/write for an adopt (runs the shoebox CLI), browser-seen");
       measure("m:fe.adopt.cli_state_files", treeDiff(sbs1, sbs2).length, "files", "files the shoebox CLI changed in SHOEBOX_STATE");
 
       // drop: drag a dot onto the fixture box's lighthouse → a sheet shows the line → append line
@@ -995,14 +999,11 @@ async function runtime(rec) {
       const added = lid1.split("\n").filter((l) => !lid0.split("\n").includes(l) && !l.startsWith("updated:"));
       const section = lid1.split("\n").slice(0, lid1.split("\n").indexOf(added[0])).filter((l) => l.startsWith("## ")).at(-1);
       for (const bx of await api(sb, "/api/shoeboxes")) rec.private.add(bx.name.toLowerCase());   // box names never go in the output either
-      const D = rec["adopt.drop"], dp = D.find((r) => targetOf(r) === "api:POST /api/shoeboxes/<box>/drop");
-      check("fe:flow.drop", "runtime", "drag a dot onto a lighthouse: a sheet shows the line (vault untouched while it is open); append line → POST /api/shoeboxes/<box>/drop from map.js {file_id, why}; the lid gains exactly that line under In the box; then GET /api/shoeboxes",
-        { untouched_while_open: true, from_map: true, body: { file_id: plan.id, why: "<str>" }, status: 200, lines_added: 1, section: "## In the box", same_as_shown: true, changed: ["Shoeboxes/<fixture box>/<fixture box>.md"], reload: true },
-        { untouched_while_open: same(vault2, vault3), from_map: !!dp && stackIds(dp).includes("js:map"), body: shape(parseBody(dp || {})), status: dp?.status, lines_added: added.length,
+      const D = rec["adopt.drop"], dp = D.find((r) => targetOf(r) === "api:POST /api/shoeboxes/write"), ds = rec["adopt.sheet"].filter((r) => targetOf(r) === "api:POST /api/shoeboxes/preview");
+      check("fe:flow.drop", "runtime", "drag a dot onto a lighthouse: one POST /api/shoeboxes/preview {do, box, file_id, why} and the sheet shows its line (vault untouched while it is open); append line → POST /api/shoeboxes/write with only the token; the note gains exactly that line under In the box; then GET /api/shoeboxes",
+        { untouched_while_open: true, previews: 1, preview_keys: ["box", "do", "file_id", "why"], file: plan.id, from_writes: true, write_keys: ["token"], status: 200, lines_added: 1, section: "## In the box", same_as_shown: true, changed: ["Shoeboxes/<fixture box>/<fixture box>.md"], reload: true },
+        { untouched_while_open: same(vault2, vault3), previews: ds.length, preview_keys: Object.keys(parseBody(ds[0] || {}) || {}).sort(), file: parseBody(ds[0] || {})?.file_id, from_writes: [...ds, dp].every((r) => r && stackIds(r)[1] === "js:writes"), write_keys: Object.keys(parseBody(dp || {}) || {}), status: dp?.status, lines_added: added.length,
           section, same_as_shown: added[0] === line, changed: treeDiff(vault3, vault4).map((k) => k.split(fixture).join("<fixture box>")), reload: D.some((r) => targetOf(r) === "api:GET /api/shoeboxes" && stackIds(r).includes("js:store")) });
-      check("fe:finding.drop-line-twice", "runtime", "the drop sheet shows its line without asking the server (no request but hover audio while it opens), the POST carries no line, and the lid still gains the line: the browser (map.js) and the server (vault.py) each build it. They matched for this bounce",
-        { requests_for_sheet: 0, line_shown: true, body_keys: ["file_id", "why"], lid_gained_line: true, same: true },
-        { requests_for_sheet: rec["adopt.sheet"].filter((r) => !isMedia(r)).length, line_shown: line.startsWith("- "), body_keys: Object.keys(parseBody(dp || {}) || {}).sort(), lid_gained_line: added.length === 1, same: added[0] === line });
     });
 
     // ---------------------------------------------------------- findings: writes on one input, the rules double GET, unseen lines
@@ -1099,31 +1100,149 @@ async function runtime(rec) {
         { writes: acts, saved, drag_split: { asks: ctl.on && ctl.sheets > 0, writes: rec["finding.drag-split"].filter((r) => r.method !== "GET").length } });
       measure("m:fe.finding.one_click_writes", Object.values(acts).filter((a) => a.inputs === 1 && !a.sheets && !a.dialogs).length, "actions", "ways to write decisions.json with one click or key and no confirm, each tried in the run");
 
-      // adopt: edit the title and press Write to vault before the sheet has previewed the edit
-      seg("finding.select");
-      const f3 = await pickFam("F.n_rungs >= 1 && !F.boxes?.length && !F.adopted && F.n_stems <= 6 && !(F.projects || []).length", [f1, f2]);
-      await open(f3);
-      seg("finding.adopt-open");
-      await clickSel(`#family [data-act="adopt"]`);
-      await b.waitForRequest((r) => r.seg === "finding.adopt-open" && targetOf(r) === "api:POST /api/adopt-preview", { timeout: 15000 });
-      await b.idle({ quiet: 400, timeout: 15000, ignore: isMedia });
-      done("finding.adopt-open");
-      const UNSEEN = "fe unseen title", dirs = () => readdirSync(join(sb.vault, "Shoeboxes"));
-      const boxesBefore = dirs(), go = await rect("#p-adGo");
-      await ev(`(() => { const i = document.querySelector('#p-adTitle'); i.focus({ preventScroll: true }); i.select();
-        addEventListener("click", (e) => { if (e.target.id === "p-adGo") window.__feProbe.shown = document.querySelector("#p-adPreview").textContent; }, true); })()`);
-      seg("finding.adopt-unseen");
-      await b.send("Input.insertText", { text: UNSEEN });
-      await b.click(go.x, go.y);
-      await b.waitForRequest((r) => r.seg === "finding.adopt-unseen" && targetOf(r) === "api:GET /api/shoeboxes", { timeout: 30000 });
-      await b.idle({ quiet: 800, timeout: 20000, ignore: isMedia });
-      done("finding.adopt-unseen");
-      const shownThen = await ev("window.__feProbe.shown || ''"), made = dirs().filter((d) => !boxesBefore.includes(d));
-      for (const bx of await api(sb, "/api/shoeboxes")) rec.private.add(bx.name.toLowerCase());
-      check("fe:finding.adopt-unseen", "runtime", "in the adopt sheet, type a new title and press Write to vault at once: the preview on screen at the click (read in a capture listener) has the old title, and the fixture vault gets a box with the new one, from that one click",
-        { preview_on_screen: true, new_title_on_screen: false, boxes_made: 1, box_has_new_title: true },
-        { preview_on_screen: /shoebox new/.test(shownThen), new_title_on_screen: shownThen.includes(UNSEEN), boxes_made: made.length, box_has_new_title: !!made[0]?.endsWith(UNSEEN) });
-      await clickSel("#p-adCancel");
+    });
+
+    // ---------------------------------------------------------- guards: try to get an unseen or a second write out of the sheets
+    await flowStep("guards", async () => {
+      const g = await launch(sb.url, { width: 1600, height: 1000 });
+      try {
+        await until(() => g.eval("!!document.querySelector('#b-rules')").catch(() => 0), 15000, 100, "app booted");
+        const V = join(sb.vault, "Shoeboxes"), boxes = () => readdirSync(V), fixture = boxes0[0].name, lidPath = join(V, fixture, `${fixture}.md`);
+        const A = { sheet: "#p-adopt", field: "#p-adTitle", go: "#p-adGo", pre: "#p-adPreview", cancel: "#p-adCancel", note: "#p-adNote" };
+        const M = { sheet: "#m-drop", field: "#m-dmWhy", go: "#m-dmOk", pre: "#m-dmLine", cancel: "#m-dmCancel", note: "#m-dmNote" };
+        const q = (e) => g.eval(e), text = (x) => q(`document.querySelector('${x}').textContent`), off = (x) => q(`document.querySelector('${x}').disabled`);
+        const shows = (x) => q(`!!document.querySelector('${x}.on')`), hidden = (x) => q(`document.querySelector('${x}').hidden`);
+        const middle = (x) => q(`(() => { const r = document.querySelector('${x}').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+        const on = (S) => until(async () => !(await off(S.go)), 8000, 30, "write button on");
+        const mouse = (type, r, n = 1) => g.send("Input.dispatchMouseEvent", { type, x: r.x, y: r.y, button: "left", buttons: type === "mousePressed" ? 1 : 0, clickCount: n });
+        const enter = (autoRepeat) => g.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", text: "\r", windowsVirtualKeyCode: 13, autoRepeat });
+        const enterUp = () => g.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+        const focus = (S) => q(`(() => { const i = document.querySelector('${S.field}'); i.focus({ preventScroll: true }); i.select(); })()`);
+        const type = async (S, t) => { await focus(S); for (const c of t) await g.send("Input.insertText", { text: c }); };
+        // the text on screen when a press begins, read before any handler of the page
+        await q(`(() => { window.__at = ""; addEventListener("pointerdown", () => { window.__at = document.querySelector("${A.pre}")?.textContent || ""; }, true); })()`);
+        let delay = () => 0, onWrite = null, asked = 0, sent = 0;
+        await g.intercept("*/api/shoeboxes/*", async (r) => { if (r.url.endsWith("/preview")) await sleep(delay(asked++)); else { sent++; return onWrite?.(); } });
+        const openAdopt = async () => {
+          const id = await q(`(async () => { const { store } = await import('/store.js'); return store.families.filter((F) => F.n_rungs && !F.boxes?.length && !F.adopted && !F.n_stems && !(F.projects || []).length).sort((a, b) => a.n_files - b.n_files || a.id.localeCompare(b.id))[0].id; })()`);
+          await q(`document.querySelector('#p-rows .p-row[data-id="${id}"]').click()`);
+          await until(() => q(`!!document.querySelector('#family [data-act="adopt"]')`), 5000, 50, "Adopt");
+          await q(`document.querySelector('#family [data-act="adopt"]').click()`);
+        };
+        const openDrop = () => q(`(async () => { const { store } = await import('/store.js'); (await import('/map.js')).confirmDrop(store.boxes.find((b) => b.name === ${JSON.stringify(fixture)}), store.files.find((f) => !f.boxes?.length && !f.is_stem)); })()`);
+        const shut = async (S) => { if (await shows(S.sheet)) { const r = await middle(S.cancel); await g.click(r.x, r.y); } await g.move(150, 60, {}, 1); };
+
+        // 1. press Write at every moment after a title edit, with quick and slow answers; then two edits whose answers cross
+        const bad = [];
+        let presses = 0, wrote = 0, n = 0;
+        const attack = async (name, title, press) => {
+          const before = boxes(), seen = await press(), made = boxes().filter((x) => !before.includes(x));
+          if (made.length > 1) bad.push(`${name}: ${made.length} boxes`);
+          for (const m of made) { wrote++; if (!m.endsWith(` ${title}`) || !seen.includes(m)) bad.push(`${name}: wrote lines that weren't on screen`); }
+        };
+        for (const slow of [0, 500]) for (const gap of [0, 60, 150, 205, 320]) {
+          delay = () => 0;
+          await openAdopt();
+          await on(A);
+          delay = () => slow;
+          const go = await middle(A.go), title = `fe guard ${++n}`;
+          await type(A, title);
+          if (!(await off(A.go))) bad.push(`${slow}/${gap}: button on after an edit`);
+          await sleep(gap);
+          await attack(`${slow}/${gap}`, title, async () => { presses++; await g.click(go.x, go.y); const at = await q("window.__at"); await sleep(slow + 450); return at; });
+          await shut(A);
+        }
+        for (const [first, second] of [[700, 20], [320, 300]]) {
+          delay = () => 0;
+          await openAdopt();
+          await on(A);
+          asked = 0;
+          delay = (k) => (k ? second : first);
+          const go = await middle(A.go), title = `fe guard ${++n}`;
+          await type(A, `${title} old`);
+          await sleep(260);
+          await type(A, title);
+          await attack(`crossing ${first}/${second}`, title, async () => {
+            let at = "";   // what was on screen at the press that wrote, if one did
+            for (let t = 0; t < 14 && (await shows(A.sheet)) && !(await hidden(A.go)); t++) { const s = sent; presses++; await g.click(go.x, go.y); if (sent > s) { at = await q("window.__at"); break; } }
+            await sleep(700);
+            return at;
+          });
+          await shut(A);
+        }
+        check("fe:guard.unseen", "runtime", "the adopt sheet on the sandbox's server, a title typed and Write to vault pressed after pauses of 0 to 320 ms with previews answered at once and 500 ms late, then pressed all the while two edits' answers arrive in either order: every box made has the last title, and was on screen when the press began; the button is off after every edit",
+          { bad: [], some_written: true }, { bad, some_written: wrote > 0 });
+        measure("m:fe.guard.presses", presses, "presses", "presses of Write to vault in the attack on the adopt sheet");
+
+        // 2. one press, one write
+        delay = () => 0;
+        const counts = {}, linesNow = () => readFileSync(lidPath, "utf8").split("\n").length;
+        const one = async (k, press) => { await openDrop(); await on(M); const s0 = sent, l0 = linesNow(); await press(); await sleep(350); counts[k] = { sent: sent - s0, lines: linesNow() - l0 }; await shut(M); };
+        await one("double click", async () => { const r = await middle(M.go); for (const c of [1, 2]) { await mouse("mousePressed", r, c); await mouse("mouseReleased", r, c); await sleep(60); } });
+        await one("Enter held", async () => { await focus(M); await enter(false); for (let i = 0; i < 10; i++) { await enter(true); await sleep(30); } await enterUp(); });
+        await one("pressed before the lines, released after", async () => { const r = await middle(M.go); await type(M, "x"); await g.move(r.x, r.y, {}, 1); await mouse("mousePressed", r); await on(M); await sleep(60); await mouse("mouseReleased", r); });
+        check("fe:guard.one-press", "runtime", "the drop sheet: a double click and a held Enter each send one write and add one line to the note; a press that began before the new lines were showing sends none",
+          { "double click": { sent: 1, lines: 1 }, "Enter held": { sent: 1, lines: 1 }, "pressed before the lines, released after": { sent: 0, lines: 0 } }, counts);
+
+        // 3. refused: a box of that name appears between the preview and the press, and the clicking goes on while the new lines come
+        await openAdopt();
+        await on(A);
+        await type(A, "fe guard twin");
+        await on(A);
+        const name = (await text(A.pre)).match(/“(.+?)”/)[1], s3 = sent;
+        mkdirSync(join(V, name));
+        writeFileSync(join(V, name, `${name}.md`), "# fixture\n");
+        for (let since = 0, t0 = Date.now(); Date.now() - t0 < 6000 && !(since && Date.now() - since > 300);) {   // until they have been up for 300 ms
+          const r = await middle(A.go);   // the card grows with the sentence, so the button moves
+          await mouse("mousePressed", r);
+          await mouse("mouseReleased", r);
+          await sleep(50);
+          if (!since && (await text(A.pre)).includes(`${name} 2`)) since = Date.now();
+        }
+        const asks = { sent: sent - s3, made: boxes().includes(`${name} 2`), why: (await text(A.note)).length > 20, new_name_shown: (await text(A.pre)).includes(`${name} 2`) };
+        if (!asks.made) {   // if it was made already, that's the failure to report
+          await on(A);
+          const r4 = await middle(A.go);
+          await g.click(r4.x, r4.y);
+          await sleep(700);
+        }
+        check("fe:guard.refused", "runtime", "a box of the same name appears after the preview, and Write is clicked over and over until the new lines have been up for 300 ms: one write is sent and refused, the sheet says why and shows the new lines, and only a press after that makes the box",
+          { sent: 1, made: false, why: true, new_name_shown: true, then_made: true }, { ...asks, then_made: boxes().includes(`${name} 2`) });
+        await shut(A);
+
+        // 4. partway, and no answer: the page says what is known and can't write again
+        writeFileSync(join(sb.work, "shoebox-fail"), "half");
+        await openAdopt();
+        await on(A);
+        await type(A, "fe guard half");
+        await on(A);
+        const r5 = await middle(A.go);
+        await g.click(r5.x, r5.y);
+        await until(() => hidden(A.go), 8000, 50, "stopped partway");
+        rmSync(join(sb.work, "shoebox-fail"));
+        const [w, nw] = (await text(A.pre)).split("Not written:"), half = boxes().find((x) => x.endsWith("fe guard half"));
+        const part = { box_there: !!half, says_box_written: !!half && w.includes(half), says_lines_not: /## Production/.test(nw || ""), lines_there: !!half && /file:\/\//.test(readFileSync(join(V, half, `${half}.md`), "utf8")) };
+        await shut(A);
+        onWrite = () => ({ fail: true });
+        await openDrop();
+        await on(M);
+        await focus(M);
+        await g.key("Enter");
+        await sleep(300);
+        onWrite = null;
+        const s5 = sent;
+        await type(M, "again");
+        await sleep(400);
+        await g.key("Enter");
+        await sleep(200);
+        check("fe:guard.outcome", "runtime", "the shoebox command made to fail halfway: the sheet lists the box as written and the lines as not, as the vault has them. A write whose answer never comes: the sheet says it isn't known, and typing and Enter send nothing more",
+          { partway: { box_there: true, says_box_written: true, says_lines_not: true, lines_there: false }, no_answer: { says_unknown: true, sent_again: 0 } },
+          { partway: part, no_answer: { says_unknown: /isn't known/.test(await text(M.note)), sent_again: sent - s5 } });
+        await shut(M);
+        for (const bx of boxes()) rec.private.add(bx.toLowerCase());
+        check("fe:guard.console-clean", "runtime", "console errors in the guards' browser, leaving out the browser's own lines for the answers made to fail (409, 500, a broken connection)",
+          [], g.errors.filter((e) => !/status of (409|500)|ERR_CONNECTION_RESET/.test(e)).map((e) => e.slice(0, 160)));
+      } finally { others.push(...g.requests); await g.close(); }
     });
 
     // ---------------------------------------------------------- findings: the globals, in a browser of their own
@@ -1253,7 +1372,7 @@ async function runtime(rec) {
         await g.idle({ quiet: 400 });
         g.mark("folder.missing");
         const errs = g.errors.length;
-        const dot = await g.eval(`(async () => { const m = await import('/map.js'), d = m.dots()[0], w = m.where(d.id); return { x: w.x, y: w.y, n: m.dots().length }; })()`);
+        const dot = await until(() => g.eval(`(async () => { const m = await import('/map.js'), d = m.dots()[0], w = m.where(d.id); return w.x > 0 && { x: w.x, y: w.y, n: m.dots().length }; })()`), 5000, 50, "a dot on the map");
         await g.click(dot.x, dot.y);
         await sleep(500);
         const said = await g.eval(`document.querySelector('#toast').textContent`), line = await hud();

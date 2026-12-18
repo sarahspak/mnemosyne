@@ -4,6 +4,7 @@ import { api, drawPeaks, fmtDur, fmtDate, bpmOf } from "./lib.js";
 import { store, on, select, focusFile, reloadFamilies, reloadBoxes, familyFileIds, esc, yearCol, label, inField, modalOpen, toast } from "./store.js";
 import * as player from "./player.js";
 import * as library from "./library.js";
+import { writer } from "./writes.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 let el;               // #family
@@ -461,7 +462,7 @@ function onKey(e) {
 }
 
 // ---------- adopt → a new shoebox ----------
-let adoptFam = null, preview = null, previewT = null;
+let adoptFam = null, adoptWriter = null;   // the family on the sheet; its preview and write (writes.js)
 
 function sheet() {
   let m = $("#p-adopt");
@@ -477,48 +478,37 @@ function sheet() {
       <label>Started <input id="p-adDate" readonly></label>
       <label class="p-chk"><input type="checkbox" id="p-adStems"> link the stems too</label>
     </div>
-    <div class="lbl">What will be written</div>
-    <pre id="p-adPreview">…</pre>
+    <div class="lbl" id="p-adHead">What will be written</div>
+    <pre id="p-adPreview"></pre>
+    <p id="p-adNote" class="w-note" role="status"></p>
     <p id="p-adResult" class="hint"></p>
     <div class="btns"><button id="p-adCancel">Cancel</button><button id="p-adGo" class="on">Write to vault</button></div>
   </div>`;
   document.body.append(m);
+  adoptWriter = writer({
+    sheet: m, go: $("#p-adGo"), cancel: $("#p-adCancel"), head: $("#p-adHead"), pre: $("#p-adPreview"), note: $("#p-adNote"),
+    ask: adoptBody, text: adoptText, done: adopted, after: () => Promise.all([reloadFamilies(), reloadBoxes()]),
+  });
   m.addEventListener("click", (e) => { if (e.target === m) closeAdopt(); });
-  $("#p-adTitle").addEventListener("input", () => { clearTimeout(previewT); previewT = setTimeout(refreshPreview, 200); });
-  $("#p-adStems").addEventListener("change", refreshPreview);
+  $("#p-adTitle").addEventListener("input", () => adoptWriter.edit(200));
+  $("#p-adStems").addEventListener("change", () => adoptWriter.edit());
   $("#p-adCancel").onclick = closeAdopt;
-  $("#p-adGo").onclick = writeAdopt;
   return m;
 }
 
 function adoptBody() {
-  const A = adoptFam;
+  const A = adoptFam, title = $("#p-adTitle").value.trim();
+  if (!title) return "Give it a title first.";
   const versions = A.rungs.flatMap((r) => r.ids);
   const stems = $("#p-adStems").checked ? [...A.rungs.flatMap((r) => r.stems), ...A.loose_stems] : [];
-  return { title: $("#p-adTitle").value.trim(), date: A.first, projects: (A.projects || []).slice(0, 3), versions, stems, star: A.star };
+  return { do: "adopt", family: A.id, title, date: A.first, projects: (A.projects || []).slice(0, 3), versions, stems, star: A.star };
 }
 
-async function refreshPreview() {
-  const pre = $("#p-adPreview");
-  try {
-    preview = await api.post("adopt-preview", adoptBody());
-  } catch (e) {
-    preview = null;
-    pre.textContent = `Couldn't make the preview: ${e.message}`;
-    $("#p-adGo").disabled = true;
-    return;
-  }
-  $("#p-adGo").disabled = false;
-  pre.textContent = [
-    `1. shoebox new "${preview.title}" --date ${preview.date.replace(/-/g, "")}${preview.projects.map((p) => ` --ableton "${p}"`).join("")}`,
-    "   which writes:",
-    ...preview.cli.map((l) => "   " + l),
-    preview.exists ? `   (a box called “${preview.box}” already exists: the CLI will make “${preview.box} 2”)` : "",
-    "",
-    `2. then append to ${preview.box}.md:`,
-    ...preview.lines.map((l) => `   ## ${l.section}  ←  ${l.line}`),
-  ].filter((l) => l !== "").join("\n");
-}
+const adoptText = (r) => [
+  `A new shoebox, “${r.box}”${r.exists ? " (the plain name is taken)" : ""}:`,
+  ...r.cli.map((l) => "   " + l),
+  ...(r.writes.length ? ["", `Then, in ${r.box}.md:`, ...r.writes.map((w) => `   ## ${w.section}  ←  ${w.line}`)] : []),
+].join("\n");
 
 function openAdopt() {
   if (!F) return;
@@ -528,38 +518,20 @@ function openAdopt() {
   $("#p-adDate").value = F.first || "";
   $("#p-adStems").checked = F.n_stems <= 40;
   $("#p-adResult").textContent = "";
-  $("#p-adGo").disabled = true;
-  $("#p-adGo").hidden = false;
   $("#p-adCancel").textContent = "Cancel";
-  $("#p-adPreview").textContent = "…";
   m.classList.add("on");
-  refreshPreview();
+  adoptWriter.open();
 }
 
 function closeAdopt() {
-  $("#p-adopt")?.classList.remove("on");
+  if (adoptWriter?.close()) $("#p-adopt").classList.remove("on");
 }
 
-async function writeAdopt() {
-  const go = $("#p-adGo"), res = $("#p-adResult");
-  go.disabled = true;
-  try {
-    const body = adoptBody();
-    if (!body.title) throw new Error("give it a title");
-    await refreshPreview();
-    if (!preview) throw new Error("no preview");
-    const box = await api.newBox(body.title, body.date, body.projects);
-    let n = 0;
-    for (const l of preview.lines) { const r = await api.append(box.name, l.section, l.line); if (r.added) n++; }
-    await api.post("adopted", { family: adoptFam.id, box: box.name });
-    if (body.title !== adoptFam.title) await api.post("title", { family: adoptFam.id, title: body.title });
-    res.innerHTML = `Made <b>${esc(box.name)}</b> and wrote ${n} line${n === 1 ? "" : "s"}. ${box.obsidian ? `<a href="${esc(box.obsidian)}">Open in Obsidian</a>` : ""}`;
-    go.hidden = true;
-    $("#p-adCancel").textContent = "Close";
-    toast(`Made ${box.name}`);
-    await Promise.all([reloadFamilies(), reloadBoxes()]);
-  } catch (err) {
-    res.textContent = "Failed: " + err.message;
-    go.disabled = false;
-  }
+async function adopted(r) {
+  const n = r.written.filter((w) => w.line).length;
+  adoptWriter.finish("What was written");
+  toast(`Made ${r.box}`);
+  await Promise.all([reloadFamilies(), reloadBoxes()]);
+  const link = store.boxes.find((b) => b.name === r.box)?.obsidian;
+  $("#p-adResult").innerHTML = `Made <b>${esc(r.box)}</b> and wrote ${n} line${n === 1 ? "" : "s"}. ${link ? `<a href="${esc(link)}">Open in Obsidian</a>` : ""}`;
 }

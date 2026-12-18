@@ -231,7 +231,7 @@
    ],
    "kind": "external",
    "label": "{m:t7.volume}: Ableton projects",
-   "detail": "BOUNCE_ABLETON_ROOT · scan matches bounces to sets · adopt-preview lists a project's sets",
+   "detail": "BOUNCE_ABLETON_ROOT · scan matches files to projects and their sets",
    "evidence": [
     {
      "file": "bounce/config.py",
@@ -252,7 +252,7 @@
    ],
    "kind": "external",
    "label": "Obsidian vault: Shoeboxes/",
-   "detail": "BOUNCE_VAULT · one folder per box, its lid <box>.md · the app reads lids and only ever appends a line",
+   "detail": "BOUNCE_VAULT · one folder per box, its note <box>.md · the app reads notes, and only ever adds lines to one",
    "evidence": [
     {
      "file": "bounce/config.py",
@@ -286,14 +286,14 @@
     },
     {
      "file": "bounce/vault.py",
-     "anchor": "cmd = [\"/usr/bin/python3\", str(config.SHOEBOX_CLI), \"new\", title]"
+     "anchor": "cmd = [\"/usr/bin/python3\", str(config.SHOEBOX_CLI), \"new\", \"--date\", date.replace(\"-\", \"\")]"
     }
    ],
    "checks": [
     "be:config.paths",
     "be:subprocess.calls",
     "be:shoebox-cli.isolated",
-    "be:rt.api.shoebox-new"
+    "be:box.adopt-as-shown"
    ],
    "group": "grp:context.mac"
   },
@@ -931,7 +931,7 @@
    "kind": "module",
    "label": "server.py",
    "group": "grp:backend.server",
-   "detail": "HTTP handler: {m:api.routes} routes under /api/ plus static web/ · reads the index itself",
+   "detail": "HTTP handler: {m:api.routes} routes under /api/ plus static web/ · checks where a change comes from, its method and its body before any route sees it · reads the index itself",
    "evidence": [
     {
      "file": "bounce/server.py",
@@ -975,7 +975,7 @@
    "kind": "module",
    "label": "links.py",
    "group": "grp:backend.server",
-   "detail": "evidence into links: twin {m:const.twin_conf}, same idea {m:const.version_base} up to {m:const.version_cap}, stem {m:const.stem_heard} or {m:const.stem_guess}, same project {m:const.same_project} · a link of {m:const.join} or more joins · builds the adopt preview",
+   "detail": "evidence into links: twin {m:const.twin_conf}, same idea {m:const.version_base} up to {m:const.version_cap}, stem {m:const.stem_heard} or {m:const.stem_guess}, same project {m:const.same_project} · a link of {m:const.join} or more joins",
    "evidence": [
     {
      "file": "bounce/links.py",
@@ -1033,6 +1033,28 @@
    ]
   },
   {
+   "id": "py:shoeboxes",
+   "pages": [
+    "backend"
+   ],
+   "kind": "module",
+   "label": "shoeboxes.py",
+   "group": "grp:backend.server",
+   "detail": "builds every line the page shows, keeps it behind a token, and writes exactly that, once",
+   "evidence": [
+    {
+     "file": "bounce/shoeboxes.py",
+     "anchor": "def _write(token):"
+    }
+   ],
+   "checks": [
+    "be:modules.complete",
+    "be:box.drop-as-shown",
+    "be:box.adopt-as-shown",
+    "be:box.token-once"
+   ]
+  },
+  {
    "id": "py:vault",
    "pages": [
     "backend"
@@ -1040,17 +1062,18 @@
    "kind": "module",
    "label": "vault.py",
    "group": "grp:backend.server",
-   "detail": "reads lids · the only code that writes the vault (one line, then bump updated) · runs `shoebox new` (timeout {m:const.cli_timeout_s} s)",
+   "detail": "reads notes · the only code that writes the vault: adds lines by replacing the note whole, one write at a time · runs `shoebox new` (timeout {m:const.cli_timeout_s} s)",
    "evidence": [
     {
      "file": "bounce/vault.py",
-     "anchor": "def append_to_section(name, section, line):"
+     "anchor": "def _put(lid, change):"
     }
    ],
    "checks": [
     "be:modules.complete",
     "be:inv.vault-write-sites",
-    "be:measure.constants"
+    "be:measure.constants",
+    "be:box.note-shapes"
    ]
   },
   {
@@ -1125,7 +1148,7 @@
    "kind": "module",
    "label": "names.py",
    "group": "grp:backend.shared",
-   "detail": "reads a file name: dates, bpm, key, version, type words, idea key",
+   "detail": "reads a file name: dates, bpm, key, version, type words, idea key · skips the user's own names (settings.json)",
    "evidence": [
     {
      "file": "bounce/names.py",
@@ -1133,7 +1156,8 @@
     }
    ],
    "checks": [
-    "be:modules.complete"
+    "be:modules.complete",
+    "be:names.own-names"
    ]
   },
   {
@@ -1142,7 +1166,7 @@
     "backend"
    ],
    "kind": "note",
-   "label": "config.py is imported by every module but analyze, names, steps and clap_helper; steps.py by the steps and library",
+   "label": "config.py is imported by every module but analyze, shoeboxes, steps and clap_helper; steps.py by the steps and library",
    "group": "grp:backend.shared",
    "evidence": [
     {
@@ -1165,7 +1189,7 @@
    "evidence": [
     {
      "file": "bounce/server.py",
-     "anchor": "def api(self, method, path, query):"
+     "anchor": "def api(self, method, path, query, body):"
     }
    ],
    "checks": [
@@ -1178,12 +1202,12 @@
     "backend"
    ],
    "kind": "group",
-   "label": "Shoeboxes: vault.py",
+   "label": "Shoeboxes: shoeboxes.py",
    "group": "grp:backend.server",
    "evidence": [
     {
      "file": "bounce/server.py",
-     "anchor": "def api(self, method, path, query):"
+     "anchor": "def api(self, method, path, query, body):"
     }
    ],
    "checks": [
@@ -1201,7 +1225,7 @@
    "evidence": [
     {
      "file": "bounce/server.py",
-     "anchor": "def api(self, method, path, query):"
+     "anchor": "def api(self, method, path, query, body):"
     }
    ],
    "checks": [
@@ -1219,7 +1243,7 @@
    "evidence": [
     {
      "file": "bounce/server.py",
-     "anchor": "def api(self, method, path, query):"
+     "anchor": "def api(self, method, path, query, body):"
     }
    ],
    "checks": [
@@ -1237,7 +1261,7 @@
    "evidence": [
     {
      "file": "bounce/server.py",
-     "anchor": "def api(self, method, path, query):"
+     "anchor": "def api(self, method, path, query, body):"
     }
    ],
    "checks": [
@@ -1350,13 +1374,14 @@
    "evidence": [
     {
      "file": "bounce/server.py",
-     "anchor": "if head in (\"reveal\", \"open-als\") and method == \"POST\":"
+     "anchor": "if head in (\"reveal\", \"open-als\"):"
     }
    ],
    "checks": [
     "be:routes.complete",
     "be:routes.handlers",
     "be:rt.routes-answered",
+    "be:gate.foreign",
     "be:rt.api.reveal-open"
    ]
   },
@@ -1380,6 +1405,7 @@
     "be:routes.complete",
     "be:routes.handlers",
     "be:rt.routes-answered",
+    "be:gate.foreign",
     "be:rt.api.reveal-open"
    ]
   },
@@ -1426,6 +1452,7 @@
     "be:routes.complete",
     "be:routes.handlers",
     "be:rt.routes-answered",
+    "be:gate.foreign",
     "be:rt.api.state",
     "be:rt.state-concurrent"
    ]
@@ -1442,8 +1469,8 @@
    "detail": "every box: stage, bpm, key, feeling, items, linked paths",
    "evidence": [
     {
-     "file": "bounce/server.py",
-     "anchor": "if not parts and method == \"GET\":"
+     "file": "bounce/shoeboxes.py",
+     "anchor": "if method == \"GET\" and path == \"shoeboxes\":"
     }
    ],
    "checks": [
@@ -1454,72 +1481,57 @@
    ]
   },
   {
-   "id": "api:POST /api/shoeboxes/new",
+   "id": "api:POST /api/shoeboxes/preview",
    "pages": [
     "backend",
     "frontend"
    ],
    "kind": "endpoint",
-   "label": "POST /api/shoeboxes/new",
+   "label": "POST /api/shoeboxes/preview",
    "group": "grp:backend.routes-vault",
-   "detail": "runs `shoebox new`",
+   "detail": "what a drop or an adopt would write, and a token for it; writes nothing",
    "evidence": [
     {
-     "file": "bounce/server.py",
-     "anchor": "if parts == [\"new\"] and method == \"POST\":"
+     "file": "bounce/shoeboxes.py",
+     "anchor": "if method == \"POST\" and path == \"shoeboxes/preview\":"
     }
    ],
    "checks": [
     "be:routes.complete",
     "be:routes.handlers",
     "be:rt.routes-answered",
-    "be:rt.api.shoebox-new"
+    "be:gate.foreign",
+    "be:box.drop-as-shown",
+    "be:box.adopt-as-shown",
+    "be:gate.box-names",
+    "be:rt.api.shoebox-write"
    ]
   },
   {
-   "id": "api:POST /api/shoeboxes/<box>/drop",
+   "id": "api:POST /api/shoeboxes/write",
    "pages": [
     "backend",
     "frontend"
    ],
    "kind": "endpoint",
-   "label": "POST /api/shoeboxes/<box>/drop",
+   "label": "POST /api/shoeboxes/write",
    "group": "grp:backend.routes-vault",
-   "detail": "one dated line under In the box (file:// link)",
+   "detail": "does what that preview said, once; says what was written if it stops partway",
    "evidence": [
     {
-     "file": "bounce/server.py",
-     "anchor": "parts[1] == \"drop\""
+     "file": "bounce/shoeboxes.py",
+     "anchor": "if method == \"POST\" and path == \"shoeboxes/write\":"
     }
    ],
    "checks": [
     "be:routes.complete",
     "be:routes.handlers",
     "be:rt.routes-answered",
-    "be:rt.api.drop"
-   ]
-  },
-  {
-   "id": "api:POST /api/shoeboxes/<box>/append",
-   "pages": [
-    "backend",
-    "frontend"
-   ],
-   "kind": "endpoint",
-   "label": "POST /api/shoeboxes/<box>/append",
-   "group": "grp:backend.routes-vault",
-   "detail": "one line at the end of a section",
-   "evidence": [
-    {
-     "file": "bounce/server.py",
-     "anchor": "parts[1] == \"append\""
-    }
-   ],
-   "checks": [
-    "be:routes.complete",
-    "be:routes.handlers",
-    "be:rt.routes-answered",
-    "be:rt.api.append"
+    "be:gate.foreign",
+    "be:box.token-once",
+    "be:box.adopt-partway",
+    "be:box.changed-since",
+    "be:rt.api.shoebox-write"
    ]
   },
   {
@@ -1530,7 +1542,7 @@
    ],
    "kind": "endpoint",
    "label": "GET /api/vault-file",
-   "group": "grp:backend.routes-vault",
+   "group": "grp:backend.routes-server",
    "detail": "a file directly inside a box (e.g. its cover)",
    "evidence": [
     {
@@ -1543,7 +1555,8 @@
     "be:routes.handlers",
     "be:rt.routes-answered",
     "be:rt.api.vault-file",
-    "be:rt.vault-file-traversal"
+    "be:rt.vault-file-traversal",
+    "be:gate.box-names"
    ]
   },
   {
@@ -1590,6 +1603,7 @@
     "be:routes.complete",
     "be:routes.handlers",
     "be:rt.routes-answered",
+    "be:gate.foreign",
     "be:lib.choose",
     "be:lib.local-only"
    ]
@@ -1614,6 +1628,7 @@
     "be:routes.complete",
     "be:routes.handlers",
     "be:rt.routes-answered",
+    "be:gate.foreign",
     "be:lib.refuses",
     "be:lib.local-only"
    ]
@@ -1638,6 +1653,7 @@
     "be:routes.complete",
     "be:routes.handlers",
     "be:rt.routes-answered",
+    "be:gate.foreign",
     "be:lib.cancel-retry",
     "be:lib.small-folders",
     "be:lib.local-only"
@@ -1663,6 +1679,7 @@
     "be:routes.complete",
     "be:routes.handlers",
     "be:rt.routes-answered",
+    "be:gate.foreign",
     "be:lib.cancel-retry",
     "be:lib.local-only"
    ]
@@ -1756,6 +1773,7 @@
     "be:routes.complete",
     "be:routes.handlers",
     "be:rt.routes-answered",
+    "be:gate.foreign",
     "be:rt.api.decide"
    ]
   },
@@ -1779,6 +1797,7 @@
     "be:routes.complete",
     "be:routes.handlers",
     "be:rt.routes-answered",
+    "be:gate.foreign",
     "be:rt.api.join"
    ]
   },
@@ -1802,6 +1821,7 @@
     "be:routes.complete",
     "be:routes.handlers",
     "be:rt.routes-answered",
+    "be:gate.foreign",
     "be:rt.api.split"
    ]
   },
@@ -1825,7 +1845,8 @@
     "be:routes.complete",
     "be:routes.handlers",
     "be:rt.routes-answered",
-    "be:rt.api.star-title-adopted"
+    "be:gate.foreign",
+    "be:rt.api.star-title"
    ]
   },
   {
@@ -1848,7 +1869,8 @@
     "be:routes.complete",
     "be:routes.handlers",
     "be:rt.routes-answered",
-    "be:rt.api.star-title-adopted"
+    "be:gate.foreign",
+    "be:rt.api.star-title"
    ]
   },
   {
@@ -1871,6 +1893,7 @@
     "be:routes.complete",
     "be:routes.handlers",
     "be:rt.routes-answered",
+    "be:gate.foreign",
     "be:rt.api.rules"
    ]
   },
@@ -1894,54 +1917,8 @@
     "be:routes.complete",
     "be:routes.handlers",
     "be:rt.routes-answered",
+    "be:gate.foreign",
     "be:rt.api.rules"
-   ]
-  },
-  {
-   "id": "api:POST /api/adopt-preview",
-   "pages": [
-    "backend",
-    "frontend"
-   ],
-   "kind": "endpoint",
-   "label": "POST /api/adopt-preview",
-   "group": "grp:backend.routes-families",
-   "detail": "the exact lines Adopt would write; writes nothing",
-   "evidence": [
-    {
-     "file": "bounce/families.py",
-     "anchor": "if path == \"adopt-preview\":"
-    }
-   ],
-   "checks": [
-    "be:routes.complete",
-    "be:routes.handlers",
-    "be:rt.routes-answered",
-    "be:rt.preview-no-write",
-    "be:vault.preview-pure"
-   ]
-  },
-  {
-   "id": "api:POST /api/adopted",
-   "pages": [
-    "backend",
-    "frontend"
-   ],
-   "kind": "endpoint",
-   "label": "POST /api/adopted",
-   "group": "grp:backend.routes-families",
-   "detail": "remember that a family became a box",
-   "evidence": [
-    {
-     "file": "bounce/families.py",
-     "anchor": "if path == \"adopted\":"
-    }
-   ],
-   "checks": [
-    "be:routes.complete",
-    "be:routes.handlers",
-    "be:rt.routes-answered",
-    "be:rt.api.star-title-adopted"
    ]
   },
   {
@@ -1987,6 +1964,7 @@
     "be:routes.complete",
     "be:routes.handlers",
     "be:rt.routes-answered",
+    "be:gate.foreign",
     "be:rt.helper-spawn"
    ]
   },
@@ -2340,11 +2318,11 @@
    "from": "proc:server",
    "to": "ext:t7-ableton",
    "kind": "read",
-   "label": "lists a project's sets; matches a chosen folder's files",
+   "label": "matches a chosen folder's files to projects",
    "evidence": [
     {
-     "file": "bounce/links.py",
-     "anchor": "sets = sorted(pp.glob(\"*.als\"))"
+     "file": "bounce/scan.py",
+     "anchor": "for p in config.ABLETON_ROOT.iterdir():"
     }
    ],
    "checks": [
@@ -2360,7 +2338,7 @@
    "from": "proc:server",
    "to": "ext:vault",
    "kind": "read",
-   "label": "reads lids and box files",
+   "label": "reads notes and box files",
    "evidence": [
     {
      "file": "bounce/vault.py",
@@ -2381,16 +2359,16 @@
    "from": "proc:server",
    "to": "ext:vault",
    "kind": "write",
-   "label": "appends one line, bumps updated",
+   "label": "adds the lines that were shown, bumps updated",
    "evidence": [
     {
      "file": "bounce/vault.py",
-     "anchor": "lid.write_text(_bump_updated(\"\\n\".join(lines)))"
+     "anchor": "if not _swap(tmp, lid):"
     }
    ],
    "checks": [
     "be:context.lifted",
-    "be:rt.api.drop",
+    "be:box.drop-as-shown",
     "be:inv.vault-write-sites"
    ]
   },
@@ -2462,16 +2440,16 @@
    "from": "proc:server",
    "to": "ext:shoebox-cli",
    "kind": "exec",
-   "label": "shoebox new",
+   "label": "shoebox new; a preview runs it on an empty stand-in",
    "evidence": [
     {
      "file": "bounce/vault.py",
-     "anchor": "r = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=30)"
+     "anchor": "r = subprocess.run([*cmd, \"--\", title], capture_output=True, text=True, env={**os.environ, **env}, timeout=30)"
     }
    ],
    "checks": [
     "be:context.lifted",
-    "be:rt.api.shoebox-new"
+    "be:box.adopt-as-shown"
    ]
   },
   {
@@ -2565,12 +2543,12 @@
    "evidence": [
     {
      "file": "bounce/vault.py",
-     "anchor": "env = {**os.environ, \"SHOEBOX_VAULT\": str(config.VAULT)}"
+     "anchor": "made = _cli_new(title, date, ableton, {\"SHOEBOX_VAULT\": str(config.VAULT)}).parent.name"
     }
    ],
    "checks": [
     "be:shoebox-cli.isolated",
-    "be:rt.api.shoebox-new"
+    "be:box.adopt-as-shown"
    ]
   },
   {
@@ -2756,7 +2734,7 @@
    "evidence": [
     {
      "file": "bounce/server.py",
-     "anchor": "from . import clap, config, families, library, scan, vault"
+     "anchor": "from . import clap, config, families, library, scan, shoeboxes, vault"
     }
    ],
    "checks": [
@@ -2775,7 +2753,7 @@
    "evidence": [
     {
      "file": "bounce/server.py",
-     "anchor": "from . import clap, config, families, library, scan, vault"
+     "anchor": "from . import clap, config, families, library, scan, shoeboxes, vault"
     }
    ],
    "checks": [
@@ -2794,7 +2772,7 @@
    "evidence": [
     {
      "file": "bounce/server.py",
-     "anchor": "from . import clap, config, families, library, scan, vault"
+     "anchor": "from . import clap, config, families, library, scan, shoeboxes, vault"
     }
    ],
    "checks": [
@@ -2813,7 +2791,7 @@
    "evidence": [
     {
      "file": "bounce/server.py",
-     "anchor": "from . import clap, config, families, library, scan, vault"
+     "anchor": "from . import clap, config, families, library, scan, shoeboxes, vault"
     }
    ],
    "checks": [
@@ -2916,6 +2894,63 @@
    ]
   },
   {
+   "id": "edge:py:server->py:shoeboxes",
+   "pages": [
+    "backend"
+   ],
+   "from": "py:server",
+   "to": "py:shoeboxes",
+   "kind": "import",
+   "label": "handle()",
+   "evidence": [
+    {
+     "file": "bounce/server.py",
+     "anchor": "from . import clap, config, families, library, scan, shoeboxes, vault"
+    }
+   ],
+   "checks": [
+    "be:imports.py"
+   ]
+  },
+  {
+   "id": "edge:py:shoeboxes->py:vault",
+   "pages": [
+    "backend"
+   ],
+   "from": "py:shoeboxes",
+   "to": "py:vault",
+   "kind": "import",
+   "label": "look(), dry_run(), new_box(), add_lines(), lid_of()",
+   "evidence": [
+    {
+     "file": "bounce/shoeboxes.py",
+     "anchor": "from . import families, vault"
+    }
+   ],
+   "checks": [
+    "be:imports.py"
+   ]
+  },
+  {
+   "id": "edge:py:shoeboxes->py:families",
+   "pages": [
+    "backend"
+   ],
+   "from": "py:shoeboxes",
+   "to": "py:families",
+   "kind": "import",
+   "label": "compute(), adopt()",
+   "evidence": [
+    {
+     "file": "bounce/shoeboxes.py",
+     "anchor": "from . import families, vault"
+    }
+   ],
+   "checks": [
+    "be:imports.py"
+   ]
+  },
+  {
    "id": "edge:py:server->py:vault",
    "pages": [
     "backend"
@@ -2923,11 +2958,11 @@
    "from": "py:server",
    "to": "py:vault",
    "kind": "import",
-   "label": "list_boxes(), new_box(), drop_bounce(), append_to_section(), box_dir()",
+   "label": "list_boxes(), box_dir(), sweep()",
    "evidence": [
     {
      "file": "bounce/server.py",
-     "anchor": "from . import clap, config, families, library, scan, vault"
+     "anchor": "from . import clap, config, families, library, scan, shoeboxes, vault"
     }
    ],
    "checks": [
@@ -2942,7 +2977,7 @@
    "from": "py:families",
    "to": "py:links",
    "kind": "import",
-   "label": "build_links(), fix_offsets(), adopt_preview()",
+   "label": "build_links(), fix_offsets()",
    "evidence": [
     {
      "file": "bounce/families.py",
@@ -2966,25 +3001,6 @@
     {
      "file": "bounce/families.py",
      "anchor": "from . import config, names"
-    }
-   ],
-   "checks": [
-    "be:imports.py"
-   ]
-  },
-  {
-   "id": "edge:py:links->py:vault",
-   "pages": [
-    "backend"
-   ],
-   "from": "py:links",
-   "to": "py:vault",
-   "kind": "import",
-   "label": "file_url()",
-   "evidence": [
-    {
-     "file": "bounce/links.py",
-     "anchor": "from . import config, vault"
     }
    ],
    "checks": [
@@ -3049,18 +3065,18 @@
    ]
   },
   {
-   "id": "edge:grp:backend.routes-vault->py:vault",
+   "id": "edge:grp:backend.routes-vault->py:shoeboxes",
    "pages": [
     "backend"
    ],
    "from": "grp:backend.routes-vault",
-   "to": "py:vault",
+   "to": "py:shoeboxes",
    "kind": "call",
-   "label": "list_boxes, new_box, drop_bounce, append_to_section, box_dir",
+   "label": "shoeboxes.handle(method, path, body, all_files)",
    "evidence": [
     {
      "file": "bounce/server.py",
-     "anchor": "return self.send_json(vault.list_boxes())"
+     "anchor": "return self.reply(shoeboxes.handle(method, path, body, all_files))"
     }
    ],
    "checks": [
@@ -3122,26 +3138,6 @@
    ],
    "checks": [
     "be:routes.handlers"
-   ]
-  },
-  {
-   "id": "edge:api:POST /api/adopt-preview->py:links",
-   "pages": [
-    "backend"
-   ],
-   "from": "api:POST /api/adopt-preview",
-   "to": "py:links",
-   "kind": "call",
-   "label": "families hands it to links.adopt_preview",
-   "evidence": [
-    {
-     "file": "bounce/families.py",
-     "anchor": "return lin.adopt_preview(files(), body)"
-    }
-   ],
-   "checks": [
-    "be:routes.handlers",
-    "be:vault.preview-pure"
    ]
   },
   {
@@ -3405,11 +3401,11 @@
    "from": "py:vault",
    "to": "ext:shoebox-cli",
    "kind": "exec",
-   "label": "system python runs shoebox new, SHOEBOX_VAULT = the vault",
+   "label": "system python runs shoebox new: on the vault, or on a stand-in for a preview",
    "evidence": [
     {
      "file": "bounce/vault.py",
-     "anchor": "r = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=30)"
+     "anchor": "r = subprocess.run([*cmd, \"--\", title], capture_output=True, text=True, env={**os.environ, **env}, timeout=30)"
     }
    ],
    "checks": [
@@ -3639,11 +3635,11 @@
    "from": "py:vault",
    "to": "ext:vault",
    "kind": "write",
-   "label": "append one line, bump updated",
+   "label": "a temp file beside the note, swapped in whole",
    "evidence": [
     {
      "file": "bounce/vault.py",
-     "anchor": "lid.write_text(_bump_updated(\"\\n\".join(lines)))"
+     "anchor": "if not _swap(tmp, lid):"
     }
    ],
    "checks": [
@@ -3763,27 +3759,7 @@
    "evidence": [
     {
      "file": "bounce/config.py",
-     "anchor": "return json.loads(SETTINGS.read_text())"
-    }
-   ],
-   "checks": [
-    "be:io.reads"
-   ]
-  },
-  {
-   "id": "edge:py:migrate->store:data/settings.json",
-   "pages": [
-    "backend",
-    "data"
-   ],
-   "from": "py:migrate",
-   "to": "store:data/settings.json",
-   "kind": "read",
-   "label": "has a folder been chosen yet?",
-   "evidence": [
-    {
-     "file": "bounce/migrate.py",
-     "anchor": "if not config.SETTINGS.exists():"
+     "anchor": "saved = json.loads(SETTINGS.read_text())"
     }
    ],
    "checks": [
@@ -4076,44 +4052,6 @@
     {
      "file": "bounce/links.py",
      "anchor": "p = config.FP_DIR / \"matches.json\""
-    }
-   ],
-   "checks": [
-    "be:io.reads"
-   ]
-  },
-  {
-   "id": "edge:py:links->ext:vault",
-   "pages": [
-    "backend"
-   ],
-   "from": "py:links",
-   "to": "ext:vault",
-   "kind": "read",
-   "label": "does the new box already exist?",
-   "evidence": [
-    {
-     "file": "bounce/links.py",
-     "anchor": "exists = (config.BOXES / box).exists()"
-    }
-   ],
-   "checks": [
-    "be:io.reads"
-   ]
-  },
-  {
-   "id": "edge:py:links->ext:t7-ableton",
-   "pages": [
-    "backend"
-   ],
-   "from": "py:links",
-   "to": "ext:t7-ableton",
-   "kind": "read",
-   "label": "a project's sets, for the preview",
-   "evidence": [
-    {
-     "file": "bounce/links.py",
-     "anchor": "sets = sorted(pp.glob(\"*.als\"))"
     }
    ],
    "checks": [
@@ -4545,12 +4483,12 @@
    "pages": [
     "invariants"
    ],
-   "label": "Only vault.py writes the vault",
-   "detail": "the one write site that resolves to the vault is vault.append_to_section; new boxes come from `shoebox new`, which writes only under SHOEBOX_VAULT (set to the vault) and SHOEBOX_STATE",
+   "label": "Only vault.py writes the vault, and only for a preview's token",
+   "detail": "every write site that resolves to the vault is in vault.py, and only a plan kept by a preview in shoeboxes.py asks for one · new boxes come from `shoebox new`, which writes only under SHOEBOX_VAULT and SHOEBOX_STATE",
    "evidence": [
     {
      "file": "bounce/vault.py",
-     "anchor": "def append_to_section(name, section, line):"
+     "anchor": "def add_lines(name, items):"
     }
    ],
    "checks": [
@@ -4563,19 +4501,58 @@
    "pages": [
     "invariants"
    ],
-   "label": "Preview writes nothing; a confirm appends one line",
-   "detail": "adopt-preview left the fixture vault byte-identical; drop and append each added exactly one line and bumped updated; a repeat drop changed nothing · the server also takes a confirm that no preview came before",
+   "label": "What was shown is written, exactly and once",
+   "detail": "a preview left the vault byte-identical; a drop added its line, and an adopt its box, lines and log entry, as shown · a token sent in many requests at once wrote once; a used, made-up, old or pre-restart one wrote nothing, nor did one whose box had come or gone",
    "evidence": [
     {
-     "file": "bounce/links.py",
-     "anchor": "def adopt_preview(files, body):"
+     "file": "bounce/shoeboxes.py",
+     "anchor": "plan = _plans.pop(token, None) if isinstance(token, str) else None"
     }
    ],
    "checks": [
-    "be:vault.preview-pure",
-    "be:rt.preview-no-write",
-    "be:rt.api.drop",
-    "be:rt.api.append"
+    "be:box.drop-as-shown",
+    "be:box.adopt-as-shown",
+    "be:box.token-once",
+    "be:box.changed-since"
+   ]
+  },
+  {
+   "id": "inv:notes-lose-nothing",
+   "pages": [
+    "invariants"
+   ],
+   "label": "Nothing in a box's note is lost",
+   "detail": "{m:box.writes} writes sent in batches at the same moment: every line there once, the older text the same · {m:box.edits} saves by another program in the gaps of a write: all kept · {m:box.kills} kills midway, a full disk and missing permissions: the note whole, no temp file left",
+   "evidence": [
+    {
+     "file": "bounce/vault.py",
+     "anchor": "elif tmp.read_bytes() != old:"
+    }
+   ],
+   "checks": [
+    "be:box.no-line-lost",
+    "be:box.edit-in-the-gap",
+    "be:box.busy-editor",
+    "be:box.killed-midway",
+    "be:box.disk-trouble",
+    "be:box.note-shapes"
+   ]
+  },
+  {
+   "id": "inv:adopt-says-what-it-did",
+   "pages": [
+    "invariants"
+   ],
+   "label": "An adopt that stops partway says what exists",
+   "detail": "made to fail at each of its steps, what it listed as written was what was there, and the rest was listed as not written",
+   "evidence": [
+    {
+     "file": "bounce/shoeboxes.py",
+     "anchor": "done = getattr(e, \"written\", [])"
+    }
+   ],
+   "checks": [
+    "be:box.adopt-partway"
    ]
   },
   {
@@ -4584,7 +4561,7 @@
     "invariants"
    ],
    "label": "vault-file serves only files directly inside a box",
-   "detail": "resolve() then parent == box folder: ../, absolute and encoded paths get {m:rt.traversal_status}; a box name outside Shoeboxes/ is refused too, but as an unhandled error ({m:rt.bad_box_status})",
+   "detail": "resolve() then parent == box folder: ../, absolute and encoded paths get {m:rt.traversal_status}; a box name that isn't a box gets {m:rt.bad_box_status}",
    "evidence": [
     {
      "file": "bounce/server.py",
@@ -4593,7 +4570,8 @@
    ],
    "checks": [
     "be:server.traversal-guards",
-    "be:rt.vault-file-traversal"
+    "be:rt.vault-file-traversal",
+    "be:gate.box-names"
    ]
   },
   {
@@ -4744,12 +4722,12 @@
    ]
   },
   {
-   "id": "inv:folder-choice-is-local",
+   "id": "inv:changes-from-own-page",
    "pages": [
     "invariants"
    ],
-   "label": "Only the app's own page can change the folder",
-   "detail": "the POST routes under /api/library refuse any Host or Origin but this server's own",
+   "label": "Only the app's own page can change anything",
+   "detail": "all {m:gate.routes} routes that change something refuse another site, host or port, and a body that isn't JSON; nothing in the vault or data/ changed, and the page's own requests pass",
    "evidence": [
     {
      "file": "bounce/server.py",
@@ -4757,7 +4735,27 @@
     }
    ],
    "checks": [
+    "be:gate.foreign",
+    "be:gate.own-page",
     "be:lib.local-only"
+   ]
+  },
+  {
+   "id": "inv:one-request-one-answer",
+   "pages": [
+    "invariants"
+   ],
+   "label": "A request is answered once, by a route that takes it",
+   "detail": "a path answers only its own methods; a body is always read, so it's never taken for the next request",
+   "evidence": [
+    {
+     "file": "bounce/server.py",
+     "anchor": "def read_body(self):"
+    }
+   ],
+   "checks": [
+    "be:gate.methods",
+    "be:gate.body-read"
    ]
   }
  ],
@@ -4800,134 +4798,13 @@
    ]
   },
   {
-   "id": "finding:lid-race",
-   "pages": [
-    "findings"
-   ],
-   "area": "vault",
-   "label": "{m:lid.lost} of {m:lid.appends} lines added to one box at the same moment are lost, and its older text can go too",
-   "detail": "append_to_section reads the lid, then rewrites it in place with no lock or temp file, so a request can read a half-written lid and save that · in batch {m:lid.wipe_batch}, text from before was gone ({m:lid.wipe_before} → {m:lid.wipe_after} characters) · {m:lid.errors} of the requests answered with an error",
-   "evidence": [
-    {
-     "file": "bounce/vault.py",
-     "anchor": "lid.write_text(_bump_updated(\"\\n\".join(lines)))"
-    }
-   ],
-   "checks": [
-    "be:finding.lid-race"
-   ]
-  },
-  {
-   "id": "finding:preview-not-enforced",
-   "pages": [
-    "findings"
-   ],
-   "area": "vault",
-   "label": "The server writes to the vault without a preview having been asked for",
-   "detail": "drop, append and new each changed the fixture vault with no adopt-preview call before them",
-   "evidence": [
-    {
-     "file": "bounce/server.py",
-     "anchor": "added = vault.drop_bounce(urllib.parse.unquote(parts[0]), f, body.get(\"why\", \"\"))"
-    },
-    {
-     "file": "bounce/server.py",
-     "anchor": "added = vault.append_to_section(urllib.parse.unquote(parts[0]), body[\"section\"], body[\"line\"])"
-    }
-   ],
-   "checks": [
-    "be:finding.preview-not-enforced"
-   ]
-  },
-  {
-   "id": "finding:no-origin-check",
-   "pages": [
-    "findings"
-   ],
-   "area": "vault",
-   "label": "A vault write is accepted whatever Origin and Host the request names",
-   "detail": "a text/plain POST carrying another site's Origin and Host appended a line to the fixture box · only the folder routes check them · the page's own writes carry the folder's id, but one without it is taken too · server side only: what a browser would let another site send was not tested",
-   "evidence": [
-    {
-     "file": "bounce/server.py",
-     "anchor": "def route(self, method):"
-    }
-   ],
-   "checks": [
-    "be:finding.no-origin-check"
-   ]
-  },
-  {
-   "id": "finding:bad-box-status",
-   "pages": [
-    "findings"
-   ],
-   "area": "vault",
-   "label": "vault-file answers {m:rt.bad_box_status}, not {m:rt.traversal_status}, for a box outside Shoeboxes/",
-   "detail": "vault.box_dir raises FileNotFoundError and only the catch-all handles it; a box name that doesn't exist gets the same from vault-file and drop · no file content leaked",
-   "evidence": [
-    {
-     "file": "bounce/vault.py",
-     "anchor": "raise FileNotFoundError(name)"
-    },
-    {
-     "file": "bounce/server.py",
-     "anchor": "self.send_json({\"error\": str(e)}, 500)"
-    }
-   ],
-   "checks": [
-    "be:finding.bad-box-status",
-    "be:rt.vault-file-traversal"
-   ]
-  },
-  {
-   "id": "finding:any-method",
-   "pages": [
-    "findings"
-   ],
-   "area": "backend",
-   "label": "{m:routes.any_method} read routes answer DELETE and POST as if they were GET",
-   "detail": "the same bytes came back from /api/files, /api/files/<id>, /api/audio/<id>, /api/peaks/<id>, /api/vault-file and /api/state (PUT there saves) · nothing is changed by them",
-   "evidence": [
-    {
-     "file": "bounce/server.py",
-     "anchor": "if head == \"files\" and len(parts) == 1:"
-    },
-    {
-     "file": "bounce/server.py",
-     "anchor": "if head == \"audio\":"
-    }
-   ],
-   "checks": [
-    "be:finding.any-method"
-   ]
-  },
-  {
-   "id": "finding:unread-body",
-   "pages": [
-    "findings"
-   ],
-   "area": "backend",
-   "label": "A body sent to a read route is taken as the next request on the connection",
-   "detail": "one POST to /api/peaks/<id> with a body got {m:rt.unread_body_answers} answers: the route never reads the body",
-   "evidence": [
-    {
-     "file": "bounce/server.py",
-     "anchor": "self.body()   # read it, so the next request on this connection starts clean"
-    }
-   ],
-   "checks": [
-    "be:finding.unread-body"
-   ]
-  },
-  {
    "id": "finding:no-fsync",
    "pages": [
     "findings"
    ],
    "area": "data",
    "label": "decisions.json and state.json are replaced without an fsync",
-   "detail": "no module in bounce/ calls fsync, shown by reading the code, not by a power cut",
+   "detail": "only vault.py calls fsync, for notes · shown by reading the code, not by a power cut",
    "evidence": [
     {
      "file": "bounce/families.py",
@@ -4978,7 +4855,7 @@
  "omitted": [
   {
    "what": "edge:py:*->py:config",
-   "reason": "every module but analyze, names, steps and clap_helper imports config for its paths; drawn as a note instead of an arrow from each",
+   "reason": "every module but analyze, shoeboxes, steps and clap_helper imports config for its paths; drawn as a note instead of an arrow from each",
    "checks": [
     "be:imports.py"
    ]

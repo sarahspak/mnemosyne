@@ -33,7 +33,7 @@ KIND_RANK = {"exact": 0, "initials": 1, "contains": 2, "near": 3}
 GENERIC = set(names.TYPE_WORDS) | set(names.VERSION_WORDS) | set(names.FILLER) | {
     "beat", "dance", "song", "idea", "loop", "jam", "mix", "test", "untitled", "new", "track", "sound"}
 GET_ROUTES = {"families", "queue", "rules"}
-POST_ROUTES = {"decide", "join", "split", "star", "title", "rules", "rules/delete", "adopt-preview", "adopted"}
+POST_ROUTES = {"decide", "join", "split", "star", "title", "rules", "rules/delete"}
 _lock = threading.Lock()
 
 
@@ -467,6 +467,16 @@ def split(files, ids):
     return {"ok": True, "ids": sorted(take), "rejected": n, "rebound": rebound}
 
 
+def adopt(family, box, title=None):
+    """Remember that a family became a box, and its new title if it got one."""
+    with _lock:
+        d = decisions()
+        d["adopted"][family] = {"box": box, "at": dt.datetime.now().isoformat(timespec="seconds")}
+        if title:
+            d["titles"][family] = title
+        save(d)
+
+
 # ---------- endpoints ----------
 def handle(method, path, body, files):
     """One families call. Returns a JSON-able object, or (status, object)."""
@@ -537,12 +547,6 @@ def handle(method, path, body, files):
             return {"ok": True, "rule": R}
         if path == "rules/delete":
             d["rules"] = [R for R in d["rules"] if R["id"] != body.get("id")]
-            save(d)
-            return {"ok": True}
-        if path == "adopt-preview":
-            return lin.adopt_preview(files(), body)
-        if path == "adopted":
-            d["adopted"][body["family"]] = {"box": body["box"], "at": now}
             save(d)
             return {"ok": True}
     return 404, {"error": f"unknown: {method} {path}"}

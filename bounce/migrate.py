@@ -37,13 +37,12 @@ def main():
             was.parent.rmdir()
     if not moved:
         print("migrate: nothing to move", flush=True)
-    if not config.SETTINGS.exists():
-        settings = config.read_settings()       # worked out from the index
-        if settings["current"]:
-            settings["libraries"][settings["current"]]["opened"] = dt.datetime.now().isoformat(timespec="seconds")
-            library.save_settings(settings)
-            print(f"migrate: wrote {config.SETTINGS.name}; the folder in use stays "
-                  f"{settings['libraries'][settings['current']]['folder']}", flush=True)
+    settings = config.read_settings()           # with no library saved yet, worked out from the index
+    if settings["current"] and "opened" not in settings["libraries"][settings["current"]]:
+        settings["libraries"][settings["current"]]["opened"] = dt.datetime.now().isoformat(timespec="seconds")
+        library.save_settings(settings)
+        print(f"migrate: wrote {config.SETTINGS.name}; the folder in use stays "
+              f"{settings['libraries'][settings['current']]['folder']}", flush=True)
 
 
 if __name__ == "__main__":

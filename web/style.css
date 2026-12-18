@@ -69,6 +69,12 @@ body:has(#deck:not(:empty)) #timeline { bottom: 172px; }
 .modal h2 { margin: 0 0 6px; font-size: 16px; }
 .modal pre { white-space: pre-wrap; word-break: break-all; background: rgba(0, 0, 0, 0.4); padding: 10px;
   border-left: 2px solid var(--ping); font: 12px/1.5 var(--mono); margin: 10px 0; }
+.modal button:disabled { opacity: 0.4; cursor: default; border-color: var(--faint); }
+.modal button.on:disabled, .modal button.on:disabled:hover { background: transparent; color: var(--ink); }
+/* writes.js: lines that no longer match the sheet, and the sentence under them */
+.modal pre.w-stale { opacity: 0.4; }
+.modal .w-note { min-height: 1.4em; margin: 0 0 8px; }
+.modal .w-note.w-bad { color: var(--warn); }
 .modal .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 
 #toast { left: 50%; top: 14px; transform: translateX(-50%); padding: 7px 14px; display: none;

@@ -48,6 +48,7 @@ def inv(id, label, detail, checks, evidence):
 
 
 SRV, CFG, LIB = "bounce/server.py", "bounce/config.py", "bounce/library.py"
+VLT, SBX = "bounce/vault.py", "bounce/shoeboxes.py"
 BIND = ev(SRV, 'srv = ThreadingHTTPServer(("127.0.0.1", config.PORT), Handler)')
 C, B, D, I, M = ["context"], ["backend"], ["data"], ["invariants"], ["measurements"]
 
@@ -86,15 +87,15 @@ node("ext:folder-window", "external", "The Mac's folder window", C + B, ["be:sub
      "osascript, as a child process: one window at a time, closed by cancel · the checks use a stub, so none has opened it for real",
      evidence=[ev(LIB, 'subprocess.Popen(["osascript"')])
 node("ext:t7-ableton", "external", "{m:t7.volume}: Ableton projects", C + B, ["be:config.paths", "be:io.reads"],
-     "BOUNCE_ABLETON_ROOT · scan matches bounces to sets · adopt-preview lists a project's sets",
+     "BOUNCE_ABLETON_ROOT · scan matches files to projects and their sets",
      evidence=[ev(CFG, 'ABLETON_ROOT = Path(os.environ.get("BOUNCE_ABLETON_ROOT"')])
 node("ext:vault", "external", "Obsidian vault: Shoeboxes/", C + B, ["be:config.paths", "be:rt.api.shoeboxes", "be:inv.vault-write-sites"],
-     "BOUNCE_VAULT · one folder per box, its lid <box>.md · the app reads lids and only ever appends a line",
+     "BOUNCE_VAULT · one folder per box, its note <box>.md · the app reads notes, and only ever adds lines to one",
      evidence=[ev(CFG, 'VAULT = Path(os.environ.get("BOUNCE_VAULT"'), ev(CFG, 'BOXES = VAULT / "Shoeboxes"')])
-node("ext:shoebox-cli", "external", "shoebox CLI", C + B, ["be:config.paths", "be:subprocess.calls", "be:shoebox-cli.isolated", "be:rt.api.shoebox-new"],
+node("ext:shoebox-cli", "external", "shoebox CLI", C + B, ["be:config.paths", "be:subprocess.calls", "be:shoebox-cli.isolated", "be:box.adopt-as-shown"],
      "BOUNCE_SHOEBOX_CLI · `shoebox new` makes a box: lid + LOG.md entry · writes only under SHOEBOX_VAULT and SHOEBOX_STATE",
      evidence=[ev(CFG, 'SHOEBOX_CLI = Path(os.environ.get("BOUNCE_SHOEBOX_CLI"'),
-               ev("bounce/vault.py", 'cmd = ["/usr/bin/python3", str(config.SHOEBOX_CLI), "new", title]')])
+               ev(VLT, 'cmd = ["/usr/bin/python3", str(config.SHOEBOX_CLI), "new", "--date", date.replace("-", "")]')])
 node("ext:ffmpeg", "external", "ffmpeg / ffprobe", C + B, ["be:subprocess.calls", "be:rt.api.audio-aiff"],
      "probe and decode for the steps · AIFF to WAV for playback",
      evidence=[ev(SRV, 'subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", r["path"], str(out)], check=True)')])
@@ -184,14 +185,15 @@ MODS = {
                  "matches every pair", ["be:measure.constants"], ev("bounce/fingerprint.py", "def match(ids):")),
  "embed": ("grp:backend.startup", "CLAP audio embeddings: up to {m:const.max_windows} windows of {m:const.window_s} s per file · "
            "rebuilds the CLAP map and neighbours", ["be:measure.constants", "be:clap.offline-env"], ev("bounce/embed.py", "def build(rows, n_new, t):")),
- "server": ("grp:backend.server", "HTTP handler: {m:api.routes} routes under /api/ plus static web/ · reads the index itself",
+ "server": ("grp:backend.server", "HTTP handler: {m:api.routes} routes under /api/ plus static web/ · checks where a change comes from, its method and its body "
+            "before any route sees it · reads the index itself",
             ["be:routes.complete", "be:server.bind-loopback"], ev(SRV, "class Handler(BaseHTTPRequestHandler):")),
  "families": ("grp:backend.server", "links + the user's decisions into families on every call, never stored · maybe links from "
               "{m:const.maybe_min}, up to {m:const.maybe_shown} shown · the same-song queue · join, split, star, title, rules",
               ["be:measure.constants", "be:rt.api.families"], ev("bounce/families.py", "def compute(files):")),
  "links": ("grp:backend.server", "evidence into links: twin {m:const.twin_conf}, same idea {m:const.version_base} up to "
            "{m:const.version_cap}, stem {m:const.stem_heard} or {m:const.stem_guess}, same project {m:const.same_project} · "
-           "a link of {m:const.join} or more joins · builds the adopt preview", ["be:measure.constants"],
+           "a link of {m:const.join} or more joins", ["be:measure.constants"],
            ev("bounce/links.py", "def build_links(files, fp):")),
  "clap": ("grp:backend.server", "CLAP map and text search: score = {m:const.search_window_w} × best window + "
           "{m:const.search_file_w} × file mean · pins +{m:const.pin_w}, unpins −{m:const.unpin_w} · top {m:const.search_k} · "
@@ -199,34 +201,36 @@ MODS = {
  "library": ("grp:backend.server", "which audio folder is in use · checks one, runs the {m:library.steps} steps for it as a job, then makes it "
              "current and has the server start again in place", ["be:lib.cancel-retry", "be:lib.restart", "be:lib.refuses"],
              ev(LIB, "def open_folder(text):")),
- "vault": ("grp:backend.server", "reads lids · the only code that writes the vault (one line, then bump updated) · runs "
-           "`shoebox new` (timeout {m:const.cli_timeout_s} s)", ["be:inv.vault-write-sites", "be:measure.constants"],
-           ev("bounce/vault.py", "def append_to_section(name, section, line):")),
+ "shoeboxes": ("grp:backend.server", "builds every line the page shows, keeps it behind a token, and writes exactly that, once",
+               ["be:box.drop-as-shown", "be:box.adopt-as-shown", "be:box.token-once"], ev(SBX, "def _write(token):")),
+ "vault": ("grp:backend.server", "reads notes · the only code that writes the vault: adds lines by replacing the note whole, one write at a "
+           "time · runs `shoebox new` (timeout {m:const.cli_timeout_s} s)", ["be:inv.vault-write-sites", "be:measure.constants", "be:box.note-shapes"],
+           ev(VLT, "def _put(lid, change):")),
  "clap_helper": ("grp:backend.helper", "long-lived CLAP text encoder: one JSON line in, one out; exits when stdin closes",
                  ["be:clap.helper-spawn"], ev("bounce/clap_helper.py", "for line in sys.stdin:")),
  "config": ("grp:backend.shared", "every path and the port; works out which library this process is for, from settings.json or BOUNCE_*",
             ["be:config.paths", "be:lib.locked"], ev(CFG, "def _current():")),
  "steps": ("grp:backend.shared", "what the steps share: progress lines, files written whole, a map for a handful of files",
            ["be:lib.small-folders", "be:lib.cancel-retry"], ev("bounce/steps.py", "def place(X, **tsne):")),
- "names": ("grp:backend.shared", "reads a file name: dates, bpm, key, version, type words, idea key",
-           [], ev("bounce/names.py", 'def parse(stem, folder=""):')),
+ "names": ("grp:backend.shared", "reads a file name: dates, bpm, key, version, type words, idea key · skips the user's own names (settings.json)",
+           ["be:names.own-names"], ev("bounce/names.py", 'def parse(stem, folder=""):')),
 }
 for m, (grp, detail, extra, e) in MODS.items():
-    pages = B + (D if m not in ("names", "steps", "vault") else [])     # vault.py touches no store under data/
+    pages = B + (D if m not in ("names", "steps", "vault", "shoeboxes") else [])     # these touch no store under data/
     node(f"py:{m}", "module", f"{m}.py", pages, ["be:modules.complete"] + extra, detail, group=grp, evidence=[e])
-node("note:backend.config-imports", "note", "config.py is imported by every module but analyze, names, steps and clap_helper; steps.py by "
+node("note:backend.config-imports", "note", "config.py is imported by every module but analyze, shoeboxes, steps and clap_helper; steps.py by "
      "the steps and library", B,
      ["be:imports.py"], group="grp:backend.shared", evidence=[ev(CFG, '"""Paths and settings. Override with environment variables')])
 
 # ---------------------------------------------------------------- routes
 RG = {"server": ("grp:backend.routes-server", "Files, audio, state: answered in server.py"),
-      "vault": ("grp:backend.routes-vault", "Shoeboxes: vault.py"),
+      "shoeboxes": ("grp:backend.routes-vault", "Shoeboxes: shoeboxes.py"),
       "library": ("grp:backend.routes-library", "The audio folder: library.py"),
       "families": ("grp:backend.routes-families", "Families: families.py"),
       "clap": ("grp:backend.routes-clap", "Sound map and search: clap.py")}
 for mod, (gid, label) in RG.items():
     node(gid, "group", label, B, ["be:routes.handlers"], group="grp:backend.server",
-         evidence=[ev(SRV, "def api(self, method, path, query):")])
+         evidence=[ev(SRV, "def api(self, method, path, query, body):")])
 FAM = "bounce/families.py"
 ROUTES = [
  ("GET /api/files", "server", "every indexed file, its features and the boxes that link it", ["be:rt.api.files"],
@@ -237,21 +241,19 @@ ROUTES = [
   ev(SRV, 'if head == "audio":')),
  ("GET /api/peaks/<id>", "server", "{m:const.n_peaks} waveform peaks", ["be:rt.api.peaks"], ev(SRV, 'if head == "peaks":')),
  ("POST /api/reveal/<id>", "server", "open -R: show the bounce in Finder", ["be:rt.api.reveal-open"],
-  ev(SRV, 'if head in ("reveal", "open-als") and method == "POST":')),
+  ev(SRV, 'if head in ("reveal", "open-als"):')),
  ("POST /api/open-als/<id>", "server", "open: the matched Ableton set in Live", ["be:rt.api.reveal-open"],
   ev(SRV, 'target = r["path"] if head == "reveal" else r["ableton_als"]')),
  ("GET /api/state", "server", "islands and saved searches", ["be:rt.api.state"], ev(SRV, 'if path == "state":')),
  ("PUT /api/state", "server", "replace state.json (tmp + replace)", ["be:rt.api.state", "be:rt.state-concurrent"],
   ev(SRV, 'if method == "PUT":')),
- ("GET /api/shoeboxes", "vault", "every box: stage, bpm, key, feeling, items, linked paths", ["be:rt.api.shoeboxes"],
-  ev(SRV, 'if not parts and method == "GET":')),
- ("POST /api/shoeboxes/new", "vault", "runs `shoebox new`", ["be:rt.api.shoebox-new"],
-  ev(SRV, 'if parts == ["new"] and method == "POST":')),
- ("POST /api/shoeboxes/<box>/drop", "vault", "one dated line under In the box (file:// link)", ["be:rt.api.drop"],
-  ev(SRV, 'parts[1] == "drop"')),
- ("POST /api/shoeboxes/<box>/append", "vault", "one line at the end of a section", ["be:rt.api.append"],
-  ev(SRV, 'parts[1] == "append"')),
- ("GET /api/vault-file", "vault", "a file directly inside a box (e.g. its cover)", ["be:rt.api.vault-file", "be:rt.vault-file-traversal"],
+ ("GET /api/shoeboxes", "shoeboxes", "every box: stage, bpm, key, feeling, items, linked paths", ["be:rt.api.shoeboxes"],
+  ev(SBX, 'if method == "GET" and path == "shoeboxes":')),
+ ("POST /api/shoeboxes/preview", "shoeboxes", "what a drop or an adopt would write, and a token for it; writes nothing",
+  ["be:box.drop-as-shown", "be:box.adopt-as-shown", "be:gate.box-names", "be:rt.api.shoebox-write"], ev(SBX, 'if method == "POST" and path == "shoeboxes/preview":')),
+ ("POST /api/shoeboxes/write", "shoeboxes", "does what that preview said, once; says what was written if it stops partway",
+  ["be:box.token-once", "be:box.adopt-partway", "be:box.changed-since", "be:rt.api.shoebox-write"], ev(SBX, 'if method == "POST" and path == "shoeboxes/write":')),
+ ("GET /api/vault-file", "server", "a file directly inside a box (e.g. its cover)", ["be:rt.api.vault-file", "be:rt.vault-file-traversal", "be:gate.box-names"],
   ev(SRV, 'if head == "vault-file":')),
  ("GET /api/library", "library", "the folder in use, the ones used before, the job, and what's missing", ["be:lib.first-run", "be:lib.folder-missing"],
   ev(LIB, 'if method == "GET" and path == "library":')),
@@ -271,14 +273,11 @@ ROUTES = [
  ("POST /api/decide", "families", "confirm, reject or clear file pairs", ["be:rt.api.decide"], ev(FAM, 'if path == "decide":')),
  ("POST /api/join", "families", "a confirmed link that joins a pair of families", ["be:rt.api.join"], ev(FAM, 'if path == "join":')),
  ("POST /api/split", "families", "rejects a version's links to the rest of its family", ["be:rt.api.split"], ev(FAM, 'if path == "split":')),
- ("POST /api/star", "families", "star one version", ["be:rt.api.star-title-adopted"], ev(FAM, 'if path == "star":')),
- ("POST /api/title", "families", "the user's title for a family (empty: back to the file's)", ["be:rt.api.star-title-adopted"],
+ ("POST /api/star", "families", "star one version", ["be:rt.api.star-title"], ev(FAM, 'if path == "star":')),
+ ("POST /api/title", "families", "the user's title for a family (empty: back to the file's)", ["be:rt.api.star-title"],
   ev(FAM, 'if path == "title":')),
  ("POST /api/rules", "families", "add a title rule", ["be:rt.api.rules"], ev(FAM, 'if path == "rules":')),
  ("POST /api/rules/delete", "families", "delete a title rule", ["be:rt.api.rules"], ev(FAM, 'if path == "rules/delete":')),
- ("POST /api/adopt-preview", "families", "the exact lines Adopt would write; writes nothing", ["be:rt.preview-no-write", "be:vault.preview-pure"],
-  ev(FAM, 'if path == "adopt-preview":')),
- ("POST /api/adopted", "families", "remember that a family became a box", ["be:rt.api.star-title-adopted"], ev(FAM, 'if path == "adopted":')),
  ("GET /api/map", "clap", "CLAP map positions and neighbours", ["be:rt.api.map"], ev(SRV, 'if path == "map" and method == "GET":')),
  ("POST /api/search", "clap", "text and pins → ranked files with their best windows", ["be:rt.helper-spawn"],
   ev(SRV, 'if path == "search" and method == "POST":')),
@@ -287,7 +286,7 @@ ROUTES = [
 ]
 for rid, mod, detail, chk, e in ROUTES:
     node(f"api:{rid}", "endpoint", rid, B + ["frontend"],
-         ["be:routes.complete", "be:routes.handlers", "be:rt.routes-answered"] + chk, detail, group=RG[mod][0], evidence=[e])
+         ["be:routes.complete", "be:routes.handlers", "be:rt.routes-answered"] + (["be:gate.foreign"] if not rid.startswith("GET") else []) + chk, detail, group=RG[mod][0], evidence=[e])
 
 # ---------------------------------------------------------------- edges: context
 edge("actor:user", "ext:browser", "call", "clicks and types", C, ["fe:flow.play.click", "fe:flow.search.post"],
@@ -309,20 +308,20 @@ edge("proc:server", "store:data/", "write", "decisions, state, caches, settings;
      [ev(FAM, "tmp.replace(p)")])
 edge("proc:server", "ext:t7-bounces", "read", "streams audio (HTTP Range); checks and indexes a chosen folder", C, [L, "be:rt.api.audio", "be:lib.refuses", "be:inv.t7-unchanged"],
      [ev(SRV, 'return self.send_file(r["path"], AUDIO_TYPES.get(r["ext"]))')])
-edge("proc:server", "ext:t7-ableton", "read", "lists a project's sets; matches a chosen folder's files", C, [L, "be:io.reads"],
-     [ev("bounce/links.py", 'sets = sorted(pp.glob("*.als"))')])
-edge("proc:server", "ext:vault", "read", "reads lids and box files", C, [L, "be:rt.api.shoeboxes", "be:rt.api.vault-file"],
+edge("proc:server", "ext:t7-ableton", "read", "matches a chosen folder's files to projects", C, [L, "be:io.reads"],
+     [ev("bounce/scan.py", "for p in config.ABLETON_ROOT.iterdir():")])
+edge("proc:server", "ext:vault", "read", "reads notes and box files", C, [L, "be:rt.api.shoeboxes", "be:rt.api.vault-file"],
      [ev("bounce/vault.py", "text = lid.read_text()\n    fm, body = _frontmatter(text)")])
-edge("proc:server", "ext:vault", "write", "appends one line, bumps updated", C, [L, "be:rt.api.drop", "be:inv.vault-write-sites"],
-     [ev("bounce/vault.py", 'lid.write_text(_bump_updated("\\n".join(lines)))')])
+edge("proc:server", "ext:vault", "write", "adds the lines that were shown, bumps updated", C, [L, "be:box.drop-as-shown", "be:inv.vault-write-sites"],
+     [ev(VLT, "if not _swap(tmp, lid):")])
 edge("proc:server", "ext:ffmpeg", "exec", "AIFF to WAV, once per file; decodes a chosen folder", C, [L, "be:rt.api.audio-aiff"],
      [ev(SRV, 'subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", r["path"], str(out)], check=True)')])
 edge("proc:server", "ext:macos-open", "exec", "reveal, open-als", C, [L, "be:rt.api.reveal-open"],
      [ev(SRV, 'subprocess.run(["open", "-R", target] if head == "reveal" else ["open", target])')])
 edge("proc:server", "ext:folder-window", "exec", "choose a folder", C, [L, "be:lib.choose"],
      [ev(LIB, 'subprocess.Popen(["osascript"')])
-edge("proc:server", "ext:shoebox-cli", "exec", "shoebox new", C, [L, "be:rt.api.shoebox-new"],
-     [ev("bounce/vault.py", "r = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=30)")])
+edge("proc:server", "ext:shoebox-cli", "exec", "shoebox new; a preview runs it on an empty stand-in", C, [L, "be:box.adopt-as-shown"],
+     [ev(VLT, 'r = subprocess.run([*cmd, "--", title], capture_output=True, text=True, env={**os.environ, **env}, timeout=30)')])
 edge("proc:server", "proc:clap-helper", "spawn", "on the first new search", C, [L, "be:rt.helper-spawn"],
      [ev("bounce/clap.py", "p = subprocess.Popen([sys.executable, str(HELPER)], stdin=subprocess.PIPE,")])
 edge("proc:server", "proc:clap-helper", "ipc", "one JSON line each way on stdin/stdout", C, ["be:clap.helper-spawn"],
@@ -331,8 +330,8 @@ edge("proc:server", "store:models/hf/", "read", "are the weights there? embeds a
      [ev("bounce/clap.py", 'WEIGHTS = config.HF_HOME / "hub/models--laion--clap-htsat-unfused"')])
 edge("proc:clap-helper", "store:models/hf/", "read", "loads CLAP, offline", C, [L, "be:clap.offline-env", "be:rt.helper-no-network"],
      [ev("bounce/clap_helper.py", "model = ClapModel.from_pretrained(MODEL).eval().to(dev)")])
-edge("ext:shoebox-cli", "ext:vault", "write", "new box lid + LOG.md entry", C, ["be:shoebox-cli.isolated", "be:rt.api.shoebox-new"],
-     [ev("bounce/vault.py", 'env = {**os.environ, "SHOEBOX_VAULT": str(config.VAULT)}')])
+edge("ext:shoebox-cli", "ext:vault", "write", "new box lid + LOG.md entry", C, ["be:shoebox-cli.isolated", "be:box.adopt-as-shown"],
+     [ev(VLT, 'made = _cli_new(title, date, ableton, {"SHOEBOX_VAULT": str(config.VAULT)}).parent.name')])
 edge("ext:macos-open", "ext:t7-bounces", "read", "Finder shows the bounce", C, ["be:rt.api.reveal-open"],
      [ev(SRV, 'target = r["path"] if head == "reveal" else r["ableton_als"]')])
 edge("ext:macos-open", "ext:t7-ableton", "read", "Live opens the set", C, ["be:rt.api.reveal-open"],
@@ -348,7 +347,7 @@ edge("proc:run.sh", "py:server", "exec", "{m:runsh.order.server} · exec server"
      [ev("run.sh", "exec uv run python -m bounce.server")])
 
 # ---------------------------------------------------------------- edges: imports
-SRVIMP = "from . import clap, config, families, library, scan, vault"
+SRVIMP = "from . import clap, config, families, library, scan, shoeboxes, vault"
 IMP = [("server", "families", "handle() for GET_ROUTES and POST_ROUTES", ev(SRV, SRVIMP)),
        ("server", "clap", "sound_map(), search(), status()", ev(SRV, SRVIMP)),
        ("server", "library", "handle(), cancel()", ev(SRV, SRVIMP)),
@@ -358,10 +357,12 @@ IMP = [("server", "families", "handle() for GET_ROUTES and POST_ROUTES", ev(SRV,
        ("library", "vault", "there()", ev(LIB, "from . import clap, config, scan, vault")),
        ("migrate", "library", "save_settings()", ev("bounce/migrate.py", "from . import config, library")),
        ("embed", "clap", "WEIGHTS, NO_WEIGHTS", ev("bounce/embed.py", "from . import clap, config")),
-       ("server", "vault", "list_boxes(), new_box(), drop_bounce(), append_to_section(), box_dir()", ev(SRV, SRVIMP)),
-       ("families", "links", "build_links(), fix_offsets(), adopt_preview()", ev(FAM, "from . import links as lin")),
+       ("server", "shoeboxes", "handle()", ev(SRV, SRVIMP)),
+       ("shoeboxes", "vault", "look(), dry_run(), new_box(), add_lines(), lid_of()", ev(SBX, "from . import families, vault")),
+       ("shoeboxes", "families", "compute(), adopt()", ev(SBX, "from . import families, vault")),
+       ("server", "vault", "list_boxes(), box_dir(), sweep()", ev(SRV, SRVIMP)),
+       ("families", "links", "build_links(), fix_offsets()", ev(FAM, "from . import links as lin")),
        ("families", "names", "parse(), TYPE_WORDS", ev(FAM, "from . import config, names")),
-       ("links", "vault", "file_url()", ev("bounce/links.py", "from . import config, vault")),
        ("scan", "names", "parse(), AUDIO_EXT", ev("bounce/scan.py", "from . import config, names")),
        ("analyze", "scan", "connect()", ev("bounce/analyze.py", "from .scan import connect"))]
 for a, b, lbl, e in IMP:
@@ -370,16 +371,14 @@ for a, b, lbl, e in IMP:
 # ---------------------------------------------------------------- edges: route groups → handler modules
 edge("grp:backend.routes-server", "py:server", "call", "Handler.api itself (sqlite, files, open)", B, ["be:routes.handlers"],
      [ev(SRV, 'return self.send_json(all_files(query.get("missing") == "1"))')])
-edge("grp:backend.routes-vault", "py:vault", "call", "list_boxes, new_box, drop_bounce, append_to_section, box_dir", B, ["be:routes.handlers"],
-     [ev(SRV, "return self.send_json(vault.list_boxes())")])
+edge("grp:backend.routes-vault", "py:shoeboxes", "call", "shoeboxes.handle(method, path, body, all_files)", B, ["be:routes.handlers"],
+     [ev(SRV, "return self.reply(shoeboxes.handle(method, path, body, all_files))")])
 edge("grp:backend.routes-library", "py:library", "call", "library.handle(method, path, body)", B, ["be:routes.handlers"],
      [ev(SRV, "return self.reply(library.handle(method, path, body))")])
 edge("grp:backend.routes-families", "py:families", "call", "families.handle(method, path, body, all_files)", B, ["be:routes.handlers"],
      [ev(SRV, "return self.reply(families.handle(method, path, body, all_files))")])
 edge("grp:backend.routes-clap", "py:clap", "call", "sound_map, search, status", B, ["be:routes.handlers"],
      [ev(SRV, "return self.send_json(clap.sound_map())")])
-edge("api:POST /api/adopt-preview", "py:links", "call", "families hands it to links.adopt_preview", B, ["be:routes.handlers", "be:vault.preview-pure"],
-     [ev(FAM, "return lin.adopt_preview(files(), body)")])
 
 # ---------------------------------------------------------------- edges: helper, exec
 edge("py:clap", "py:clap_helper", "spawn", "Popen(repo venv python, clap_helper.py) on the first new query", B,
@@ -394,7 +393,7 @@ EX = [("scan", "ext:ffmpeg", "ffprobe each new file", ev("bounce/scan.py", '["ff
       ("server", "ext:ffmpeg", "AIFF to WAV into cache/", ev(SRV, 'subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", r["path"], str(out)], check=True)')),
       ("library", "ext:folder-window", "choose folder; the path comes back on stdout", ev(LIB, 'subprocess.Popen(["osascript"')),
       ("server", "ext:macos-open", "open -R / open the set", ev(SRV, 'subprocess.run(["open", "-R", target] if head == "reveal" else ["open", target])')),
-      ("vault", "ext:shoebox-cli", "system python runs shoebox new, SHOEBOX_VAULT = the vault", ev("bounce/vault.py", "r = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=30)"))]
+      ("vault", "ext:shoebox-cli", "system python runs shoebox new: on the vault, or on a stand-in for a preview", ev(VLT, 'r = subprocess.run([*cmd, "--", title], capture_output=True, text=True, env={**os.environ, **env}, timeout=30)'))]
 for m in ("scan", "analyze", "fingerprint", "embed"):
     edge("py:library", f"py:{m}", "spawn", "the job, for the chosen folder's library (BOUNCE_LIBRARY)", B, ["be:subprocess.calls", "be:lib.cancel-retry"],
          [ev(LIB, 'subprocess.Popen([sys.executable, "-m", f"bounce.{module}"]')])
@@ -416,14 +415,13 @@ STORE_EDGES = [
  ("families", "store:data/decisions.json", "write", "save(): tmp + replace, under a lock", ev(FAM, "tmp.replace(p)"), BD),
  ("server", "store:data/state.json", "write", "PUT /api/state: tmp + replace", ev(SRV, "tmp.replace(p)"), BD),
  ("server", "store:data/cache/", "write", "ffmpeg writes <id>.wav", ev(SRV, 'out = config.CACHE / f"{parts[1]}.wav"'), BD),
- ("vault", "ext:vault", "write", "append one line, bump updated", ev("bounce/vault.py", 'lid.write_text(_bump_updated("\\n".join(lines)))'), B),
+ ("vault", "ext:vault", "write", "a temp file beside the note, swapped in whole", ev(VLT, "if not _swap(tmp, lid):"), B),
  ("migrate", "store:data/clap/", "write", "moves the old folder in (once)", ev("bounce/migrate.py", 'config.BASE / "clap"),'), BD),
  ("migrate", "store:data/fingerprints/", "write", "moves the old folder in (once)", ev("bounce/migrate.py", 'config.BASE / "fingerprints"),'), BD),
  ("migrate", "store:data/decisions.json", "write", "moves the old file in (once)", ev("bounce/migrate.py", 'config.BASE / "decisions.json"),'), BD),
  ("migrate", "store:data/state.json", "write", "moves the old file in (once)", ev("bounce/migrate.py", 'config.BASE / "state.json"),'), BD),
  ("library", "store:data/settings.json", "write", "the folder in use, and each library", ev(LIB, "with whole(config.SETTINGS) as tmp:"), BD),
- ("config", "store:data/settings.json", "read", "which library is this process for?", ev(CFG, "return json.loads(SETTINGS.read_text())"), BD),
- ("migrate", "store:data/settings.json", "read", "has a folder been chosen yet?", ev("bounce/migrate.py", "if not config.SETTINGS.exists():"), BD),
+ ("config", "store:data/settings.json", "read", "which library is this process for?", ev(CFG, "saved = json.loads(SETTINGS.read_text())"), BD),
  ("config", "store:data/archive.sqlite", "read", "an index from before folders: whose is it?", ev(CFG, 'read_index(BASE / "archive.sqlite", "SELECT path, rel FROM files")'), B),
  ("library", "store:data/archive.sqlite", "read", "how many files each library has", ev(LIB, "if not config.DB.exists():"), B),
  ("library", "store:data/clap/", "read", "is there a sound map?", ev(LIB, 'if not (config.CLAP_DIR / "clap_map.json").exists():'), BD),
@@ -439,8 +437,6 @@ STORE_EDGES = [
  ("clap", "store:models/hf/", "read", "are the weights there?", ev("bounce/clap.py", 'WEIGHTS = config.HF_HOME / "hub/models--laion--clap-htsat-unfused"'), BD),
  ("clap_helper", "store:models/hf/", "read", "CLAP weights, offline", ev("bounce/clap_helper.py", "model = ClapModel.from_pretrained(MODEL).eval().to(dev)"), BD),
  ("links", "store:data/fingerprints/", "read", "matches.json", ev("bounce/links.py", 'p = config.FP_DIR / "matches.json"'), BD),
- ("links", "ext:vault", "read", "does the new box already exist?", ev("bounce/links.py", "exists = (config.BOXES / box).exists()"), B),
- ("links", "ext:t7-ableton", "read", "a project's sets, for the preview", ev("bounce/links.py", 'sets = sorted(pp.glob("*.als"))'), B),
  ("server", "ext:t7-bounces", "read", "audio bytes (Range)", ev(SRV, 'return self.send_file(r["path"], AUDIO_TYPES.get(r["ext"]))'), B),
  ("server", "ext:vault", "read", "vault-file: a file inside a box", ev(SRV, 'p = (d / query.get("file", "")).resolve()'), B),
  ("server", "store:web/", "read", "static files", ev(SRV, 'return self.static(config.WEB, urllib.parse.unquote(path.lstrip("/")))'), B),
@@ -479,18 +475,25 @@ inv("inv:originals-read-only", "The audio folder is never written",
 inv("inv:loopback-only", "The server listens on loopback only",
     "bound to {m:server.bind_host}: lsof shows one listening socket there, and a connection to this Mac's network address is refused",
     ["be:server.bind-loopback", "be:rt.bind-loopback"], [BIND])
-inv("inv:vault-writes-in-vaultpy", "Only vault.py writes the vault",
-    "the one write site that resolves to the vault is vault.append_to_section; new boxes come from `shoebox new`, which writes only "
-    "under SHOEBOX_VAULT (set to the vault) and SHOEBOX_STATE",
-    ["be:inv.vault-write-sites", "be:shoebox-cli.isolated"], [ev("bounce/vault.py", "def append_to_section(name, section, line):")])
-inv("inv:vault-preview-then-confirm", "Preview writes nothing; a confirm appends one line",
-    "adopt-preview left the fixture vault byte-identical; drop and append each added exactly one line and bumped updated; a repeat "
-    "drop changed nothing · the server also takes a confirm that no preview came before",
-    ["be:vault.preview-pure", "be:rt.preview-no-write", "be:rt.api.drop", "be:rt.api.append"],
-    [ev("bounce/links.py", "def adopt_preview(files, body):")])
+inv("inv:vault-writes-in-vaultpy", "Only vault.py writes the vault, and only for a preview's token",
+    "every write site that resolves to the vault is in vault.py, and only a plan kept by a preview in shoeboxes.py asks for one · new boxes "
+    "come from `shoebox new`, which writes only under SHOEBOX_VAULT and SHOEBOX_STATE",
+    ["be:inv.vault-write-sites", "be:shoebox-cli.isolated"], [ev(VLT, "def add_lines(name, items):")])
+inv("inv:vault-preview-then-confirm", "What was shown is written, exactly and once",
+    "a preview left the vault byte-identical; a drop added its line, and an adopt its box, lines and log entry, as shown · a token sent in many "
+    "requests at once wrote once; a used, made-up, old or pre-restart one wrote nothing, nor did one whose box had come or gone",
+    ["be:box.drop-as-shown", "be:box.adopt-as-shown", "be:box.token-once", "be:box.changed-since"], [ev(SBX, "plan = _plans.pop(token, None) if isinstance(token, str) else None")])
+inv("inv:notes-lose-nothing", "Nothing in a box's note is lost",
+    "{m:box.writes} writes sent in batches at the same moment: every line there once, the older text the same · {m:box.edits} saves by another program in "
+    "the gaps of a write: all kept · {m:box.kills} kills midway, a full disk and missing permissions: the note whole, no temp file left",
+    ["be:box.no-line-lost", "be:box.edit-in-the-gap", "be:box.busy-editor", "be:box.killed-midway", "be:box.disk-trouble", "be:box.note-shapes"],
+    [ev(VLT, "elif tmp.read_bytes() != old:")])
+inv("inv:adopt-says-what-it-did", "An adopt that stops partway says what exists",
+    "made to fail at each of its steps, what it listed as written was what was there, and the rest was listed as not written",
+    ["be:box.adopt-partway"], [ev(SBX, 'done = getattr(e, "written", [])')])
 inv("inv:vault-file-guard", "vault-file serves only files directly inside a box",
-    "resolve() then parent == box folder: ../, absolute and encoded paths get {m:rt.traversal_status}; a box name outside Shoeboxes/ is refused too, but as an unhandled error ({m:rt.bad_box_status})",
-    ["be:server.traversal-guards", "be:rt.vault-file-traversal"], [ev(SRV, "if p.parent != d:")])
+    "resolve() then parent == box folder: ../, absolute and encoded paths get {m:rt.traversal_status}; a box name that isn't a box gets {m:rt.bad_box_status}",
+    ["be:server.traversal-guards", "be:rt.vault-file-traversal", "be:gate.box-names"], [ev(SRV, "if p.parent != d:")])
 inv("inv:static-guard", "Static files come only from web/",
     "resolve() then a parents check: raw and percent-encoded ../ paths get {m:rt.traversal_status}",
     ["be:server.traversal-guards", "be:rt.static-traversal"], [ev(SRV, "if base.resolve() not in p.parents and p != base.resolve():")])
@@ -521,9 +524,13 @@ inv("inv:folders-kept-apart", "Each folder keeps its own songs, decisions and st
 inv("inv:switch-when-ready", "The folder in use stays until the new one is ready",
     "cancelling the job, or losing the folder midway, left the folder in use as it was and no process running · opening it again then worked",
     ["be:lib.cancel-retry", "be:lib.job-fails"], [ev(LIB, "_remember(i, current=True")])
-inv("inv:folder-choice-is-local", "Only the app's own page can change the folder",
-    "the POST routes under /api/library refuse any Host or Origin but this server's own",
-    ["be:lib.local-only"], [ev(SRV, "def from_this_app(self):")])
+inv("inv:changes-from-own-page", "Only the app's own page can change anything",
+    "all {m:gate.routes} routes that change something refuse another site, host or port, and a body that isn't JSON; nothing in the vault or data/ "
+    "changed, and the page's own requests pass",
+    ["be:gate.foreign", "be:gate.own-page", "be:lib.local-only"], [ev(SRV, "def from_this_app(self):")])
+inv("inv:one-request-one-answer", "A request is answered once, by a route that takes it",
+    "a path answers only its own methods; a body is always read, so it's never taken for the next request",
+    ["be:gate.methods", "be:gate.body-read"], [ev(SRV, "def read_body(self):")])
 
 # ---------------------------------------------------------------- findings (each check reproduces the behaviour)
 def finding(name, area, label, detail, evidence, also=()):
@@ -540,33 +547,8 @@ finding("text-cache-lost-updates", "data",
         "read, change and write with no lock around them (only the helper call is locked), so a later writer drops the others' "
         "words · {m:textcache.errors} of the searches answered with an error · searching a lost word again puts it back",
         [ev("bounce/clap.py", 'tmp = path.with_suffix(".tmp")')])
-finding("lid-race", "vault",
-        "{m:lid.lost} of {m:lid.appends} lines added to one box at the same moment are lost, and its older text can go too",
-        "append_to_section reads the lid, then rewrites it in place with no lock or temp file, so a request can read a half-written "
-        "lid and save that · in batch {m:lid.wipe_batch}, text from before was gone ({m:lid.wipe_before} → {m:lid.wipe_after} "
-        "characters) · {m:lid.errors} of the requests answered with an error",
-        [ev("bounce/vault.py", 'lid.write_text(_bump_updated("\\n".join(lines)))')])
-finding("preview-not-enforced", "vault", "The server writes to the vault without a preview having been asked for",
-        "drop, append and new each changed the fixture vault with no adopt-preview call before them", [ev(SRV, 'added = vault.drop_bounce(urllib.parse.unquote(parts[0]), f, body.get("why", ""))'),
-                          ev(SRV, 'added = vault.append_to_section(urllib.parse.unquote(parts[0]), body["section"], body["line"])')])
-finding("no-origin-check", "vault", "A vault write is accepted whatever Origin and Host the request names",
-        "a text/plain POST carrying another site's Origin and Host appended a line to the fixture box · only the folder routes check them · the page's own writes carry the folder's id, but one without it is taken too · server side only: what a "
-        "browser would let another site send was not tested", [ev(SRV, "def route(self, method):")])
-finding("bad-box-status", "vault",
-        "vault-file answers {m:rt.bad_box_status}, not {m:rt.traversal_status}, for a box outside Shoeboxes/",
-        "vault.box_dir raises FileNotFoundError and only the catch-all handles it; a box name that doesn't exist gets the same "
-        "from vault-file and drop · no file content leaked",
-        [ev("bounce/vault.py", "raise FileNotFoundError(name)"), ev(SRV, 'self.send_json({"error": str(e)}, 500)')],
-        also=["be:rt.vault-file-traversal"])
-finding("any-method", "backend", "{m:routes.any_method} read routes answer DELETE and POST as if they were GET",
-        "the same bytes came back from /api/files, /api/files/<id>, /api/audio/<id>, /api/peaks/<id>, /api/vault-file "
-        "and /api/state (PUT there saves) · nothing is changed by them",
-        [ev(SRV, 'if head == "files" and len(parts) == 1:'), ev(SRV, 'if head == "audio":')])
-finding("unread-body", "backend", "A body sent to a read route is taken as the next request on the connection",
-        "one POST to /api/peaks/<id> with a body got {m:rt.unread_body_answers} answers: the route never reads the body",
-        [ev(SRV, "self.body()   # read it, so the next request on this connection starts clean")])
 finding("no-fsync", "data", "decisions.json and state.json are replaced without an fsync",
-        "no module in bounce/ calls fsync, shown by reading the code, not by a power cut", [ev(FAM, "tmp.write_text(json.dumps(d, indent=1))")])
+        "only vault.py calls fsync, for notes · shown by reading the code, not by a power cut", [ev(FAM, "tmp.write_text(json.dumps(d, indent=1))")])
 finding("unwritten-data-files", "data", "{m:data.other_files} files in data/ are written by no code: {m:data.other_names}",
         "not named in bounce/ or run.sh, and untouched after every step and every route ran on the copy",
         [ev(CFG, "# Everything the app writes lives under BASE (git-ignored).")])
@@ -603,7 +585,7 @@ mnote("note:measurements.sizes", "On disk", "data/ {m:size.data_mb} MB: archive.
 
 # ---------------------------------------------------------------- omitted
 omitted += [
- {"what": vb.OMIT_CONFIG_IMPORTS, "reason": "every module but analyze, names, steps and clap_helper imports config for its paths; "
+ {"what": vb.OMIT_CONFIG_IMPORTS, "reason": "every module but analyze, shoeboxes, steps and clap_helper imports config for its paths; "
   "drawn as a note instead of an arrow from each", "checks": ["be:imports.py"]},
  {"what": vb.OMIT_STEPS_IMPORTS, "reason": "scan, analyze, fingerprint, embed and library import its helpers; said in the same note",
   "checks": ["be:imports.py"]},

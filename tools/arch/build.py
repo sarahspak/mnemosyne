@@ -1291,9 +1291,11 @@ def emit_decor(page, P, lay, verts, pedges, byid, page_checks, checks, meta, tot
                 dict(deco, role="title"))
     # findings: a heading per area; its words come from the model's `area`, so it can't claim anything else
     for area, at in (lay.get("_areas") or {}).items():
-        if area not in {getattr(v, "area", None) for v in verts} or not all(num(at.get(k)) for k in "xyw"):
-            probs.err(f"layout {P} _areas", f"{area!r} must be the area of a finding here, at {{x, y, w}}")
+        if area not in AREAS or not all(num(at.get(k)) for k in "xyw"):
+            probs.err(f"layout {P} _areas", f"{area!r} must be one of {AREAS}, at {{x, y, w}}")
             continue
+        if area not in {getattr(v, "area", None) for v in verts}:
+            continue  # nothing found there (any more): no heading over an empty column
         page.vertex(page.cid(f"_area.{area}", probs), esc(area.capitalize()),
                     TEXT + f"text;align=left;verticalAlign=middle;fontSize=14;fontStyle=1;fontColor={INK};spacingLeft=0;",
                     None, at["x"], at["y"], at["w"], 26, dict(deco, role="area"))

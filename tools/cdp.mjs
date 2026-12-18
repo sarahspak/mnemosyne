@@ -28,6 +28,9 @@
 //   b.clearRequests()            forget everything recorded so far
 //   await b.idle({ quiet: 400, timeout: 15000, ignore: (r) => r.type === "Media" })   no request in flight for `quiet` ms
 //   await b.waitForRequest((r) => r.path === "/api/search", { timeout: 60000 })        the first matching one, finished
+//   await b.intercept("*/api/search", async (r) => …)   hold every matching request until the function answers with
+//       nothing (let it through; wait in the function to make it slow), { status, body } (answer it here, body as JSON)
+//       or { fail: true } (the connection breaks). r: { url, method, body }. b.intercept(null) stops.
 //   await b.dragPath([[x, y], ...], { shift: true })   press at the first point, move through the rest, release
 import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -75,6 +78,8 @@ export async function launch(url, { width = 1600, height = 1000, port = 9300 + M
       const { res, rej } = pending.get(m.id);
       pending.delete(m.id);
       m.error ? rej(new Error(m.error.message)) : res(m.result);
+    } else if (m.method === "Fetch.requestPaused") {
+      onPaused(m.params);
     } else if (m.method === "Page.javascriptDialogOpening") {   // would block the page for good: note it and dismiss it
       dialogs.push({ type: m.params.type, message: m.params.message });
       send("Page.handleJavaScriptDialog", { accept: false }).catch(() => {});
@@ -89,6 +94,15 @@ export async function launch(url, { width = 1600, height = 1000, port = 9300 + M
       errors.push(`log: ${m.params.entry.text} ${m.params.entry.url || ""}`);
     }
   };
+  // ---------- interception ----------
+  let catcher = null;
+  async function onPaused({ requestId, request }) {
+    const a = await catcher?.({ url: request.url, method: request.method, body: request.postData });
+    const call = !a ? ["Fetch.continueRequest", { requestId }] : a.fail ? ["Fetch.failRequest", { requestId, errorReason: "ConnectionReset" }]
+      : ["Fetch.fulfillRequest", { requestId, responseCode: a.status ?? 200, responseHeaders: [{ name: "Content-Type", value: "application/json" }],
+        body: Buffer.from(JSON.stringify(a.body ?? {})).toString("base64") }];
+    await send(...call).catch(() => {});   // the page may have gone meanwhile
+  }
   // ---------- network capture ----------
   const scriptOf = (u) => {
     try {
@@ -177,6 +191,10 @@ export async function launch(url, { width = 1600, height = 1000, port = 9300 + M
     wait: sleep,
     mark(name) { seg = name; return requests.length; },
     segment(name) { return requests.filter((r) => r.seg === name); },
+    async intercept(urlPattern, fn) {
+      catcher = fn;
+      await (urlPattern ? send("Fetch.enable", { patterns: [{ urlPattern }] }) : send("Fetch.disable"));
+    },
     clearRequests() { requests.length = 0; byReq.clear(); },
     async idle({ quiet = 400, timeout: ms = STEP_MS, ignore = null } = {}) {
       const end = Date.now() + ms;

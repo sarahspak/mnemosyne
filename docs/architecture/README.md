@@ -47,8 +47,6 @@ The rules and file formats are in [CONTRACT.md](CONTRACT.md).
 
 - Timings are from one Mac, with the current archive. They are not load tests.
 - Each finding says on the diagram if it comes only from reading the code.
-- The cross-site finding shows that the server accepts such a request. It doesn't show that a browser would
-  send one.
 - Why the design is the way it is can't be checked by code, so that is in
   [../REQUIREMENTS.md](../REQUIREMENTS.md) and [../HISTORY.md](../HISTORY.md), not on the diagram.
 
@@ -56,33 +54,24 @@ The rules and file formats are in [CONTRACT.md](CONTRACT.md).
 
 These are opinions, so they are not on the diagram. Each one starts from a finding that is.
 
+**Fixed on 2026-12-18** (requirement 29), and now guarantees on the diagram, so the checks fail if one comes back: overlapping
+writes that could wipe a shoebox's note, lines written without being shown, and changes accepted from other websites.
+
 **Fix first**
 
-1. **Simultaneous writes can destroy a shoebox's lid** (`lid-race`). `append_to_section` reads the file, then
-   rewrites it in place, with no lock. In the sandbox, most of the lines were lost and the lid's older text went
-   with them, while every request answered 200. The page sends its own lines one at a time, so it takes two
-   writes that overlap. Use one lock for vault writes, write to a temporary file and then rename it, and refuse
-   to write if the file changed since it was read (Obsidian may have it open too).
-2. **Writes have no origin check** (`no-origin-check`, `unread-body`, `any-method`). The server listens only
-   on this Mac, but any page open in the browser is also on this Mac. The folder routes check this; the older ones don't.
-   Check `Host` and `Origin` on every
-   write, require a JSON content type, and refuse methods a route doesn't support.
-3. **The vault can get lines nobody saw** (`adopt-writes-unseen-lines`, `preview-not-enforced`,
-   `drop-line-built-twice`). This breaks the app's own rule that the user sees the exact lines first. Have the
-   server build the lines and return a token with the preview, then write only what that token covers.
-4. **Simultaneous saves fail** (`state-put-race`, `text-cache-lost-updates`). Use a lock and a separate
+1. **Simultaneous saves fail** (`state-put-race`, `text-cache-lost-updates`). Use a lock and a separate
    temporary file for each write. `state.json` stayed valid in every run, but a failed save is a lost change.
 
 **Worth discussing**
 
-5. **A moved folder is a new library** (requirement 28). Ids come from paths inside the folder, so a renamed folder could
+2. **A moved folder is a new library** (requirement 28). Ids come from paths inside the folder, so a renamed folder could
    be recognised and keep its decisions. Is that worth building, or is asking the user enough?
-6. **The user's decisions are the only data that can't be rebuilt**, and they change on one click
+3. **The user's decisions are the only data that can't be rebuilt**, and they change on one click
    (`one-click-writes`, `state-delete-one-click`, `no-fsync`). An undo would suit this app better than more
    confirm dialogs.
-7. **A broken AIFF copy is kept for good** (`aiff-partial-cache`). Convert to a temporary file, then rename it.
-8. **Families are recomputed on every request.** That is fast at today's size (see Measured) and means they
+4. **A broken AIFF copy is kept for good** (`aiff-partial-cache`). Convert to a temporary file, then rename it.
+5. **Families are recomputed on every request.** That is fast at today's size (see Measured) and means they
    can't go stale. At what archive size would this need to change, given the plan to add papers and documents?
 
-**Tidy-ups:** `bad-box-status`, `unused-endpoints`, `import-cycle`, `d3-global`, `showtab-global`,
+**Tidy-ups:** `unused-endpoints`, `import-cycle`, `d3-global`, `showtab-global`,
 `peaks-twice`, `rule-add-double-get`, `unwritten-data-files`.

@@ -16,13 +16,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 BE, FE = "verify_backend.py", "verify_frontend.mjs"
-SRV, FAM, VAULT = "bounce/server.py", "bounce/families.py", "bounce/vault.py"
+SRV, FAM, VAULT, BOX = "bounce/server.py", "bounce/families.py", "bounce/vault.py", "bounce/shoeboxes.py"
 NEW = None  # old text None: the file is new
 
 # name: (verifier, static only, file, old, new, check that must fail)
 MUTATIONS = {
     "listens on every address": (BE, True, SRV, '("127.0.0.1", config.PORT)', '("0.0.0.0", config.PORT)', "be:server.bind-loopback"),
-    "a route nobody drew": (BE, True, FAM, 'GET_ROUTES = {"families",', 'GET_ROUTES = {"secret", "families",', "be:routes.complete"),
+    "a route nobody drew": (BE, True, SRV, '"files/*": "GET"', '"files/*": "GET DELETE"', "be:routes.complete"),
     "a module nobody drew": (BE, True, "bounce/extra.py", NEW, "X = 1\n", "be:modules.complete"),
     "an import nobody drew": (BE, True, "bounce/names.py", NEW, "\nfrom . import vault  # noqa\n", "be:imports.py"),
     "scan writes to the T7": (BE, True, "bounce/scan.py", NEW, '\n\ndef mark():\n    (config.AUDIO_ROOT / "x").write_text("x")\n', "be:inv.no-t7-write-sites"),
@@ -30,15 +30,18 @@ MUTATIONS = {
     "CLAP may go online": (BE, True, "bounce/clap.py", '"HF_HUB_OFFLINE": "1", ', "", "be:clap.offline-env"),
     "vault-file guard removed": (BE, False, SRV, "if p.parent != d:", "if False:", "be:rt.vault-file-traversal"),
     "static guard removed": (BE, False, SRV, "if base.resolve() not in p.parents and p != base.resolve():", "if False:", "be:rt.static-traversal"),
-    "preview makes the box folder": (BE, False, "bounce/links.py", "    exists = (config.BOXES / box).exists()\n", "    exists = (config.BOXES / box).exists()\n    (config.BOXES / box).mkdir(exist_ok=True)\n    (config.BOXES / box / 'x.md').write_text('x')\n", "be:rt.preview-no-write"),
+    "a preview writes its line": (BE, False, BOX, '    return {"token": token, "box": box, "writes": vault.look(box, [item])}', '    vault.add_lines(box, [item])\n    return {"token": token, "box": box, "writes": vault.look(box, [item])}', "be:box.drop-as-shown"),
+    "a write without a valid token": (BE, False, BOX, "plan = _plans.pop(token, None) if isinstance(token, str) else None", "plan = _plans.get(token) or (list(_plans.values()) or [None])[-1]", "be:box.token-once"),
+    "no lock around a vault write": (BE, False, VAULT, "lock = threading.RLock()", "import contextlib\nlock = contextlib.nullcontext()", "be:box.no-line-lost"),
     "any site may change the folder": (BE, False, SRV, 'return self.headers.get("Host") in hosts and (origin is None or origin in {f"http://{h}" for h in hosts})', "return True", "be:lib.local-only"),
     "a missing folder empties the index": (BE, False, "bounce/scan.py", '        sys.exit(gone_msg if config.AUDIO_ROOT else "no folder chosen yet")\n', '        db = connect()\n        db.execute("UPDATE files SET missing=1")\n        db.commit()\n        sys.exit(gone_msg if config.AUDIO_ROOT else "no folder chosen yet")\n', "be:lib.folder-missing"),
     "a front-end module nobody drew": (FE, True, "web/extra.js", NEW, "export const x = 1;\n", "fe:model.js-nodes"),
     "an event nobody hears": (FE, True, "web/map.js", '  on("boxes", linkBoxes);\n', "", "fe:events.boxes"),
     "decisions don't refresh the page": (FE, False, "web/store.js", "export async function reloadFamilies() {", "export async function reloadFamilies() {\n  return;", "fe:flow.adopt.reload"),
+    "the button stays on for the old lines": (FE, False, "web/writes.js", '    turn++;\n    off();\n    say("");\n', '    turn++;\n    say("");\n', "fe:guard.unseen"),
     # fixing a bug must make its finding fail, so the diagram can't keep showing it
     "FIXED: state.json race": (BE, False, SRV, 'tmp = p.with_suffix(".tmp")', 'import uuid; tmp = p.with_suffix("." + uuid.uuid4().hex)', "be:finding.state-put-race"),
-    "FIXED: shoebox race": (BE, False, VAULT, "def append_to_section(name, section, line):", "import threading\n_L = threading.Lock()\n\n\ndef append_to_section(*a):\n    with _L:\n        return _append(*a)\n\n\ndef _append(name, section, line):", "be:finding.lid-race"),
+    "FIXED: lost searches": (BE, False, "bounce/clap.py", "def _text_vec(q, model):", "_text_lock = threading.Lock()\n\n\ndef _text_vec(q, model):\n    with _text_lock:\n        return _cached_vec(q, model)\n\n\ndef _cached_vec(q, model):", "be:finding.text-cache-lost-updates"),
 }
 
 

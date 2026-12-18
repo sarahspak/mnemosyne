@@ -27,7 +27,6 @@ import re
 import shutil
 import socket
 import sqlite3
-import statistics
 import subprocess
 import sys
 import threading
@@ -276,10 +275,8 @@ def _handler_modules(stmts, srv):
             if isinstance(n, ast.Call):
                 d = dotted(n.func) or ""
                 head = d.split(".")[0]
-                if head in ("clap", "families", "vault", "library"):
+                if head in ("clap", "families", "library", "shoeboxes"):      # vault.box_dir is a helper, not a handler
                     mods.add(head)
-                if d == "self.shoeboxes":
-                    mods.add("vault")
     return mods or {"server"}
 
 
@@ -289,63 +286,32 @@ def _uses_part1(stmts):
 
 
 def enumerate_routes():
-    """[{method, path, handler, any_method, line}] for every route Handler answers under /api/."""
+    """[{method, path, handler, line}] for every route: the server's METHODS table, each with the module its branch in
+    Handler.api calls. A table entry no branch takes is an error, and so is a route a module's handle() takes that
+    isn't in the table (route() would refuse it before the module saw it)."""
     srv = MODS["server"]
     cls = next(n for n in srv.tree.body if isinstance(n, ast.ClassDef) and n.name == "Handler")
-    meth = {f.name: f for f in cls.body if isinstance(f, ast.FunctionDef)}
+    api = next(f for f in cls.body if isinstance(f, ast.FunctionDef) and f.name == "api")
+    table = {(m, p) for p, ms in const_value(srv, "METHODS").items() for m in ms.split()}
+    branches = [(st, alt) for st in api.body if isinstance(st, ast.If) and _returns(st.body) for alt in _cond(st.test)]
     routes = []
-
-    def add(method, path, handler, line, any_method=False):
-        routes.append({"method": method, "path": "/api/" + path, "handler": handler, "line": line,
-                       "any_method": any_method})
-
-    for st in meth["api"].body:
-        if not isinstance(st, ast.If) or not _returns(st.body) or "self.refusal(" in ast.unparse(st.test):
-            continue
-        if ast.unparse(st.test) == "head == 'library'":      # library.handle tests method and path itself
-            h = next(f for f, _, _ in MODS["library"].scope.funcs["handle"])
-            for sub in h.body:
-                if isinstance(sub, ast.If):
-                    for a2 in _cond(sub.test):
-                        add(a2["method"], a2["path"], "library", st.lineno)
-            continue
-        for alt in _cond(st.test):
-            handler = sorted(_handler_modules(st.body, srv))[0]
-            if alt.get("head") == "shoeboxes":
-                for sub in meth["shoeboxes"].body:
-                    if not isinstance(sub, ast.If) or not _returns(sub.body):
-                        continue
-                    for a2 in _cond(sub.test):
-                        if a2.get("nparts") == 0:
-                            p = "shoeboxes"
-                        elif "parts" in a2:
-                            p = "/".join(["shoeboxes", *a2["parts"]])
-                        elif a2.get("nparts") == 2 and "part1" in a2:
-                            p = f"shoeboxes/<box>/{a2['part1']}"
-                        else:
-                            raise RouteError(f"shoebox route shape at line {sub.lineno}")
-                        add(a2.get("method", "GET"), p, "vault", sub.lineno, "method" not in a2)
-                continue
-            if "path" in alt:
-                p = alt["path"]
-            elif "head" in alt:
-                p = alt["head"] + ("/<id>" if alt.get("nparts") == 2 or (alt.get("nparts") != 1 and _uses_part1(st.body)) else "")
-            else:
-                raise RouteError(f"route without a path at line {st.lineno}")
-            if "method" in alt:
-                add(alt["method"], p, handler, st.lineno)
-                continue
-            # no method in the branch test: methods tested inside it, the rest answer any method (as GET)
-            inner = [s for s in st.body if isinstance(s, ast.If) and _returns(s.body)]
-            inner_methods = []
-            for s in inner:
-                try:
-                    inner_methods += [a["method"] for a in _cond(s.test) if "method" in a]
-                except RouteError:
-                    pass
-            for m in inner_methods:
-                add(m, p, handler, st.lineno)
-            add("GET", p, handler, st.lineno, any_method=True)
+    for m, p in sorted(table):
+        parts = p.split("/")
+        for st, alt in branches:
+            if alt.get("head", parts[0]) == parts[0] and alt.get("path", p) == p and alt.get("method", m) == m \
+                    and alt.get("nparts", len(parts)) == len(parts):
+                routes.append({"method": m, "path": "/api/" + p.replace("*", "<id>"), "line": st.lineno,
+                               "handler": sorted(_handler_modules(st.body, srv))[0]})
+                break
+        else:
+            raise RouteError(f"{m} {p} is in METHODS but Handler.api has no branch for it")
+    for mod in ("library", "shoeboxes", "families"):
+        h = next(f for f, _, _ in MODS[mod].scope.funcs["handle"])
+        tests = [n.test for n in ast.walk(h) if isinstance(n, ast.If) and "path ==" in ast.unparse(n.test)]
+        said = {(a.get("method", "POST"), a["path"]) for x in tests for a in _cond(x)}
+        mine = {(r["method"], r["path"][5:]) for r in routes if r["handler"] == mod}
+        if said != mine:
+            raise RouteError(f"{mod}.handle and METHODS differ: {sorted(said ^ mine)}")
     return routes
 
 
@@ -421,8 +387,11 @@ def most_specific(nodes):
 ANNOTATIONS = {
     ("fingerprint", "decode", "exec-arg"): ("ext:t7-bounces",
         "ffmpeg -i path: path is r[1] of `SELECT id, path FROM files`, passed through ex.map(work, todo)"),
-    ("links", "adopt_preview", "glob"): ("ext:t7-ableton",
-        "globs *.als in the request's `projects`: the Ableton project folders the front end sends (files.ableton_project)"),
+    ("vault", "dry_run", "mkdir"): (None, "under a TemporaryDirectory: the stand-in vault a preview runs the command on"),
+    ("vault", "dry_run", "write_text"): (None, "the same stand-in"),
+    ("vault", "dry_run", "read_text"): (None, "the same stand-in"),
+    ("vault", "_copy", "shutil.copy2"): ("ext:vault", "the note's temp copy beside it: _copy(lid, tmp) from _put"),
+    ("vault", "_copy", "stat"): ("ext:vault", "the note's creation date"),
     ("config", "read_index", "exists"): ("store:data/archive.sqlite", "read_index(db): every caller passes an archive.sqlite"),
     ("config", "read_index", "sqlite3.connect"): ("store:data/archive.sqlite", "the same file, opened with mode=ro"),
     ("library", "status", "is_dir"): ("ext:t7-bounces", "a library's `folder` in settings.json: the chosen audio folder"),
@@ -509,7 +478,8 @@ def io_table():
             if not nodes:
                 key = (mod.name, s["fn"], s["kind"])
                 if key in ANNOTATIONS:
-                    add(mod, s["op"], ANNOTATIONS[key][0], s, note=ANNOTATIONS[key][1])
+                    if ANNOTATIONS[key][0]:
+                        add(mod, s["op"], ANNOTATIONS[key][0], s, note=ANNOTATIONS[key][1])
                 else:
                     unresolved.append(f"{mod.name}.{s['fn']}:{s['line']} {s['op']} {s['kind']} roots={sorted(roots)}")
             if "ext:shoebox-cli" in nodes and s["kind"] == "is_file":     # "can it be run?" is part of running it
@@ -534,6 +504,9 @@ def _argv0(mod, s):
     for t in targets:
         arms = [t.body, t.orelse] if isinstance(t, ast.IfExp) else [t]
         for a in arms:
+            if isinstance(a, ast.List) and a.elts and isinstance(a.elts[0], ast.Starred) and isinstance(a.elts[0].value, ast.Name):
+                targets += _local_value_exprs(mod, s["fn_node"], a.elts[0].value.id)      # [*cmd, title]: what cmd starts with
+                continue
             if isinstance(a, ast.List) and a.elts:
                 e = a.elts[0]
                 if isinstance(e, ast.Constant) and str(e.value).startswith("-"):
@@ -723,7 +696,7 @@ def _cover_reads(observed, drawn, rule_on, writes=None):
 
 def static_checks(M):
     routes = enumerate_routes()
-    R.measure("m:api.routes", len(routes), "routes", "ast of server.Handler.api/.shoeboxes + families.GET_ROUTES/POST_ROUTES")
+    R.measure("m:api.routes", len(routes), "routes", "ast of server.METHODS")
     R.measure("m:modules.count", len(MODS), "modules", "bounce/*.py except __init__")
 
     # ---- modules
@@ -760,7 +733,7 @@ def static_checks(M):
         drawn = {i for i in M.nodes if i.startswith("api:")}
         return (obs == drawn, sorted(obs), {"missing": sorted(obs - drawn), "extra": sorted(drawn - obs), "n": len(drawn)})
     R.guard("be:routes.complete", "static",
-            "ast of Handler.api and .shoeboxes branch tests (families.GET_ROUTES/POST_ROUTES resolved) vs api: nodes", routes_complete)
+            "ast of server.METHODS, with a branch of Handler.api behind every entry, vs api: nodes", routes_complete)
 
     def routes_handlers():
         grp_mod = {e["from"]: e["to"][3:] for e in M.edges if e["from"].startswith("grp:backend.routes") and e["kind"] == "call"}
@@ -772,16 +745,9 @@ def static_checks(M):
             want = grp_mod.get(n.get("group"))
             if want != r["handler"]:
                 bad.append(f"{route_id(r)}: code→{r['handler']}, model→{want}")
-        # adopt-preview: families.handle hands it to links.adopt_preview
-        fam = MODS["families"]
-        h = next(f for f, _, _ in fam.scope.funcs["handle"])
-        ap = [n for n in ast.walk(h) if isinstance(n, ast.If) and "adopt-preview" in ast.unparse(n.test)
-              and any(dotted(c.func) == "lin.adopt_preview" for c in ast.walk(n) if isinstance(c, ast.Call))]
-        any_method = sorted(route_id(r) for r in routes if r["any_method"])
-        return (not bad and bool(ap), "each route's group edge points at the module its branch calls",
-                {"mismatch": bad, "adopt_preview_via_links": bool(ap), "groups": grp_mod,
-                 "answer_any_method": any_method})
-    R.guard("be:routes.handlers", "static", "ast: module called in each route branch (families/clap/vault, else server)", routes_handlers)
+        return not bad, "each route's group edge points at the module its branch calls", {"mismatch": bad, "groups": grp_mod}
+    R.guard("be:routes.handlers", "static", "ast: server.METHODS, the branch of Handler.api each route takes, and the module it calls "
+            "(none: server itself); the tests in each module's handle()", routes_handlers)
 
     # ---- config paths
     def config_paths():
@@ -1037,13 +1003,23 @@ def static_checks(M):
     def vault_writes():
         w = sorted({f"{r['module']}.{r['fn']}" for r in rows if r["op"] == "write" and r["node"] == "ext:vault"})
         cli = sorted({f"{r['module']}.{r['fn']}" for r in rows if r["op"] == "exec" and r["node"] == "ext:shoebox-cli"})
-        nb = next(f for f, _, _ in MODS["vault"].scope.funcs["new_box"])
-        env_ok = any(isinstance(n, ast.Dict) and any(isinstance(k, ast.Constant) and k.value == "SHOEBOX_VAULT"
-                     for k in n.keys) and "str(config.VAULT)" in ast.unparse(n) for n in ast.walk(nb))
-        return (w == ["vault.append_to_section"] and cli == ["vault.new_box"] and env_ok,
-                {"writes": ["vault.append_to_section"], "cli": ["vault.new_box"]},
-                {"writes": w, "cli": cli, "cli_env_SHOEBOX_VAULT_is_config_VAULT": env_ok})
-    R.guard("be:inv.vault-write-sites", "static", "io table: every write/exec whose path resolves to config.VAULT/BOXES", vault_writes)
+        # which vault the command is pointed at: the real one only in new_box; a stand-in in dry_run
+        at = {fn: next(ast.unparse(v) for n in ast.walk(MODS["vault"].scope.funcs[fn][0][0]) if isinstance(n, ast.Dict)
+                       for k, v in zip(n.keys, n.values) if isinstance(k, ast.Constant) and k.value == "SHOEBOX_VAULT") for fn in ("new_box", "dry_run")}
+        # who asks vault.py to write: shoeboxes.py's two previews, which only put it in a token's plan (inside a function
+        # that _write runs), and the sweep when the server starts
+        writers = {"add_lines", "new_box", "sweep", "_put", "_cli_new"}
+        asks = sorted({f"{m.name}.{fn}: {n.attr}" for m in MODS.values() if m.name != "vault" for fn, defs in m.scope.funcs.items()
+                       for d, _, _ in defs for n in ast.walk(d) if isinstance(n, ast.Attribute) and dotted(n) == f"vault.{n.attr}" and n.attr in writers
+                       and not any(n in ast.walk(x) for x in ast.walk(d) if isinstance(x, (ast.FunctionDef, ast.Lambda)) and x is not d)})
+        planned = sorted({n.attr for d, _, _ in MODS["shoeboxes"].scope.funcs["_drop"] + MODS["shoeboxes"].scope.funcs["_adopt"] for n in ast.walk(d)
+                          if isinstance(n, ast.Attribute) and dotted(n) == f"vault.{n.attr}" and n.attr in writers})
+        ok = (w == ["vault._copy", "vault._put", "vault.sweep"] and cli == ["vault._cli_new"] and at["new_box"] == "str(config.VAULT)"
+              and at["dry_run"] == "str(vault)" and planned == ["add_lines", "new_box"] and asks == ["server.main: sweep", "shoeboxes.make: new_box"])
+        return ok, "vault.py alone writes; only a token's plan in shoeboxes.py asks it to", {
+            "write_sites": w, "command_run_in": cli, "command_pointed_at": at, "asked_for_directly": asks, "asked_for_in_a_plan": planned}
+    R.guard("be:inv.vault-write-sites", "static", "io table: every write/exec whose path resolves to config.VAULT/BOXES; ast: every call into "
+            "vault.py's writing functions, and whether it sits in a function kept for later", vault_writes)
 
     def cli_iso():
         iso = sb.shoebox_cli_isolation()
@@ -1052,11 +1028,6 @@ def static_checks(M):
             "reachable": iso["reachable"]}
     R.guard("be:shoebox-cli.isolated", "static", "ast of ~/.local/bin/shoebox: functions reachable from cmd_new, their write "
             "targets followed back to VAULT/STATE (env SHOEBOX_VAULT/SHOEBOX_STATE); the sandbox uses the real CLI only if so", cli_iso)
-
-    def preview_pure():
-        w = [r for r in rows if r["module"] == "links" and r["fn"] == "adopt_preview" and r["op"] in ("write", "exec")]
-        return not w, [], {"write_or_exec_sites_in_adopt_preview": [f"{r['op']}:{r['line']}" for r in w]}
-    R.guard("be:vault.preview-pure", "static", "io table: links.adopt_preview has no write or exec site", preview_pure)
 
     def atomic():
         out = {}
@@ -1080,13 +1051,13 @@ def static_checks(M):
     R.guard("be:atomic.writes", "static", "ast of families.save, the PUT /api/state branch, clap._text_vec", atomic)
 
     def no_fsync():
-        hits = sorted(f"{m.name}:{n.lineno}" for m in MODS.values() for n in ast.walk(m.tree)
+        hits = sorted(f"{m.name}:{n.lineno}" for m in MODS.values() if m.name != "vault" for n in ast.walk(m.tree)
                       if "sync" in (getattr(n, "attr", None) or getattr(n, "id", None) or "").lower())
         sites = sorted({f"{r['module']}.{r['fn']}" for r in rows if r["op"] == "write" and r["kind"] == "replace"
                         and r["node"] in ("store:data/decisions.json", "store:data/state.json")})
-        return not hits and sites == ["families.save", "server.api"], "no fsync call; both files end in tmp.replace", {
-            "sync_names_in_bounce": hits, "replace_sites": sites}
-    R.guard("be:finding.no-fsync", "static", "ast of every bounce module: no name or attribute containing 'sync'. Read from the "
+        return not hits and sites == ["families.save", "server.api"], "no fsync call outside vault.py; both files end in tmp.replace", {
+            "sync_names_outside_vault": hits, "replace_sites": sites}
+    R.guard("be:finding.no-fsync", "static", "ast of every bounce module but vault.py (notes are synced): no name or attribute containing 'sync'. Read from the "
             "code, not reproduced (that needs a power cut)", no_fsync)
 
     def traversal():
@@ -1099,7 +1070,7 @@ def static_checks(M):
                  "box_dir": [ast.unparse(n.test) for n in ast.walk(bd) if isinstance(n, ast.If)]}
         ok = ("base.resolve() not in p.parents and p != base.resolve()" in tests["static"]
               and "p.parent != d" in tests["vault_file"]
-              and any("d.parent != config.BOXES.resolve()" in t for t in tests["box_dir"])
+              and any("d.parent == config.BOXES.resolve()" in t for t in tests["box_dir"])
               and ".resolve()" in ast.unparse(st) and "resolve()" in ast.unparse(bd))
         return ok, "resolve() then a parent check in static(), the vault-file branch and vault.box_dir()", tests
     R.guard("be:server.traversal-guards", "static", "ast: if-tests in Handler.static, Handler.api (vault-file), vault.box_dir", traversal)
@@ -1558,129 +1529,15 @@ def _runtime_session(M, routes, info, work, data, trap, session):
             "status": st, "boxes": len(body or []), "fields_ok": keys}
     R.guard("be:rt.api.shoeboxes", "runtime", "GET /api/shoeboxes on the fixture vault", shoeboxes)
 
-    def drop():
-        before = lid_lines(vault)
-        st, res, _ = H.json("POST", f"/api/shoeboxes/{enc_box}/drop", {"file_id": pick["file"], "why": "arch check"})
-        after = lid_lines(vault)
-        added = [l for l in after if l not in before]
-        removed = [l for l in before if l not in after]
-        sec = after.index("## In the box")
-        nxt = next(i for i in range(sec + 1, len(after)) if after[i].startswith("## "))
-        in_section = bool(added) and any(sec < after.index(a) < nxt for a in added if not a.startswith("updated:"))
-        link_ok = any(urllib.parse.quote(paths[pick["file"]][0]) in a for a in added)
-        upd = [a for a in added if a.startswith("updated:")]
-        st2, res2, _ = H.json("POST", f"/api/shoeboxes/{enc_box}/drop", {"file_id": pick["file"], "why": "arch check"})
-        again_same = lid_lines(vault) == after
-        ok = (st == 200 and res.get("added") is True and len(added) == 2 and len(upd) == 1 and len(removed) == 1
-              and removed[0].startswith("updated:") and in_section and link_ok and res2.get("added") is False and again_same)
-        return ok, "one new line under In the box (file:// link) + updated bumped; a repeat drop changes nothing", {
-            "status": st, "added": res.get("added"), "new_lines": len(added) - len(upd), "updated_bumped": len(upd) == 1,
-            "other_lines_changed": len(removed) - 1, "in_section": in_section, "file_link": link_ok,
-            "repeat_added": res2.get("added"), "repeat_unchanged": again_same}
-    R.guard("be:rt.api.drop", "runtime", "POST /api/shoeboxes/<box>/drop twice; line diff of the fixture lid", drop)
-
-    def append():
-        before = lid_lines(vault)
-        st, res, _ = H.json("POST", f"/api/shoeboxes/{enc_box}/append", {"section": "Threads", "line": "- arch check thread"})
-        after = lid_lines(vault)
-        added = [l for l in after if l not in before]
-        now = dt.datetime.now()
-        upd = next(l for l in after if l.startswith("updated:"))
-        fresh = any(upd == f"updated: {(now - dt.timedelta(minutes=k)):%Y-%m-%d %H:%M}" for k in (0, 1))
-        sec = after.index("## Threads")
-        ok = st == 200 and res.get("added") is True and len(after) == len(before) + 1 and "- arch check thread" in added \
-            and after.index("- arch check thread") > sec and fresh
-        return ok, "one line at the end of the section; updated = now", {
-            "status": st, "lines_added": len(after) - len(before), "after_section_heading": after.index("- arch check thread") > sec,
-            "updated_is_now": fresh}
-    R.guard("be:rt.api.append", "runtime", "POST /api/shoeboxes/<box>/append; line diff of the fixture lid", append)
-
-    def new_box():
-        log_before = (vault / "LOG.md").read_text().count("\n## [")
-        boxes_before = {p.name for p in (vault / "Shoeboxes").iterdir()}
-        st, res, _ = H.json("POST", "/api/shoeboxes/new", {"title": "arch new box", "date": "2026-01-02"}, timeout=60)
-        boxes_after = {p.name for p in (vault / "Shoeboxes").iterdir()}
-        new = boxes_after - boxes_before
-        log_after = (vault / "LOG.md").read_text().count("\n## [")
-        cli_log = (work / "shoebox-state" / "shoebox.log").exists()
-        ok = st == 200 and new == {"20260102 arch new box"} and res and res.get("stage") == "seed" \
-            and log_after == log_before + 1 and cli_log
-        return ok, "the real `shoebox new` made one box and one LOG.md entry in the fixture; its log went to SHOEBOX_STATE", {
-            "status": st, "new_boxes": len(new), "log_entries_added": log_after - log_before, "stage": (res or {}).get("stage"),
-            "cli_log_in_sandbox_state": cli_log, "cli": info["shoebox_cli"]}
-    R.guard("be:rt.api.shoebox-new", "runtime", "POST /api/shoeboxes/new through the real shoebox CLI (SHOEBOX_STATE in the sandbox)", new_box)
-
-    def unpreviewed():
-        res, d = {}, tree_digest(vault)
-        for name, path, body in (
-                ("drop", f"/api/shoeboxes/{enc_box}/drop", {"file_id": pick["other"]}),
-                ("append", f"/api/shoeboxes/{enc_box}/append", {"section": "Threads", "line": "- arch unpreviewed"}),
-                ("new", "/api/shoeboxes/new", {"title": "arch unpreviewed", "date": "2026-01-04"})):
-            st, _, _ = H.json("POST", path, body, timeout=60)
-            d2 = tree_digest(vault)
-            res[name], d = {"status": st, "vault_changed": d2 != d}, d2
-        asked = sum(1 for _, p, _, _ in H.hits if p == "/api/adopt-preview")
-        return asked == 0 and all(r == {"status": 200, "vault_changed": True} for r in res.values()), \
-            "each write lands; no adopt-preview was sent to this server before", {**res, "previews_asked_before": asked}
-    R.guard("be:finding.preview-not-enforced", "runtime", "POST drop, append and new before any adopt-preview in the session; sha256 "
-            "of the fixture vault around each", unpreviewed)
-
-    def lid_race():
-        # a throwaway copy of the fixture box, so the other checks keep a whole one
-        src, dst = vault / "Shoeboxes" / sb.FIXTURE_BOX, vault / "Shoeboxes" / "20260105 arch race box"
-        shutil.copytree(src, dst)
-        lid = dst / f"{dst.name}.md"
-        (dst / f"{src.name}.md").rename(lid)
-        marker, n, lost, errors, wiped = "- arch text that was there before", 20, None, 0, None
-        lid.write_text(lid.read_text().rstrip("\n") + "\n" + marker + "\n")
-        try:
-            for rounds in range(1, 61):
-                lines, codes, before = [f"- arch race {rounds}-{i}." for i in range(n)], [], len(lid.read_text())
-                ts = [threading.Thread(target=lambda l=l: codes.append(H.json("POST", f"/api/shoeboxes/{urllib.parse.quote(dst.name)}/append",
-                                                                          {"section": "Threads", "line": l})[0])) for l in lines]
-                [t.start() for t in ts]
-                [t.join() for t in ts]
-                after = lid.read_text()
-                errors += sum(c != 200 for c in codes)
-                if lost is None:
-                    lost = sum(l not in after for l in lines)
-                if marker not in after:
-                    wiped = (rounds, before, len(after))
-                    break
-        finally:
-            shutil.rmtree(dst)
-        R.measure("m:lid.appends", n, "lines", "simultaneous POST append to one box, each with its own line")
-        R.measure("m:lid.lost", lost, "lines", "of the first batch, lines not in the lid afterwards (varies by run)")
-        R.measure("m:lid.errors", errors, "answers", "of all those appends, answers that were not 200")
-        if wiped:
-            R.measure("m:lid.wipe_batch", wiped[0], "batch", "first batch after which text from before it was gone (varies by run)")
-            R.measure("m:lid.wipe_before", wiped[1], "characters", "lid length before that batch")
-            R.measure("m:lid.wipe_after", wiped[2], "characters", "lid length after that batch")
-        return bool(lost) and wiped is not None and wiped[2] < wiped[1], "lines are lost, and in some batch text that was there before is gone too", {
-            "lost_of_first_batch": lost, "appends_per_batch": n, "not_200": errors, "older_text_gone_in_batch": wiped and wiped[0],
-            "chars_before_after": wiped and wiped[1:]}
-    R.guard("be:finding.lid-race", "runtime", "batches of 20 simultaneous POST append to a throwaway copy of the fixture box, until "
-            "text from before the batch is gone (60 batches at most)", lid_race)
-
-    def origin():
-        line = "- arch foreign origin"
-        st, _, _ = H.json("POST", f"/api/shoeboxes/{enc_box}/append", {"section": "Threads", "line": line},
-                          headers={"Origin": "https://example.com", "Host": "example.com", "Content-Type": "text/plain"})
-        wrote = line in lid_lines(vault)
-        return st == 200 and wrote, "200 and the line is in the lid", {"status": st, "line_written": wrote}
-    R.guard("be:finding.no-origin-check", "runtime", "POST append with Origin and Host example.com and Content-Type text/plain. "
-            "Tests the server only, not what a browser allows", origin)
-
-    def preview():
-        before_v, before_d = tree_digest(vault), (data / "decisions.json").read_bytes()
-        body = {"title": "arch preview", "date": "2026-01-03", "versions": [pick["file"]], "stems": [],
-                "projects": [pick["project"]], "star": pick["file"]}
-        st, res, _ = H.json("POST", "/api/adopt-preview", body)
-        same = tree_digest(vault) == before_v and (data / "decisions.json").read_bytes() == before_d
-        return (st == 200 and same and len(res["lines"]) == 2 and res["exists"] is False and res["cli"],
-                "200 with lines; fixture vault and decisions byte-identical",
-                {"status": st, "lines": len(res.get("lines", [])), "cli_lines": len(res.get("cli", [])), "vault_and_decisions_identical": same})
-    R.guard("be:rt.preview-no-write", "runtime", "POST /api/adopt-preview; sha256 of every fixture-vault file and decisions.json before/after", preview)
+    def shoebox_write():
+        before = tree_digest(vault)
+        s1, p, _ = H.json("POST", "/api/shoeboxes/preview", {"do": "drop", "box": sb.FIXTURE_BOX, "file_id": pick["file"], "why": "arch check"})
+        same = tree_digest(vault) == before
+        s2, w, _ = H.json("POST", "/api/shoeboxes/write", {"token": p["token"]})
+        there = p["writes"][0]["line"] in lid_lines(vault) and urllib.parse.quote(paths[pick["file"]][0]) in p["writes"][0]["line"]
+        return (s1, s2) == (200, 200) and same and there and len(w["written"]) == 1, "previewed, then written as shown", {
+            "status": [s1, s2], "preview_wrote_nothing": same, "line_there": there}
+    R.guard("be:rt.api.shoebox-write", "runtime", "POST /api/shoeboxes/preview and /write for one drop on the archive copy; the rest is in be:box.*", shoebox_write)
 
     def vault_file():
         st, h, raw, _ = H.req("GET", f"/api/vault-file?box={enc_box}&file=cover.png")
@@ -1699,25 +1556,12 @@ def _runtime_session(M, routes, info, work, data, trap, session):
             res[label] = {"status": st, "leaked": b"# Log" in raw or b"localhost" in raw or b"Fixture vault" in raw}
         file_side = [v for k, v in res.items() if k.startswith("file=")]
         R.measure("m:rt.bad_box_status", sorted({v["status"] for k, v in res.items() if k.startswith("box=")})[-1], "HTTP status",
-                  "status for a vault-file box name outside Shoeboxes/ (vault.box_dir raises FileNotFoundError)")
+                  "status for a vault-file box name outside Shoeboxes/")
         box_side = [v for k, v in res.items() if k.startswith("box=")]
         ok = all(v["status"] == 403 and not v["leaked"] for v in file_side) and all(
-            v["status"] >= 400 and not v["leaked"] for v in box_side)
-        return ok, "403 for a file outside the box; a box outside Shoeboxes/ refused", {
-            **res, "note": "a bad box name is refused by vault.box_dir raising FileNotFoundError, which the server answers 500"}
+            v["status"] == 404 and not v["leaked"] for v in box_side)
+        return ok, "403 for a file outside the box, 404 for a box that isn't one", res
     R.guard("be:rt.vault-file-traversal", "runtime", "GET /api/vault-file with ../, absolute and %2e paths in file= and box=", vault_trav)
-
-    def bad_box():
-        out = {}
-        for label, m, p, b in (("outside Shoeboxes/", "GET", "/api/vault-file?box=..&file=LOG.md", None),
-                               ("no such box", "GET", "/api/vault-file?box=no-such-box&file=cover.png", None),
-                               ("drop, no such box", "POST", "/api/shoeboxes/no-such-box/drop", {"file_id": pick["file"]})):
-            st, _, raw, _ = H.req(m, p, b)
-            out[label] = {"status": st, "leaked": b"# Log" in raw}
-        logged = "FileNotFoundError" in (work / "server.log").read_text(errors="replace")
-        return all(v == {"status": 500, "leaked": False} for v in out.values()) and logged, "500 each, from an uncaught "\
-            "FileNotFoundError", {**out, "FileNotFoundError_in_server_log": logged}
-    R.guard("be:finding.bad-box-status", "runtime", "vault-file with box=.. and a missing box; drop on a missing box; server.log", bad_box)
 
     # ---- reveal / open-als → the stub
     def opens():
@@ -1779,42 +1623,6 @@ def _runtime_session(M, routes, info, work, data, trap, session):
             "log_lines_FileNotFoundError_state.tmp": cause}
     R.guard("be:finding.state-put-race", "runtime", "the same 40 simultaneous PUTs: answers, and the traceback in the sandbox's "
             "server.log", state_race_finding)
-
-    def any_method():
-        paths_of = {"/api/files/<id>": f"/api/files/{pick['file']}", "/api/audio/<id>": f"/api/audio/{pick['file']}",
-                    "/api/peaks/<id>": f"/api/peaks/{pick['file']}", "/api/vault-file": f"/api/vault-file?box={enc_box}&file=cover.png"}
-        listed = next((f["detail"] for f in M.findings if f["id"] == "finding:any-method"), "")
-        st0 = (data / "state.json").read_bytes()
-        v0, res, not_listed = tree_digest(vault), {}, []
-        anyr = [r["path"] for r in routes if r["any_method"]]
-        for p in anyr:
-            url, hd = paths_of.get(p, p), {"Range": "bytes=0-99"}
-            g = H.req("GET", url, headers=hd)
-            res[p] = all((x := H.req(m, url, headers=hd))[0] == g[0] and x[2] == g[2] for m in ("DELETE", "POST"))
-            if not re.search(re.escape(p) + r"(?![\w/<-])", listed):
-                not_listed.append(p)
-        same = (data / "state.json").read_bytes() == st0 and tree_digest(vault) == v0
-        R.measure("m:routes.any_method", len(anyr), "routes", "routes whose branch in Handler.api never tests the method (ast), each "
-                  "confirmed with DELETE and POST")
-        return bool(anyr) and all(res.values()) and same and not not_listed, "DELETE and POST answer exactly as GET; nothing changes", {
-            "same_answer": res, "state_and_vault_unchanged": same, "not_named_in_the_finding": not_listed}
-    R.guard("be:finding.any-method", "runtime", "routes with no method test (ast), each sent GET, DELETE and POST", any_method)
-
-    def unread_body():
-        inner = b"GET /api/no-such-thing HTTP/1.1\r\nHost: x\r\n\r\n"
-        s_ = socket.create_connection(("127.0.0.1", port), timeout=2)
-        s_.sendall(f"POST /api/peaks/{pick['file']} HTTP/1.1\r\nHost: x\r\nContent-Length: {len(inner)}\r\n\r\n".encode() + inner)
-        got = b""
-        try:
-            while chunk := s_.recv(65536):
-                got += chunk
-        except OSError:
-            pass
-        s_.close()
-        codes = [int(c) for c in re.findall(rb"HTTP/1\.1 (\d{3}) ", got)]
-        R.measure("m:rt.unread_body_answers", len(codes), "answers", "HTTP responses to one POST /api/peaks/<id> whose body is itself a request")
-        return codes == [200, 404] and b"unknown endpoint" in got, "two answers to one request: the second is for the body", {"statuses": codes}
-    R.guard("be:finding.unread-body", "runtime", "raw socket: one POST whose body is the text of another request", unread_body)
 
     # ---- families
     st, fam, _ = H.json("GET", "/api/families")
@@ -1896,23 +1704,22 @@ def _runtime_session(M, routes, info, work, data, trap, session):
                 "status": st, "rejected": r.get("rejected"), "rebound": r.get("rebound"), "left_family": moved, "rest_whole": rest_whole}
     R.guard("be:rt.api.split", "runtime", "POST /api/split on the newest version of a 3+ file family (decisions.json restored after)", split)
 
-    def star_title_adopted():
+    def star_title():
         F = multi[0]
         f0 = F["members"][0]
         s1, _, _ = H.json("POST", "/api/star", {"family": F["members"], "file": f0})
         s2, _, _ = H.json("POST", "/api/title", {"family": F["id"], "title": "arch check title"})
-        s3, _, _ = H.json("POST", "/api/adopted", {"family": F["id"], "box": sb.FIXTURE_BOX})
         _, f1, _ = H.json("GET", "/api/families")
         G = next(x for x in f1["families"] if x["id"] == F["id"])
-        got = {"star": G["star"] == f0, "title": G["title"] == "arch check title", "adopted": (G["adopted"] or {}).get("box") == sb.FIXTURE_BOX}
+        got = {"star": G["star"] == f0, "title": G["title"] == "arch check title"}
         H.json("POST", "/api/star", {"family": F["members"]})
         H.json("POST", "/api/title", {"family": F["id"], "title": ""})
         _, f2, _ = H.json("GET", "/api/families")
         G2 = next(x for x in f2["families"] if x["id"] == F["id"])
         cleared = G2["star"] is None and G2["title"] == G2["auto_title"]
-        return [s1, s2, s3] == [200, 200, 200] and all(got.values()) and cleared, "each shows up in /api/families; star and title clear", {
-            "status": [s1, s2, s3], **got, "cleared": cleared}
-    R.guard("be:rt.api.star-title-adopted", "runtime", "POST /api/star, /api/title, /api/adopted, then /api/families", star_title_adopted)
+        return [s1, s2] == [200, 200] and all(got.values()) and cleared, "each shows up in /api/families; star and title clear", {
+            "status": [s1, s2], **got, "cleared": cleared}
+    R.guard("be:rt.api.star-title", "runtime", "POST /api/star, /api/title, then /api/families", star_title)
 
     def rules():
         s0, g0, _ = H.json("GET", "/api/rules")
@@ -2258,11 +2065,12 @@ def main():
             traceback.print_exc()
             R.check("be:rt.session", False, "runtime", "the runtime session ran to the end", "no exception", f"{type(e).__name__}: {e}"[:300])
         import library_checks
-        for name in library_checks.SESSIONS:
+        import shoebox_checks
+        for checks, name in [(c, n) for c in (library_checks, shoebox_checks) for n in c.SESSIONS]:
             try:
-                library_checks.run(R, [name])
+                checks.run(R, [name])
             except Exception as e:  # noqa: BLE001
-                R.check(f"be:lib.session-{name}", False, "runtime", "the session ran to the end", "no exception", f"{type(e).__name__}: {e}"[:300])
+                R.check(f"be:session.{name}", False, "runtime", "the session ran to the end", "no exception", f"{type(e).__name__}: {e}"[:300])
         # privacy needs a copy of the index; the sandbox is gone unless --keep, so use a fresh read-only copy
     import tempfile
     tmpd = Path(tempfile.mkdtemp(prefix="mnemosyne-privacy-", dir=os.environ.get("TMPDIR")))

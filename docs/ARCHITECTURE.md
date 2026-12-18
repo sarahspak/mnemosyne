@@ -27,14 +27,15 @@ bounce/    the Python back end (run each script with `uv run python -m bounce.<n
   embed.py         CLAP embeddings, the CLAP map and neighbours → data/clap/
   clap.py          the CLAP map and text search for the server; starts clap_helper.py
   clap_helper.py   long-lived process that turns search words into CLAP vectors
-  links.py         evidence → links between files (build_links, fp_conf, fix_offsets, adopt_preview)
+  links.py         evidence → links between files (build_links, fp_conf, fix_offsets)
   families.py      links + the user's decisions → families, the "same song?" queue, join, split, star, title, rules
-  vault.py         reads shoeboxes; the only code that writes to the vault
+  vault.py         reads shoeboxes; the only code that writes to the vault: one write at a time, each note replaced whole
+  shoeboxes.py     what a write would be (the preview) and its one-time token; writes only what was previewed
   migrate.py       one-time move of the prototype-era data folders (safe to re-run)
   server.py        the HTTP server: the API under /api/ and the static files in web/
 web/       the front end
   index.html  app.js  store.js  lib.js  library.js (the first screen and the folder dialog)
-  map.js  player.js  search.js  islands.js  list.js  panel.js  queue.js  timeline.js  rules.js
+  writes.js (the Adopt and drop sheets)  map.js  player.js  search.js  islands.js  list.js  panel.js  queue.js  timeline.js  rules.js
   style.css  map.css  panels.css  timeline.css  library.css  vendor/d3-7.9.0.min.js
 tools/cdp.mjs   drives headless Chrome for tests
 tools/demo_library.py  tools/screenshots.mjs   an invented library, and the README's pictures of it
@@ -65,7 +66,10 @@ Each folder is a **library** with its own copy of everything in the table below,
 decisions. A library's files are in `data/libraries/<id>/`; an archive from before 2026-12-17 stays directly in `data/`
 (`dir: "."`). `bounce/library.py` describes the API and the job: it reads the new folder as child processes, makes it
 current only when that worked, then restarts the server in place so that no module keeps old paths. The server refuses
-these requests from another website; the older routes don't check that yet.
+every request that changes something when it comes from another website.
+
+An optional `"own_names": ["…"]` in `settings.json` lists words that turn up in the user's file names but say nothing about a
+song, such as their own name. `names.py` skips them when it works out titles.
 
 | Path | What's in it | Made by |
 | --- | --- | --- |
@@ -129,9 +133,8 @@ Files, audio and the vault:
 | `GET audio/<id>` | the audio (HTTP Range, so the player can seek); AIFF is served as a cached WAV |
 | `GET peaks/<id>` | 1200 waveform peaks, 0–255 |
 | `GET shoeboxes` | every box: stage, bpm, key, feeling, items, linked file paths |
-| `POST shoeboxes/new` | `{title, date?, ableton?[]}`: runs the `shoebox new` command |
-| `POST shoeboxes/<box>/drop` | `{file_id, why?}`: one line under "In the box" |
-| `POST shoeboxes/<box>/append` | `{section, line}`: one line at the end of a section |
+| `POST shoeboxes/preview` | `{do: "drop", box, file_id, why?}` or `{do: "adopt", family, title, date, …}` → `{token, box, writes: [{section, line, there}]}`; writes nothing |
+| `POST shoeboxes/write` | `{token}`: writes exactly what that preview said, once. 410: the token is used, unknown or over 15 minutes old. 409: the box came or went since. 500: what was written and what wasn't |
 | `GET vault-file?box=&file=` | a file inside a box (e.g. its cover) |
 | `POST reveal/<id>` | shows the bounce in Finder |
 | `POST open-als/<id>` | opens the matched Ableton set in Live |
@@ -151,8 +154,6 @@ Families (`bounce/families.py`):
 | `GET rules` | `{rules: [{id, from, to, created, n_files, keys}]}` |
 | `POST rules` | `{from, to}` |
 | `POST rules/delete` | `{id}` |
-| `POST adopt-preview` | the exact lines Adopt would write (the new box's lid, then the appended lines) |
-| `POST adopted` | `{family, box}`: remembers that a family became a box |
 
 CLAP (`bounce/clap.py`):
 

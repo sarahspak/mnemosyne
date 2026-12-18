@@ -184,8 +184,8 @@ BUILD_REFUSALS = {
     "results-missing": (lambda d: (d / "results/frontend.json").unlink(), "fe:modules is not in any results file"),
     "group-cycle": (lambda d: _set(m_be(d), lambda m: node(m, "grp:context.mac").update(group="grp:context.repo")),
                     "group cycle"),
-    "area-heading-without-finding": (lambda d: _set(lay(d), lambda l: l["pages"]["findings"]["_areas"].update(
-        vault={"x": 400, "y": 90, "w": 200})), "'vault' must be the area of a finding here"),
+    "area-heading-unknown": (lambda d: _set(lay(d), lambda l: l["pages"]["findings"]["_areas"].update(
+        weather={"x": 400, "y": 90, "w": 200})), "'weather' must be one of"),
     "finding-without-area": (lambda d: _set(m_be(d), lambda m: m["findings"][0].pop("area")), 'a finding needs "area"'),
     "finding-on-wrong-page": (lambda d: _set(m_be(d), lambda m: m["findings"][0].update(pages=["data"])),
                               'a finding needs "area"'),
@@ -223,6 +223,8 @@ RENDER_REFUSALS = {
         exit="R@0.3", entry="L@0.3", via=[])), "edge:py:server->py:clap runs through py:families"),
     "strangers-on-one-line": (lambda d: _set(lay(d), lambda l: l["pages"]["backend"]["edge:py:server->py:clap"].update(
         via=[470])), "have no end in common"),
+    "label-hides-own-turn": (lambda d: _set(lay(d), lambda l: l["pages"]["backend"][
+        "edge:py:families->store:data/decisions.json"].update(label_pos=0.12)), "hides a turn of its own line"),
     "label-over-box": (lambda d: _set(lay(d), lambda l: l["pages"]["context"]["grp:context.repo"].update(x=230)),
                        "the label of edge:ext:browser->proc:server covers"),
 }
@@ -273,6 +275,10 @@ def main():
     code, out = build(GOOD)
     print(f"{'PASS' if code == 0 else 'FAIL'}  good fixture builds: {out.strip().splitlines()[-1]}")
     ok_all &= code == 0
+    drawn = (GOOD / "out.drawio").read_text() if code == 0 else ""
+    good = 'id="findings._area.data"' in drawn and 'id="findings._area.vault"' not in drawn
+    print(f"{'PASS' if good else 'FAIL'}  an area with no findings gets no heading")
+    ok_all &= good
     code, out = validate(GOOD, ())
     good = code == 2 and ("pass  export" in out) == DRAWIO.exists()
     print(f"{'PASS' if good else 'FAIL'}  good fixture validates (exit {code}: INCOMPLETE, the verifiers are skipped"

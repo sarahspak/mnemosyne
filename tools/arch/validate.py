@@ -20,7 +20,8 @@ In order:
   5. exports every page with the draw.io desktop CLI to SVG and PNG in docs/architecture/export/ (skipped, and
      reported as SKIPPED, if draw.io isn't installed), and checks what draw.io really drew: every label is in its
      own cell; no line runs through a box, a heading, the legend or another edge's label; two edges share a line
-     only if they are the same kind, share an end and aren't dashed; no edge label covers a box or another label;
+     only if they are the same kind, share an end and aren't dashed; no edge label covers a box, another label or a turn of
+     its own line;
   6. writes the report: a summary, then one table per page with each element's claim, evidence file:line,
      checks, method, observed value and status.
 
@@ -462,6 +463,8 @@ def check_svg(p, svg, fails, stats):
             fails.append(f"export {name}: {c.name}: no line drawn")
             continue
         stats["routes"] += 1
+        if lab and any(lab[0] < x < lab[0] + lab[2] and lab[1] < y < lab[1] + lab[3] for x, y in route[1:-1]):
+            fails.append(f"export {name}: the label of {c.name} hides a turn of its own line")
         for s, rect in solid:
             if any(hits(a, b, rect) for a, b in zip(route, route[1:])):
                 fails.append(f"export {name}: {c.name} runs through {s.name}")

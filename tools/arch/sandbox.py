@@ -10,7 +10,8 @@
 
 What `up` does (docs/architecture/CONTRACT.md, "The sandbox"):
   - copies data/ to DIR/data (the real data/ is only read). If there's an index at its top (the first folder used),
-    that library is the sandbox's current one, whatever is in use in the app; then runs bounce.migrate on the copy;
+    that library is the sandbox's current one, whatever is in use in the app; then runs bounce.migrate on the copy.
+    It keeps the settings' own_names, which the index was read with (none there yet: SANDBOX_OWN_NAMES="name ...");
   - puts a stub `osascript` on PATH, so POST /api/library/choose never opens a window: it logs to DIR/choose.log, waits
     while DIR/choose-wait exists, then answers the path in DIR/choose.txt, or "User canceled" if there is none;
   - makes small folders of synthetic audio in DIR/audio (see AUDIO) to choose from;
@@ -489,6 +490,27 @@ printf '\\n' >> "{log}"
 exit 0
 """
 
+WRAP_SHOEBOX = '''"""sandbox wrapper: runs the {mode} `shoebox` command, and can be told to fail. For this sandbox's vault only (a
+preview runs the command on a stand-in, which always works), {work}/shoebox-fail says how:
+  box    the command fails before it makes anything
+  half   it makes the box, then fails
+  lines  it works, but the new box's folder can't be written to afterwards"""
+import os, pathlib, subprocess, sys
+work = pathlib.Path({work!r})
+flag = work / "shoebox-fail"
+how = flag.read_text().strip() if flag.exists() and os.environ.get("SHOEBOX_VAULT") == str(work / "vault") else ""
+if how == "box":
+    sys.exit("shoebox: told to fail")
+r = subprocess.run([sys.executable, {cli!r}, *sys.argv[1:]], capture_output=True, text=True)
+sys.stderr.write(r.stderr)
+if how == "half":
+    sys.exit("shoebox: told to fail halfway")
+sys.stdout.write(r.stdout)
+if how == "lines" and r.returncode == 0:
+    os.chmod(pathlib.Path(r.stdout.strip().splitlines()[-1]).parent, 0o555)
+sys.exit(r.returncode)
+'''
+
 STUB_OSASCRIPT = """#!/bin/sh
 # sandbox stub for `osascript`: stands in for the Mac's folder window, opens nothing
 echo open >> "{work}/choose.log"
@@ -615,8 +637,10 @@ def prepare(work=None, fresh=False):
         (work / "data").mkdir()
     else:
         shutil.copytree(REAL_DATA, work / "data", symlinks=True)
-        if (work / "data/archive.sqlite").exists():
-            (work / "data/settings.json").unlink(missing_ok=True)
+        settings = work / "data/settings.json"
+        if (work / "data/archive.sqlite").exists() and settings.exists():
+            own = json.loads(settings.read_text()).get("own_names") or os.environ.get("SANDBOX_OWN_NAMES", "").split()
+            settings.write_text(json.dumps({"own_names": own})) if own else settings.unlink()
     make_audio(work / "audio")
     make_fixture_vault(work / "vault", work / "data/archive.sqlite")
     (work / "bin").mkdir()
@@ -636,6 +660,7 @@ def prepare(work=None, fresh=False):
         p.write_text(STUB_SHOEBOX)
         p.chmod(0o755)
         cli["path"] = str(p)
+    (work / "bin/shoebox.py").write_text(WRAP_SHOEBOX.format(mode=cli["mode"], work=str(work), cli=cli["path"]))
     snap = snapshot(T7_AUDIO)
     (work / "t7-before.json").write_text(json.dumps(snap))
     info = {"work": str(work), "data": str(work / "data"), "vault": str(work / "vault"),
@@ -651,7 +676,6 @@ def prepare(work=None, fresh=False):
 
 def server_env(work, port=None, extra=None):
     work = Path(work)
-    info = json.loads((work / "sandbox.json").read_text())
     env = {k: v for k, v in os.environ.items() if not k.startswith("BOUNCE_")}
     env.update({
         "PATH": f"{work / 'bin'}:{os.environ.get('PATH', '/usr/bin:/bin')}",
@@ -662,8 +686,7 @@ def server_env(work, port=None, extra=None):
     env.pop("SHOEBOX_VAULT", None)
     if port is not None:
         env["BOUNCE_PORT"] = str(port)
-    if info.get("shoebox_cli") == "stub":
-        env["BOUNCE_SHOEBOX_CLI"] = info["shoebox_cli_path"]
+    env["BOUNCE_SHOEBOX_CLI"] = str(work / "bin/shoebox.py")
     env.update(extra or {})
     return env
 
@@ -753,6 +776,7 @@ def down(work, keep=False):
            "files_checked": len(after["files"]), "changed": changed,
            "stopped": res["stopped"], "orphans": res["orphans"]}
     if not keep:
+        subprocess.run(["chmod", "-R", "u+w", str(work)], check=False)      # a check may have left a folder read-only
         shutil.rmtree(work)
         out["removed"] = str(work)
     return out

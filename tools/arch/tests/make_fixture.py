@@ -327,7 +327,7 @@ layout = {"pages": {
     },
     "findings": {
         "_page": PAGE(1400, 400),
-        "_areas": {"data": {"x": 40, "y": 90, "w": 300}},
+        "_areas": {"data": {"x": 40, "y": 90, "w": 300}, "vault": {"x": 500, "y": 90, "w": 300}},  # vault has none
         "finding:state-race": R(40, 120, 420, 80),
     },
 }}

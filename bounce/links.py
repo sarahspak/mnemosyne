@@ -13,9 +13,8 @@ import json
 import math
 import re
 from collections import Counter, defaultdict
-from pathlib import Path
 
-from . import config, vault
+from . import config
 
 JOIN = 0.5
 TYPE_RANK = {"twin": 0, "stem-of": 1, "version": 2, "shared-section": 3, "same-project": 4}
@@ -183,39 +182,3 @@ def fix_offsets(links, fp_pairs):
             L["offset"] = m["offset"] if m["a"] == L["a"] else -m["offset"]
         else:
             L.pop("offset", None)
-
-
-def adopt_preview(files, body):
-    """The exact lines Adopt would write: shoebox new (lid + Production + LOG.md), then appended lines."""
-    by_id = {f["id"]: f for f in files}
-    title = (body.get("title") or "").strip() or "untitled"
-    date = body["date"]
-    projects = [p for p in body.get("projects", []) if p]
-    safe = re.sub(r'[\\/:#^\[\]|*"<>?]', "-", title).strip()
-    box = f"{date.replace('-', '')} {safe}"
-    exists = (config.BOXES / box).exists()
-    cli = [f"Shoeboxes/{box}/{box}.md  (new lid, stage: seed)"]
-    for p in projects:
-        pp = Path(p)
-        sets = sorted(pp.glob("*.als"))
-        main = next((x for x in sets if x.stem == pp.name.rsplit(" Project", 1)[0]), sets[0] if sets else None)
-        links = ([f"[open in Live]({vault.file_url(main)})"] if main else []) + [f"[folder]({vault.file_url(pp)}/)"]
-        cli.append(f"frontmatter  ableton: \"{p}\"")
-        cli.append(f"## Production  ←  - {pp.name} · " + " · ".join(links))
-    how = (f"Made automatically for the new Ableton project `{Path(projects[0]).name}`." if projects
-           else "Made by hand with `shoebox new`.")
-    cli.append(f"LOG.md  ←  ## [{dt.date.today():%Y-%m-%d}] shoebox | {box}")
-    cli.append(f"LOG.md  ←  - Created [[{box}]] in `Shoeboxes/`. {how}")
-    lines = []
-    for fid in body.get("versions", []):
-        f = by_id[fid]
-        lines.append({"section": "Production", "line": f"- {f['name']} · [bounce]({vault.file_url(f['path'])})"})
-    for fid in body.get("stems", []):
-        f = by_id[fid]
-        lines.append({"section": "Production", "line": f"- {f['name']} · [stem]({vault.file_url(f['path'])})"})
-    if body.get("star") in by_id:
-        f = by_id[body["star"]]
-        lines.append({"section": "Production",
-                      "line": f"- ★ best version: {f['name']} (starred, {dt.date.today():%Y-%m-%d})"})
-    return {"box": box, "exists": exists, "title": title, "date": date, "projects": projects,
-            "cli": cli, "lines": lines}

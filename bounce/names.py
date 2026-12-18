@@ -5,6 +5,8 @@ Rough on purpose. Every field says where it came from so the app can show confid
 import datetime as dt
 import re
 
+from . import config
+
 AUDIO_EXT = {".wav", ".mp3", ".aif", ".aiff", ".flac", ".m4a", ".ogg"}
 MONTHS = {m: i for i, m in enumerate(
     ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
@@ -34,8 +36,9 @@ PHRASES = {r"drum[ _]?n[ _]?bass": "dnb", r"spoken[ _]word": "spoken word", r"tw
 
 VERSION_WORDS = {"update", "updated", "final", "fixed", "new", "newdrums", "edit", "edits", "alt", "arrange",
                  "rework", "mix", "finalmix", "draft", "rlybad", "fail", "bit", "attempt", "copy"}
+# words that name nothing; with the user's own names (settings.json, "own_names"), which turn up in file names too
 FILLER = {"the", "a", "of", "and", "my", "n", "to", "with", "w", "in", "for", "on", "bpm", "or",
-          "audio", "track", "song", "something", "random", "type", "style", "part", "all", "sarah"}
+          "audio", "track", "song", "something", "random", "type", "style", "part", "all"} | config.OWN_NAMES
 
 DATE8 = re.compile(r"(?<!\d)(20[0-3]\d)(0[1-9]|1[0-2])([0-2]\d|3[01])(?!\d)")
 DATE_DMY_WORD = re.compile(r"(?<![a-z\d])(\d{1,2})(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)(\d{2})(?!\d)")

@@ -8,20 +8,22 @@
   GET  /api/audio/<id>               the audio itself (HTTP Range, so <audio> can seek)
   GET  /api/peaks/<id>               1200 waveform peaks, 0–255
   GET  /api/shoeboxes                every box: stage, bpm, key, feeling, items, linked file paths
-  POST /api/shoeboxes/new            {title, date?, ableton?[]}       → runs `shoebox new`
-  POST /api/shoeboxes/<box>/drop     {file_id, why?}                  → one line under "In the box"
-  POST /api/shoeboxes/<box>/append   {section, line}                  → one line at the end of a section
+  POST /api/shoeboxes/preview        what a drop or an adopt would write → {token, ...} (shoeboxes.py)
+  POST /api/shoeboxes/write          {token} → does exactly that, once
   GET  /api/vault-file?box=&file=    a file inside a box (e.g. its cover image)
   POST /api/reveal/<id>              show the file in Finder
   POST /api/open-als/<id>            open the matched Ableton set in Live
   GET/PUT /api/state                 UI state {islands, searches} in data/state.json
   families (families.py):  GET families, GET queue, GET rules,
-                           POST decide, join, split, star, title, rules, rules/delete, adopt-preview, adopted
+                           POST decide, join, split, star, title, rules, rules/delete
   CLAP (clap.py):          GET map, POST search, GET search/status
   the folder (library.py): GET library, POST library/choose, library/check, library/open, library/cancel
 
 With no folder chosen yet the GETs answer empty and writes are refused (409). A write that names another folder's
 library in X-Mnemosyne-Library (a page from before a switch) is refused too, so two folders' data never mix.
+
+Every request goes through route() first: its body is read, whatever it is (or it would be taken for the next request);
+one that changes something must come from a page this server sent, and be JSON; and a path answers only its own methods.
 """
 import errno
 import json
@@ -39,11 +41,21 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import clap, config, families, library, scan, vault
+from . import clap, config, families, library, scan, shoeboxes, vault
 
 JSON_FIELDS = ("dates", "tokens", "type_words")
 AUDIO_TYPES = {"wav": "audio/wav", "mp3": "audio/mpeg", "aif": "audio/aiff", "aiff": "audio/aiff",
                "flac": "audio/flac", "m4a": "audio/mp4", "ogg": "audio/ogg"}
+# path under /api/ -> the methods it answers ("*": an id)
+METHODS = {
+    "files": "GET", "files/*": "GET", "audio/*": "GET", "peaks/*": "GET", "vault-file": "GET",
+    "reveal/*": "POST", "open-als/*": "POST", "state": "GET PUT", "map": "GET", "search": "POST", "search/status": "GET",
+    "shoeboxes": "GET", "shoeboxes/preview": "POST", "shoeboxes/write": "POST",
+    "library": "GET", "library/choose": "POST", "library/check": "POST", "library/open": "POST", "library/cancel": "POST",
+    "families": "GET", "queue": "GET", "rules": "GET POST", "decide": "POST", "join": "POST", "split": "POST",
+    "star": "POST", "title": "POST", "rules/delete": "POST",
+}
+MAX_BODY = 64 << 20
 
 _writes = threading.Condition()          # guards the two below: no write is cut off when the server starts again
 _open = {"writes": 0, "closing": False}
@@ -111,21 +123,25 @@ class Handler(BaseHTTPRequestHandler):
             sys.stderr.write("%s %s\n" % (self.command, self.path[:120]))
 
     # helpers
-    def send_json(self, obj, status=200):
+    def send_json(self, obj, status=200, headers=()):
         body = json.dumps(obj, default=str).encode()
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        for k, v in headers:
+            self.send_header(k, v)
         self.end_headers()
-        self.wfile.write(body)
+        if self.command != "HEAD":
+            self.wfile.write(body)
 
     def send_bytes(self, body, ctype, status=200):
         self.send_response(status)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
-        self.wfile.write(body)
+        if self.command != "HEAD":
+            self.wfile.write(body)
 
     def send_file(self, path, ctype=None, cache=False):
         path = Path(path)
@@ -169,15 +185,14 @@ class Handler(BaseHTTPRequestHandler):
             except (BrokenPipeError, ConnectionResetError):
                 pass
 
-    def body(self):
-        n = int(self.headers.get("Content-Length") or 0)
-        if not n:
+    def read_body(self):
+        """The request's whole body, so the next request on this connection starts clean; None if there's no telling
+        where it ends (the connection is then closed)."""
+        n = self.headers.get("Content-Length", "0").strip()
+        if self.headers.get("Transfer-Encoding") or not n.isdecimal() or int(n) > MAX_BODY:
+            self.close_connection = True
             return None
-        raw = self.rfile.read(n)
-        try:
-            return json.loads(raw)
-        except ValueError:
-            return raw
+        return self.rfile.read(int(n))
 
     def static(self, base, rel):
         p = (base / rel).resolve()
@@ -212,22 +227,27 @@ class Handler(BaseHTTPRequestHandler):
     def route(self, method):
         url = urllib.parse.urlparse(self.path)
         path, query = url.path, dict(urllib.parse.parse_qsl(url.query))
-        writing = method not in ("GET", "HEAD") and not path.startswith("/api/library")
+        raw = self.read_body()
+        if raw is None:
+            return self.send_json({"error": "That request's length can't be read, or is too much."}, 400, [("Connection", "close")])
+        no, body = self.refusal(method, path, raw)
+        if no:
+            return self.send_json(*no)
+        writing = method != "GET" and not path.startswith("/api/library")
         if writing:
             with _writes:
                 closing = _open["closing"]
                 _open["writes"] += not closing
             if closing:
-                self.body()
-                return self.send_json({"error": "The app is switching folders. Try again in a moment."}, 503)
+                return self.send_json({"error": "The app is stopping, or switching folders. Try again in a moment."}, 503)
         try:
             if path.startswith("/api/"):
-                return self.api(method, path[5:], query)
-            if method not in ("GET", "HEAD"):
-                return self.send_json({"error": "method"}, 405)
+                return self.api(method, path[5:].strip("/"), query, body)
             if path == "/":
                 return self.send_file(config.WEB / "index.html")
             return self.static(config.WEB, urllib.parse.unquote(path.lstrip("/")))
+        except vault.NoBox as e:
+            return self.send_json({"error": str(e)}, 404)
         except Exception as e:
             traceback.print_exc()
             try:
@@ -241,38 +261,50 @@ class Handler(BaseHTTPRequestHandler):
                     _writes.notify_all()
 
     def from_this_app(self):
-        """Is this request from a page this server sent? (Host and Origin, so another site's page can't call it)"""
+        """Is this request from a page this server sent? (Host and Origin, so another site's page can't change anything)"""
         port = self.server.server_port
         hosts = {f"{h}:{port}" for h in ("localhost", "127.0.0.1")}
         origin = self.headers.get("Origin")
         return self.headers.get("Host") in hosts and (origin is None or origin in {f"http://{h}" for h in hosts})
 
-    def refusal(self, method, path):
-        """Why a write can't be taken now: (status, object), or None."""
+    def refusal(self, method, path, raw):
+        """((answer, status, headers) or None, the body): everything that can be wrong before a route is asked."""
+        body = None
+        if method != "GET":
+            if not self.from_this_app():
+                return ({"error": "Only the app's own page can change anything."}, 403), None
+            if raw and self.headers.get_content_type() != "application/json":
+                return ({"error": "Send JSON (Content-Type: application/json)."}, 415), None
+            try:
+                body = json.loads(raw) if raw else None
+            except ValueError:
+                return ({"error": "That isn't JSON."}, 400), None
+        if not path.startswith("/api/"):
+            return (({"error": "method"}, 405, [("Allow", "GET, HEAD")]) if method != "GET" else None), body
+        path = path[5:].strip("/")
+        allowed = METHODS.get(path) or METHODS.get(path.split("/")[0] + "/*" if path.count("/") == 1 else "")
+        if not allowed:
+            return ({"error": "unknown endpoint"}, 404), None
+        if method not in allowed.split():
+            return ({"error": f"{path} doesn't answer {method}"}, 405, [("Allow", allowed.replace(" ", ", "))]), None
         theirs = self.headers.get("X-Mnemosyne-Library")
-        if theirs and theirs != config.LIBRARY:
-            return 409, {"error": "The app has switched to another folder. Reload the page.", "other_library": True}
-        if not config.LIBRARY and (path == "state" or path in families.POST_ROUTES):
-            return 409, {"error": "Choose a folder first."}
-        return None
+        if method != "GET" and not path.startswith("library/"):
+            if theirs and theirs != config.LIBRARY:
+                return ({"error": "The app has switched to another folder. Reload the page.", "other_library": True}, 409), None
+            if not config.LIBRARY and (path == "state" or path in families.POST_ROUTES):
+                return ({"error": "Choose a folder first."}, 409), None
+        return None, body
 
     def reply(self, res):
         """A module's answer: an object, or (status, object)."""
         status, obj = res if isinstance(res, tuple) else (200, res)
         return self.send_json(obj, status)
 
-    def api(self, method, path, query):
-        path = path.strip("/")
+    def api(self, method, path, query, body):
         parts = path.split("/")
         head = parts[0]
         if head == "library":
-            body = self.body() if method == "POST" else None
-            if method == "POST" and not self.from_this_app():
-                return self.send_json({"error": "Only the app's own page can change the folder."}, 403)
             return self.reply(library.handle(method, path, body))
-        if method in ("POST", "PUT") and self.refusal(method, path):
-            self.body()
-            return self.reply(self.refusal(method, path))
         if head == "files" and len(parts) == 1:
             return self.send_json(all_files(query.get("missing") == "1"))
         if head == "files" and len(parts) == 2:
@@ -295,14 +327,14 @@ class Handler(BaseHTTPRequestHandler):
             r = db().execute("SELECT peaks FROM peaks WHERE file_id=?", (parts[1],)).fetchone()
             return self.send_bytes(r["peaks"].encode(), "application/json") if r else self.send_json([], 404)
         if head == "shoeboxes":
-            return self.shoeboxes(method, parts[1:], query)
+            return self.reply(shoeboxes.handle(method, path, body, all_files))
         if head == "vault-file":
             d = vault.box_dir(query.get("box", ""))
             p = (d / query.get("file", "")).resolve()
             if p.parent != d:
                 return self.send_json({"error": "forbidden"}, 403)
             return self.send_file(p)
-        if head in ("reveal", "open-als") and method == "POST":
+        if head in ("reveal", "open-als"):
             r = db().execute("SELECT path, ableton_als FROM files WHERE id=?", (parts[1],)).fetchone()
             if not r:
                 return self.send_json({"error": "no such file"}, 404)
@@ -316,39 +348,19 @@ class Handler(BaseHTTPRequestHandler):
             if method == "PUT":
                 p.parent.mkdir(parents=True, exist_ok=True)
                 tmp = p.with_suffix(".tmp")
-                tmp.write_text(json.dumps(self.body(), indent=1))
+                tmp.write_text(json.dumps(body, indent=1))
                 tmp.replace(p)
                 return self.send_json({"ok": True})
             return self.send_json(json.loads(p.read_text()) if p.exists() else None)
         if (method == "GET" and path in families.GET_ROUTES) or (method == "POST" and path in families.POST_ROUTES):
-            body = self.body() if method == "POST" else None
             return self.reply(families.handle(method, path, body, all_files))
         if path == "map" and method == "GET":
             return self.send_json(clap.sound_map())
         if path == "search" and method == "POST":
-            return self.reply(clap.search(self.body()))
+            return self.reply(clap.search(body))
         if path == "search/status" and method == "GET":
             return self.send_json(clap.status())
-        if method in ("POST", "PUT", "DELETE"):
-            self.body()   # read it, so the next request on this connection starts clean
         return self.send_json({"error": "unknown endpoint"}, 404)
-
-    def shoeboxes(self, method, parts, query):
-        if not parts and method == "GET":
-            return self.send_json(vault.list_boxes())
-        body = self.body() or {}
-        if parts == ["new"] and method == "POST":
-            return self.send_json(vault.new_box(body["title"], body.get("date"), body.get("ableton") or []))
-        if len(parts) == 2 and method == "POST" and parts[1] == "drop":
-            f = one_file(body["file_id"])
-            if not f:
-                return self.send_json({"error": "no such file"}, 404)
-            added = vault.drop_bounce(urllib.parse.unquote(parts[0]), f, body.get("why", ""))
-            return self.send_json({"ok": True, "added": added})
-        if len(parts) == 2 and method == "POST" and parts[1] == "append":
-            added = vault.append_to_section(urllib.parse.unquote(parts[0]), body["section"], body["line"])
-            return self.send_json({"ok": True, "added": added})
-        return self.send_json({"error": "unknown shoebox call"}, 404)
 
 
 STOP = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
@@ -390,10 +402,11 @@ def main():
             signal.signal(s, _bye)     # so `finally` runs and no step or helper outlives the server
     print(f"Mnemosyne on http://localhost:{config.PORT}  (audio: {config.AUDIO_ROOT or 'no folder chosen yet'}, "
           f"vault: {config.VAULT})", flush=True)
+    vault.sweep()            # what a write that was cut off may have left behind
     try:
         srv.serve_forever()
-        _finish_writes()
     finally:
+        _finish_writes()     # also when stopping: a note or a decision is never cut off halfway
         library.cancel()
         clap.stop()
     if again:                # the same process starts over, so every module reads the new folder's paths

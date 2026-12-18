@@ -3,8 +3,8 @@
 const j = async (url, opts) => {
   const r = await fetch(url, opts);
   if (!r.ok) {
-    const text = await r.text(), err = new Error(`${url}: ${r.status} ${text}`);
-    try { Object.assign(err, { plain: JSON.parse(text).error, otherLibrary: !!JSON.parse(text).other_library }); } catch { /* not JSON */ }
+    const text = await r.text(), err = Object.assign(new Error(`${url}: ${r.status} ${text}`), { status: r.status });
+    try { const data = JSON.parse(text); Object.assign(err, { data, plain: data.error, otherLibrary: !!data.other_library }); } catch { /* not JSON */ }
     if (err.otherLibrary) dispatchEvent(new Event("other-library"));   // another tab switched folders: app.js starts over
     throw err;
   }
@@ -26,9 +26,6 @@ export const api = {
   file: (id) => get(`files/${id}`),
   peaks: (id) => get(`peaks/${id}`),
   boxes: () => get("shoeboxes"),
-  newBox: (title, date, ableton = []) => post("shoeboxes/new", { title, date, ableton }),
-  drop: (box, file_id, why = "") => post(`shoeboxes/${encodeURIComponent(box)}/drop`, { file_id, why }),
-  append: (box, section, line) => post(`shoeboxes/${encodeURIComponent(box)}/append`, { section, line }),
   reveal: (id) => post(`reveal/${id}`),
   openAls: (id) => post(`open-als/${id}`),
 };
