@@ -3,6 +3,7 @@
 //   node tools/screenshots.mjs [url] [folder] [names of shots…]
 //   node tools/screenshots.mjs http://localhost:8461/ docs/images map timeline
 //
+// With no folder chosen yet it takes one picture, "folder": the screen that asks for one.
 // Without arguments it takes every shot from http://localhost:8461/ into docs/images. Start the app on the demo
 // library first, with its own BOUNCE_DATA and on a port that isn't 8417. The script stops if it finds a file that
 // isn't in the demo library, so real titles can't end up in a picture. It changes no decisions: the star and the
@@ -26,9 +27,10 @@ if (new URL(url).port === "8417") {
   process.exit(1);
 }
 const files = await (await fetch(new URL("/api/files", url))).json();
+const firstRun = (await (await fetch(new URL("/api/library", url))).json()).folder === null;
 const demo = readFileSync(join(here, "demo_library.py"), "utf8");
 const strangers = files.filter((f) => !demo.includes(`"${f.rel}"`));
-if (!files.length || strangers.length) {
+if (!firstRun && (!files.length || strangers.length)) {
   console.error(`${url} isn't serving the demo library: ${strangers.length} of its ${files.length} files are not in it. ` +
     "Nothing was photographed.");
   process.exit(1);
@@ -63,6 +65,11 @@ async function shoot(name, pose) {
   } finally {
     await b.close();
   }
+}
+
+if (firstRun) {
+  await shoot("folder", async (b) => { await b.wait(600); });
+  process.exit(0);
 }
 
 // The map, with one song open: its six versions, the stems of the fourth, and the fourth playing.

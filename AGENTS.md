@@ -23,11 +23,11 @@ Before you change anything, read [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) (w
 
 ## The originals are read-only
 
-- The bounces under `/Volumes/T7/01_bounced_audio` are never moved, renamed, written or deleted, by the app
+- The files in the audio folder the user chose are never moved, renamed, written or deleted, by the app
   or by you.
 - To leave bounces out of the app, add a pattern to `ignore.txt` with a dated `#` note saying why. Never
   delete or move audio to get it out of the way.
-- A bounce's id comes from its path, so renaming or moving one on the T7 loses the user's decisions about it.
+- A bounce's id comes from its path, so renaming or moving one loses the user's decisions about it.
 
 ## The user's decisions are the only irreplaceable data
 
@@ -62,9 +62,9 @@ Before you change anything, read [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) (w
 
 ## Where things go
 
-- App dependencies live in the repo, never on the T7 or in a scratch folder: Python packages in the repo's
+- App dependencies live in the repo, never on an external drive or in a scratch folder: Python packages in the repo's
   uv environment (`pyproject.toml`, `uv.lock`), the CLAP weights in `models/hf` (git-ignored), front-end
-  libraries vendored in `web/vendor/`. The T7 can be unplugged and scratch can be wiped at any time.
+  libraries vendored in `web/vendor/`. A drive can be unplugged and scratch can be wiped at any time.
 - The app works offline: no CDNs, no downloads at run time.
 - The back end is the Python package `bounce/` (the package keeps that name); the front end is plain
   JavaScript modules in `web/` with no build step.

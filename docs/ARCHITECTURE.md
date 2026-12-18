@@ -2,7 +2,7 @@
 
 A local web app: a Python server (standard library only, plus numpy and the analysis libraries) on
 http://localhost:8417, bound to 127.0.0.1, and a front end in plain JavaScript modules with no build step
-(d3 is vendored). It reads the bounces in `/Volumes/T7/01_bounced_audio` and never writes there.
+(d3 is vendored). It reads the audio in the folder the user chose and never writes there.
 What it must do is in [REQUIREMENTS.md](REQUIREMENTS.md); what's done is in [IMPLEMENTED.md](IMPLEMENTED.md);
 how it got here is in [HISTORY.md](HISTORY.md). The draw.io diagrams for a design review, each claim checked by
 code, are in [architecture/](architecture/README.md); re-run `uv run python tools/arch/validate.py` after a change.
@@ -18,6 +18,8 @@ README.md  AGENTS.md  CLAUDE.md (@AGENTS.md)  ignore.txt  run.sh  pyproject.toml
 docs/      REQUIREMENTS.md  IMPLEMENTED.md  ARCHITECTURE.md  HISTORY.md
 bounce/    the Python back end (run each script with `uv run python -m bounce.<name>`)
   config.py        paths and ports; every one can be overridden by an environment variable
+  library.py       the audio folder: choosing, checking and switching it, and the job that reads a new one
+  steps.py         shared by the steps: progress, files written whole, maps for tiny folders
   names.py         parses a file name: dates, bpm, key, version mark, type words, the core title (idea_key)
   scan.py          read-only walk of the audio folder → data/archive.sqlite; applies ignore.txt
   analyze.py       one listen per file with librosa: peaks, tempo, key, loudness, timbre, librosa map, neighbours
@@ -31,20 +33,23 @@ bounce/    the Python back end (run each script with `uv run python -m bounce.<n
   migrate.py       one-time move of the prototype-era data folders (safe to re-run)
   server.py        the HTTP server: the API under /api/ and the static files in web/
 web/       the front end
-  index.html  app.js  store.js  lib.js
+  index.html  app.js  store.js  lib.js  library.js (the first screen and the folder dialog)
   map.js  player.js  search.js  islands.js  list.js  panel.js  queue.js  timeline.js  rules.js
-  style.css  map.css  panels.css  timeline.css  vendor/d3-7.9.0.min.js
+  style.css  map.css  panels.css  timeline.css  library.css  vendor/d3-7.9.0.min.js
 tools/cdp.mjs   drives headless Chrome for tests
+tools/demo_library.py  tools/screenshots.mjs   an invented library, and the README's pictures of it
 models/hf/      CLAP weights, about 0.6 GB (git-ignored)
 data/           everything the app writes (git-ignored)
 ```
 
 ## Startup (`run.sh`)
 
-`./run.sh` runs these in order, then serves the app:
+`./run.sh` runs these in order, then serves the app. Steps 2–5 run only when a folder has been chosen and is there;
+the app starts either way.
 
-1. `bounce.migrate`: moves the old prototype data folders to the new names if they're still there.
-2. `bounce.scan`: indexes new and changed bounces (stops here if the T7 isn't mounted).
+1. `bounce.migrate`: moves the old prototype data folders to the new names if they're still there, and writes
+   `settings.json` for an archive from before folders could be chosen.
+2. `bounce.scan`: indexes new and changed bounces.
 3. `bounce.analyze`: analyses files not analysed yet, then rebuilds the librosa map and neighbours.
 4. `bounce.fingerprint`: fingerprints new files and matches all pairs.
 5. `bounce.embed`: embeds new files with CLAP, then rebuilds the CLAP map and neighbours.
@@ -54,6 +59,13 @@ Each step only does new work, so a normal start takes seconds. Nothing in it nee
 its weights from `models/hf` with Hugging Face's offline mode on.
 
 ## Data (`data/`, git-ignored)
+
+`settings.json` says which audio folder is in use and lists the ones used before: `{current, libraries: {id: {folder, dir}}}`.
+Each folder is a **library** with its own copy of everything in the table below, so switching never mixes or loses
+decisions. A library's files are in `data/libraries/<id>/`; an archive from before 2026-12-17 stays directly in `data/`
+(`dir: "."`). `bounce/library.py` describes the API and the job: it reads the new folder as child processes, makes it
+current only when that worked, then restarts the server in place so that no module keeps old paths. The server refuses
+these requests from another website; the older routes don't check that yet.
 
 | Path | What's in it | Made by |
 | --- | --- | --- |
@@ -65,8 +77,8 @@ its weights from `models/hf` with Hugging Face's offline mode on.
 | `decisions.json` | **The user's decisions**: `links` (`{"a\|b": "confirm" \| "reject"}`; joins, splits, queue answers and the panel's ✓/✗ all land here), `stars` (`{file id: when}`), `titles` (`{family id: display title}`), `adopted` (`{family id: {box, at}}`), `rules` (`[{id, from, to, created}]`) | families |
 | `state.json` | UI state: `islands` (`[{id, name, members, col, created}]`) and `searches` (`[{id, name, q, pins, unpins, created}]`; recipes, not results) | the front end, through `PUT /api/state` |
 
-A file's id is the first 10 hex characters of the SHA-1 of its path inside `01_bounced_audio`. So ids are
-stable across rescans, but renaming or moving a bounce on the T7 gives it a new id, and decisions about the
+A file's id is the first 10 hex characters of the SHA-1 of its path inside the chosen folder. So ids are
+stable across rescans, but renaming or moving a bounce gives it a new id, and decisions about the
 old id no longer apply to it.
 
 Only `decisions.json` and `state.json` hold anything the user made. Everything else can be rebuilt from the
@@ -260,7 +272,7 @@ BOUNCE_PORT=<port> BOUNCE_DATA=<scratch>/data BOUNCE_VAULT=<scratch>/vault \
 ```
 
 `SHOEBOX_STATE` keeps the `shoebox` CLI's own state (its log and what it has seen) out of the test. Use a port
-other than 8417 (8431–8439 have been used for tests). The audio itself is still read from the T7, read-only.
+other than 8417 (8431–8439 have been used for tests). The audio itself is still read from the real folder, read-only. `BOUNCE_AUDIO_ROOT` points a test at another one.
 
 Drive the page with `tools/cdp.mjs` (headless Chrome; every step times out after 15 s):
 

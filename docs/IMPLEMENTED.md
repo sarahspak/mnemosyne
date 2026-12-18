@@ -46,11 +46,16 @@ Status is **done**, **partly**, **in progress** (being built now) or **not yet**
 | 25 | Bounces in `ignore.txt` left out entirely; files stay on the T7 | done | `ignore.txt`, `bounce/scan.py` (`ignore_patterns`, `is_ignored`; deletes their rows); `bounce/analyze.py`, `bounce/embed.py` rebuild the maps without them | The three patterns match exactly the 11 podcast files among the 387 indexed (checked 2026-12-17 against the index, read-only). Lead's final review on the real data (2026-12-17): after `./run.sh` the index has 376 files, the two podcast songs are gone from families, the queue and both maps, and the API returns none of them. | First use: Feeling Asian (7 files) and Minor Legends ep1 (4 files). |
 | 26 | One app at localhost:8417, no switcher; the five prototypes removed | done | `web/index.html` (served at `/`), `bounce/server.py`; the prototypes are in git at 284d2d6 | E2E on the real server (2026-12-17): `/` serves Mnemosyne, old switcher URLs return 404, all 5 decisions carried over (3 joins, 2 rejects; 156 songs, 44 with versions), no console errors | Named Mnemosyne on 2026-12-17. |
 | 27 | Stems off the map; a marker on versions with stems; clicking a version lists its stems in the panel to play; a stems-only song is one dot | done | `web/map.js` (no stem dots; ticks on versions with stems; one hollow dot per stems-only song, playing the stem nearest its centre), `web/player.js` (deck says "stem of <version>"), `web/panel.js` (stem chip per version; the focused version's stems open, each with ▶, short name, waveform, length) | Builders (map: 239 version dots + 2 stems-only dots, 0 stem dots; panel: VICTON stems, focus stays on the mix); E2E on the real server: clicking the VICTON mix lists its 31 stems, "chorus" plays, focus stays on the mix, the deck names the version | The mix named in the request, `20200912_…_VICTON.wav`, doesn't exist: the stems (folder `stems_for_phil/`, dated 0912) belong to `20200914_140bpm_whodoyouthinkyouare_Cmin_VICTON.mp3`, version 5. A lasso around a stems-only song's dot adds its representative stem to the island, so those songs can still go in an album idea. |
+| 28 | Choose your own audio folder, in the app; each folder keeps its own decisions | done | `web/library.js` (first screen, dialog, progress), `bounce/library.py` (`/api/library…`), `bounce/config.py`, `bounce/migrate.py`, `run.sh` | Builders, in the sandbox: folders of 1, 2, 3 and 5 files, unreadable and missing ones, cancel and retry, switching back. Lead: old and new versions compared on copies of the real archive (files, songs, 441 links and decisions the same, before and after switching), and the README followed from a fresh clone | The real folder window was only tested with a stand-in. A renamed or moved folder counts as a new one, without its earlier decisions. |
 
 ## Log
 
 Newest first.
 
+- **2026-12-17**: requirement 28, choose your own audio folder (commit: dfd7c7d). The app starts without a folder or with
+  the drive unplugged. Found by installing from scratch and fixed with it: subfolders by year or album no longer count as
+  stems, missing ffmpeg or search model is said plainly, every year has a colour. New README for a wide audience, with
+  pictures of an invented library (`tools/demo_library.py`). Personal names taken out of the docs.
 - **2026-12-17**: pushed to a private GitHub repo. The commits were rewritten
   first to carry a GitHub no-reply address, so every commit ID changed; the IDs in these docs are the new ones.
 - **2026-12-17**: architecture diagram for a design review (commit: 17f55a8; diagram and report generated in the
@@ -100,7 +105,6 @@ Found by the architecture checks on 2026-12-17, not fixed yet (details in
   server also writes without any preview (7, 15).
 - The server accepts a write that names another website as its origin.
 - Overlapping saves of islands and searches can fail with an error (4, 6).
-- Without the T7 plugged in, the app doesn't start.
 - A failed AIFF conversion leaves a broken copy that is then played from the cache.
 
 Known before:
@@ -117,6 +121,6 @@ Known before:
   little (16).
 - The `playing` event fires on changes only, not as a ticking playhead (13).
 - `data/` (the user's decisions) isn't backed up except by Time Machine, and a bounce's id comes from its path, so
-  renaming or moving a bounce on the T7 loses decisions about it (22).
+  renaming or moving a bounce loses decisions about it (22). The same goes for the whole folder (28).
 - Offline use (24) hasn't been tested with the network actually off.
 - Later, per the Vision: beyond songs, to papers, documents and ephemera.

@@ -64,7 +64,8 @@ These are opinions, so they are not on the diagram. Each one starts from a findi
    writes that overlap. Use one lock for vault writes, write to a temporary file and then rename it, and refuse
    to write if the file changed since it was read (Obsidian may have it open too).
 2. **Writes have no origin check** (`no-origin-check`, `unread-body`, `any-method`). The server listens only
-   on this Mac, but any page open in the browser is also on this Mac. Check `Host` and `Origin` on every
+   on this Mac, but any page open in the browser is also on this Mac. The folder routes check this; the older ones don't.
+   Check `Host` and `Origin` on every
    write, require a JSON content type, and refuse methods a route doesn't support.
 3. **The vault can get lines nobody saw** (`adopt-writes-unseen-lines`, `preview-not-enforced`,
    `drop-line-built-twice`). This breaks the app's own rule that the user sees the exact lines first. Have the
@@ -74,8 +75,8 @@ These are opinions, so they are not on the diagram. Each one starts from a findi
 
 **Worth discussing**
 
-5. **No T7, no app** (`no-t7-no-app`). The map and families don't need the audio. Should the app start
-   without the drive and only turn playback off?
+5. **A moved folder is a new library** (requirement 28). Ids come from paths inside the folder, so a renamed folder could
+   be recognised and keep its decisions. Is that worth building, or is asking the user enough?
 6. **The user's decisions are the only data that can't be rebuilt**, and they change on one click
    (`one-click-writes`, `state-delete-one-click`, `no-fsync`). An undo would suit this app better than more
    confirm dialogs.
