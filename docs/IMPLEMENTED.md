@@ -42,27 +42,29 @@ Status is **done**, **partly**, **in progress** (being built now) or **not yet**
 | 21 | Rename a family's display title; files never renamed | done | `web/panel.js` (click the title); `bounce/families.py` (`POST /api/title`) | Builder | |
 | 22 | Originals never written; decisions in `data/decisions.json`, islands and searches in `data/state.json`; vault only after a confirmed preview | done | `bounce/scan.py` (read-only), `bounce/families.py`, `bounce/server.py`, `bounce/vault.py`, `bounce/migrate.py` | Builder (all writes went to copies) | `data/` is backed up only by Time Machine. A bounce's id comes from its path, so renaming or moving it on the T7 loses decisions about it. |
 | 23 | No new analysis: reuses the CLAP map and search and the fingerprints; runs at localhost:8417 | done | `bounce/clap.py`, `bounce/embed.py`, `bounce/fingerprint.py`, `run.sh` | Builder; E2E | |
-| 24 | Works offline: CLAP weights in the repo | done | `models/hf` (git-ignored); `bounce/embed.py`, `bounce/clap.py` start CLAP in offline mode | Not tested with the network off | Since commit 9c5a913 (2026-12-16). If `models/hf` is deleted, new text searches stop working until the weights are fetched again; the map and saved searches still work. |
+| 24 | Works offline: CLAP weights in the repo | done | `models/hf` (git-ignored); `bounce/embed.py`, `bounce/clap.py` start CLAP in offline mode | Not tested with the network off | Since commit 17bc777 (2026-12-16). If `models/hf` is deleted, new text searches stop working until the weights are fetched again; the map and saved searches still work. |
 | 25 | Bounces in `ignore.txt` left out entirely; files stay on the T7 | done | `ignore.txt`, `bounce/scan.py` (`ignore_patterns`, `is_ignored`; deletes their rows); `bounce/analyze.py`, `bounce/embed.py` rebuild the maps without them | The three patterns match exactly the 11 podcast files among the 387 indexed (checked 2026-12-17 against the index, read-only). Lead's final review on the real data (2026-12-17): after `./run.sh` the index has 376 files, the two podcast songs are gone from families, the queue and both maps, and the API returns none of them. | First use: Feeling Asian (7 files) and Minor Legends ep1 (4 files). |
-| 26 | One app at localhost:8417, no switcher; the five prototypes removed | done | `web/index.html` (served at `/`), `bounce/server.py`; the prototypes are in git at 51901d1 | E2E on the real server (2026-12-17): `/` serves Mnemosyne, old switcher URLs return 404, her 5 decisions carried over (3 joins, 2 rejects; 156 songs, 44 with versions), no console errors | Named Mnemosyne on 2026-12-17. |
+| 26 | One app at localhost:8417, no switcher; the five prototypes removed | done | `web/index.html` (served at `/`), `bounce/server.py`; the prototypes are in git at 284d2d6 | E2E on the real server (2026-12-17): `/` serves Mnemosyne, old switcher URLs return 404, her 5 decisions carried over (3 joins, 2 rejects; 156 songs, 44 with versions), no console errors | Named Mnemosyne on 2026-12-17. |
 | 27 | Stems off the map; a marker on versions with stems; clicking a version lists its stems in the panel to play; a stems-only song is one dot | done | `web/map.js` (no stem dots; ticks on versions with stems; one hollow dot per stems-only song, playing the stem nearest its centre), `web/player.js` (deck says "stem of <version>"), `web/panel.js` (stem chip per version; the focused version's stems open, each with ▶, short name, waveform, length) | Builders (map: 239 version dots + 2 stems-only dots, 0 stem dots; panel: VICTON stems, focus stays on the mix); E2E on the real server: clicking the VICTON mix lists its 31 stems, "chorus" plays, focus stays on the mix, the deck names the version | The mix Sarah named, `20200912_…_VICTON.wav`, doesn't exist: the stems (folder `stems_for_phil/`, dated 0912) belong to `20200914_140bpm_whodoyouthinkyouare_Cmin_VICTON.mp3`, version 5. A lasso around a stems-only song's dot adds its representative stem to the island, so those songs can still go in an album idea. |
 
 ## Log
 
 Newest first.
 
-- **2026-12-17**: architecture diagram for a design review (commit: ea285c7; diagram and report generated in the
+- **2026-12-17**: pushed to a private GitHub repo, https://github.com/sarahspak/mnemosyne. The commits were rewritten
+  first to carry Sarah's GitHub no-reply address, so every commit ID changed; the IDs in these docs are the new ones.
+- **2026-12-17**: architecture diagram for a design review (commit: 17f55a8; diagram and report generated in the
   commit after it). Eight draw.io pages in `docs/architecture/`, where every box, arrow and number has a check
   that passed (`tools/arch/validate.py`). No app code changed. Built by three agents in parallel; the lead added
   the shoebox write finding, the hand-off steps in the flows, and tests that break the app on purpose. The bugs
   it found are under "Known gaps / next". The events table in ARCHITECTURE.md was wrong and is corrected.
 - **2026-12-17**: requirement 27 added (stems off the map, listed under their version in the panel);
-  requirement 10 amended to match. Built by two agents in parallel (map, panel) and checked on the real server (commit: cb27b18).
-- **2026-12-17**: one app, named Mnemosyne (commit: cb27b18). Repo renamed `~/repos/bounce-archive` → `~/repos/mnemosyne`; real `data/` migrated (her 5 decisions intact; backup in `data/decisions-backup-2026-12-17.json`); the old tabs' saved state moved to the Trash (`mnemosyne-old-prototype-state-2026-12-17`).
+  requirement 10 amended to match. Built by two agents in parallel (map, panel) and checked on the real server (commit: 2f713bc).
+- **2026-12-17**: one app, named Mnemosyne (commit: 2f713bc). Repo renamed `~/repos/bounce-archive` → `~/repos/mnemosyne`; real `data/` migrated (her 5 decisions intact; backup in `data/decisions-backup-2026-12-17.json`); the old tabs' saved state moved to the Trash (`mnemosyne-old-prototype-state-2026-12-17`).
   - The combined tab became the whole app, served at `/` with no switcher (requirement 26). Sarah named it
     Mnemosyne, after Aby Warburg's Mnemosyne Atlas and the Greek goddess of memory. The repo folder becomes
     `~/repos/mnemosyne`; the Python package stays `bounce`.
-  - The five prototypes and the switcher deleted; they're recoverable from git at 51901d1. Their Python moved
+  - The five prototypes and the switcher deleted; they're recoverable from git at 284d2d6. Their Python moved
     into `bounce/` (`links.py`, `families.py`, `fingerprint.py`, `clap.py`, `clap_helper.py`, `embed.py`) and
     the front end into `web/`. The API moved from `/api/p/06-constellations/...` and `/api/p/02-sonar/...` to
     `/api/...`.
@@ -73,7 +75,7 @@ Newest first.
     2 rejects) carried over.
   - Docs: `README.md`, `AGENTS.md`, `CLAUDE.md`; the requirements moved to `docs/REQUIREMENTS.md` with a
     Vision paragraph; this tracker, `docs/ARCHITECTURE.md` and `docs/HISTORY.md` added.
-- **2026-12-17**: the combined tab built, as "Constellations" (commit 51901d1).
+- **2026-12-17**: the combined tab built, as "Constellations" (commit 284d2d6).
   - Built by three agents in parallel: backend + timeline + rules; map + player + search + islands;
     song list + family panel + same-song queue.
   - Lead fixes: a song picked from the list or timeline zooms the map to it; the timeline stays above the
@@ -81,12 +83,12 @@ Newest first.
   - Tested: each builder exercised its own requirements; the lead's end-to-end run is in the table above
     (E2E).
 - **2026-12-16**: requirements for a combined tab agreed with Sarah (her decisions and 1–24 in
-  REQUIREMENTS.md); skeleton and build contract (commit 89dcf95).
+  REQUIREMENTS.md); skeleton and build contract (commit 5aa0a69).
 - **2026-12-16**: CLAP moved off the T7 scratch folder into the repo (`models/hf`, the repo's uv
-  environment), because the T7 is removable and scratch can be wiped (commit 9c5a913).
+  environment), because the T7 is removable and scratch can be wiped (commit 17bc777).
 - **2026-12-16**: shared foundation (index of bounces, file-name parsing, librosa analysis, vault and
   shoebox writes, local server) and five throwaway prototypes behind a switcher: Jars, Sonar, Station,
-  Lineages, Compost (commits 32c65b9 and c0cada6).
+  Lineages, Compost (commits 8708733 and 1436a6f).
 
 ## Known gaps / next
 

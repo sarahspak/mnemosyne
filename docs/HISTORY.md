@@ -2,8 +2,8 @@
 
 Mnemosyne started as five throwaway prototypes behind one switcher, each testing a different idea of
 what the archive is. Sarah picked the parts she liked, and on 2026-12-17 they were combined into one app and
-the prototypes removed. All of them can be recovered from git at commit **51901d1** (the last commit with
-all five, plus the combined tab): `git show 51901d1:<path>`, or a checkout in a separate folder. The old code
+the prototypes removed. All of them can be recovered from git at commit **284d2d6** (the last commit with
+all five, plus the combined tab): `git show 284d2d6:<path>`, or a checkout in a separate folder. The old code
 expects the old data folders (`data/02-sonar`, `data/04-lineages`, `data/06-constellations`, ...), so run it
 only on a copy of `data/`, never the real one.
 
@@ -48,7 +48,7 @@ one cluster. All five shared one index of the 387 bounces and differed in everyt
 - **Sonar:** `laion/larger_clap_music` was useless for text search (every prompt got nearly the same
   vector), so it uses `laion/clap-htsat-unfused`: 6,862 ten-second windows, embedded in 2.2 minutes. On
   rough checks its neighbours beat librosa's (versions of one idea in the top 5: 31% vs 27%). It runs on the
-  Mac's GPU, and since 2026-12-16 (commit 9c5a913) the model and its weights live in the repo (`models/hf`)
+  Mac's GPU, and since 2026-12-16 (commit 17bc777) the model and its weights live in the repo (`models/hf`)
   rather than in T7 scratch, so it works offline and nothing it needs can be wiped.
 - **Station:** the decks offer one version per idea and never repeat an idea already on the tape.
 - **Lineages:** the 387 bounces are **161 pieces**: 45 families with more than one file, plus 116 single
@@ -63,7 +63,7 @@ Sarah liked Sonar's map and Lineages' families, so on 2026-12-16 a sixth tab, **
 that combined them and added connecting songs by title (requirements 1–24 and her decisions, in
 [REQUIREMENTS.md](REQUIREMENTS.md)). Every song became a cluster of its versions on the CLAP map, joined
 oldest to newest, with Lineages' timeline as a second view and a "same song?" queue for titles that might be
-one song. Three agents built it in parallel against a shared contract (commit 51901d1, 2026-12-17). On its
+one song. Three agents built it in parallel against a shared contract (commit 284d2d6, 2026-12-17). On its
 first run the queue had 18 pairs, two of them obviously wrong.
 
 On 2026-12-17 Sarah chose to keep only that combination: the five prototypes and the switcher were removed,
@@ -76,8 +76,8 @@ name "Constellations" now appears only in history like this.
 
 | Commit | Date | What |
 |--------|------|------|
-| 32c65b9 | 2026-12-16 | Shared foundation: index, audio analysis, server, prototype switcher |
-| c0cada6 | 2026-12-16 | The five prototypes: Jars, Sonar, Station, Lineages, Compost |
-| 9c5a913 | 2026-12-16 | CLAP moved from T7 scratch into the repo (`models/hf`, the repo's uv env) |
-| 89dcf95 | 2026-12-16 | Constellations: requirements, build contract and skeleton |
-| 51901d1 | 2026-12-17 | Constellations built; last commit with all five prototypes |
+| 8708733 | 2026-12-16 | Shared foundation: index, audio analysis, server, prototype switcher |
+| 1436a6f | 2026-12-16 | The five prototypes: Jars, Sonar, Station, Lineages, Compost |
+| 17bc777 | 2026-12-16 | CLAP moved from T7 scratch into the repo (`models/hf`, the repo's uv env) |
+| 5aa0a69 | 2026-12-16 | Constellations: requirements, build contract and skeleton |
+| 284d2d6 | 2026-12-17 | Constellations built; last commit with all five prototypes |

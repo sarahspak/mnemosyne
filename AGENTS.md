@@ -81,3 +81,8 @@ start a second server on 8417. If your change needs a restart, restart it in tha
 `./run.sh`) so it stays where she expects it, or tell her it needs one.
 If that tab is gone, start it again with `rex run --label "mnemosyne server" --cwd ~/repos/mnemosyne --keep-open --focus=false -- ./run.sh`
 (stopping the server with Ctrl-C closes a tab that was started without `--keep-open`).
+
+## Git
+
+The repo is private on GitHub (`origin`, sarahspak/mnemosyne). Commits use Sarah's GitHub no-reply address, set in this
+repo's git config. Never commit with or write down her personal email.

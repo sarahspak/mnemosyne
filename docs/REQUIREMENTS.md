@@ -108,7 +108,7 @@ requirement says that it was dropped, and when.
     show's intro audio) and Minor Legends ep1 (4 files), which are podcast episodes, not music.
 26. **One app** (asked for on 2026-12-17). Mnemosyne is the whole app, at http://localhost:8417,
     with no switcher. The five earlier prototypes (Jars, Sonar, Station, Lineages, Compost) were removed
-    on 2026-12-17; they can be recovered from git at commit 51901d1.
+    on 2026-12-17; they can be recovered from git at commit 284d2d6.
 27. **Stems off the map** (asked for on 2026-12-17). Stems aren't shown on the map; a version that has
     stems shows a small marker; clicking a version lists its stems in the panel, where each can be played;
     a song that is only stems (no mix) appears on the map as one dot for the whole set.
