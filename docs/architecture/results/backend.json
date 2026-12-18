@@ -1,9 +1,9 @@
 {
  "owner": "backend",
  "tool": "tools/arch/verify_backend.py",
- "commit": "6eebc3b",
+ "commit": "193d523",
  "dirty": false,
- "ran_at": "2026-12-18T00:11:44-05:00",
+ "ran_at": "2026-12-18T03:24:48-05:00",
  "checks": [
   {
    "id": "be:modules.complete",
@@ -24,6 +24,7 @@
     "names",
     "scan",
     "server",
+    "shoeboxes",
     "steps",
     "vault"
    ],
@@ -41,6 +42,7 @@
     "names",
     "scan",
     "server",
+    "shoeboxes",
     "steps",
     "vault"
    ]
@@ -52,9 +54,9 @@
    "how": "ast ImportFrom (level 1) in every bounce module vs import edges + omitted",
    "expected": "every import between bounce modules is drawn or omitted; every drawn import exists; names in labels are used",
    "observed": {
-    "imports": 30,
-    "drawn": 15,
-    "omitted": 15,
+    "imports": 33,
+    "drawn": 17,
+    "omitted": 16,
     "missing": [],
     "extra": [],
     "bad_labels": []
@@ -64,7 +66,7 @@
    "id": "be:routes.complete",
    "ok": true,
    "method": "static",
-   "how": "ast of Handler.api and .shoeboxes branch tests (families.GET_ROUTES/POST_ROUTES resolved) vs api: nodes",
+   "how": "ast of server.METHODS, with a branch of Handler.api behind every entry, vs api: nodes",
    "expected": [
     "api:GET /api/audio/<id>",
     "api:GET /api/families",
@@ -79,8 +81,6 @@
     "api:GET /api/shoeboxes",
     "api:GET /api/state",
     "api:GET /api/vault-file",
-    "api:POST /api/adopt-preview",
-    "api:POST /api/adopted",
     "api:POST /api/decide",
     "api:POST /api/join",
     "api:POST /api/library/cancel",
@@ -92,9 +92,8 @@
     "api:POST /api/rules",
     "api:POST /api/rules/delete",
     "api:POST /api/search",
-    "api:POST /api/shoeboxes/<box>/append",
-    "api:POST /api/shoeboxes/<box>/drop",
-    "api:POST /api/shoeboxes/new",
+    "api:POST /api/shoeboxes/preview",
+    "api:POST /api/shoeboxes/write",
     "api:POST /api/split",
     "api:POST /api/star",
     "api:POST /api/title",
@@ -103,33 +102,24 @@
    "observed": {
     "missing": [],
     "extra": [],
-    "n": 33
+    "n": 30
    }
   },
   {
    "id": "be:routes.handlers",
    "ok": true,
    "method": "static",
-   "how": "ast: module called in each route branch (families/clap/vault, else server)",
+   "how": "ast: server.METHODS, the branch of Handler.api each route takes, and the module it calls (none: server itself); the tests in each module's handle()",
    "expected": "each route's group edge points at the module its branch calls",
    "observed": {
     "mismatch": [],
-    "adopt_preview_via_links": true,
     "groups": {
      "grp:backend.routes-server": "server",
-     "grp:backend.routes-vault": "vault",
+     "grp:backend.routes-vault": "shoeboxes",
      "grp:backend.routes-library": "library",
      "grp:backend.routes-families": "families",
      "grp:backend.routes-clap": "clap"
-    },
-    "answer_any_method": [
-     "api:GET /api/audio/<id>",
-     "api:GET /api/files",
-     "api:GET /api/files/<id>",
-     "api:GET /api/peaks/<id>",
-     "api:GET /api/state",
-     "api:GET /api/vault-file"
-    ]
+    }
    }
   },
   {
@@ -452,8 +442,8 @@
    "how": "ast: read calls (read_text, np.load, open r, exists/stat/glob/iterdir, os.walk, SQL SELECT, ffmpeg -i <path>) followed back to config.* or row['path']",
    "expected": "module\u2192store reads drawn, or implied by a drawn write",
    "observed": {
-    "observed": 38,
-    "drawn": 25,
+    "observed": 35,
+    "drawn": 22,
     "missing": [],
     "extra": [],
     "annotated": [
@@ -464,8 +454,11 @@
      "library.check: the folder the user gave: is it a folder?",
      "library.check: the folder the user gave: is it there?",
      "library.status: a library's `folder` in settings.json: the chosen audio folder",
-     "links.adopt_preview: globs *.als in the request's `projects`: the Ableton project folders the front end sends (files.ableton_project)",
-     "scan.build_row: the paths main() gets from walk(config.AUDIO_ROOT)"
+     "scan.build_row: the paths main() gets from walk(config.AUDIO_ROOT)",
+     "vault._copy: the note's creation date",
+     "vault._copy: the note's temp copy beside it: _copy(lid, tmp) from _put",
+     "vault.dry_run: the same stand-in",
+     "vault.dry_run: under a TemporaryDirectory: the stand-in vault a preview runs the command on"
     ]
    }
   },
@@ -478,7 +471,7 @@
    "observed": {
     "functions_reached": {
      "proc:run.sh": 50,
-     "proc:server": 138,
+     "proc:server": 161,
      "proc:clap-helper": 1
     },
     "missing": [],
@@ -638,7 +631,7 @@
       "after_-i": true
      },
      {
-      "site": "server.api:291",
+      "site": "server.api:323",
       "after_-i": true
      }
     ]
@@ -648,23 +641,29 @@
    "id": "be:inv.vault-write-sites",
    "ok": true,
    "method": "static",
-   "how": "io table: every write/exec whose path resolves to config.VAULT/BOXES",
-   "expected": {
-    "writes": [
-     "vault.append_to_section"
-    ],
-    "cli": [
-     "vault.new_box"
-    ]
-   },
+   "how": "io table: every write/exec whose path resolves to config.VAULT/BOXES; ast: every call into vault.py's writing functions, and whether it sits in a function kept for later",
+   "expected": "vault.py alone writes; only a token's plan in shoeboxes.py asks it to",
    "observed": {
-    "writes": [
-     "vault.append_to_section"
+    "write_sites": [
+     "vault._copy",
+     "vault._put",
+     "vault.sweep"
     ],
-    "cli": [
-     "vault.new_box"
+    "command_run_in": [
+     "vault._cli_new"
     ],
-    "cli_env_SHOEBOX_VAULT_is_config_VAULT": true
+    "command_pointed_at": {
+     "new_box": "str(config.VAULT)",
+     "dry_run": "str(vault)"
+    },
+    "asked_for_directly": [
+     "server.main: sweep",
+     "shoeboxes.make: new_box"
+    ],
+    "asked_for_in_a_plan": [
+     "add_lines",
+     "new_box"
+    ]
    }
   },
   {
@@ -697,16 +696,6 @@
      "production_line",
      "save_seen"
     ]
-   }
-  },
-  {
-   "id": "be:vault.preview-pure",
-   "ok": true,
-   "method": "static",
-   "how": "io table: links.adopt_preview has no write or exec site",
-   "expected": [],
-   "observed": {
-    "write_or_exec_sites_in_adopt_preview": []
    }
   },
   {
@@ -747,10 +736,10 @@
    "id": "be:finding.no-fsync",
    "ok": true,
    "method": "static",
-   "how": "ast of every bounce module: no name or attribute containing 'sync'. Read from the code, not reproduced (that needs a power cut)",
-   "expected": "no fsync call; both files end in tmp.replace",
+   "how": "ast of every bounce module but vault.py (notes are synced): no name or attribute containing 'sync'. Read from the code, not reproduced (that needs a power cut)",
+   "expected": "no fsync call outside vault.py; both files end in tmp.replace",
    "observed": {
-    "sync_names_in_bounce": [],
+    "sync_names_outside_vault": [],
     "replace_sites": [
      "families.save",
      "server.api"
@@ -773,7 +762,7 @@
      "p.parent != d"
     ],
     "box_dir": [
-     "d.parent != config.BOXES.resolve() or not d.is_dir()"
+     "d.parent == config.BOXES.resolve() and d.is_dir()"
     ]
    }
   },
@@ -813,10 +802,10 @@
    "how": "docs/architecture/model/backend.json (and frontend.json ids, if present)",
    "expected": "unique ids, known endpoints and groups, edge ids per the contract, valid kinds, every element checked",
    "observed": {
-    "nodes": 99,
-    "edges": 122,
-    "invariants": 14,
-    "findings": 11,
+    "nodes": 97,
+    "edges": 120,
+    "invariants": 17,
+    "findings": 5,
     "bad_finding": [],
     "duplicates": [],
     "unknown_endpoints": [],
@@ -842,7 +831,7 @@
    "how": "literal search of each evidence anchor in its file",
    "expected": "every anchor occurs exactly once in its file",
    "observed": {
-    "evidence": 255,
+    "evidence": 245,
     "not_found": [],
     "not_unique": []
    }
@@ -885,8 +874,8 @@
      "migrate": 0.11,
      "scan": 0.11,
      "analyze": 0.76,
-     "fingerprint": 4.31,
-     "embed": 2.06
+     "fingerprint": 4.34,
+     "embed": 2.07
     }
    }
   },
@@ -1026,7 +1015,7 @@
     "riff": true,
     "cache_file_made": true,
     "type": "audio/wav",
-    "first_play_ms": 33
+    "first_play_ms": 32
    }
   },
   {
@@ -1076,112 +1065,18 @@
    }
   },
   {
-   "id": "be:rt.api.drop",
+   "id": "be:rt.api.shoebox-write",
    "ok": true,
    "method": "runtime",
-   "how": "POST /api/shoeboxes/<box>/drop twice; line diff of the fixture lid",
-   "expected": "one new line under In the box (file:// link) + updated bumped; a repeat drop changes nothing",
+   "how": "POST /api/shoeboxes/preview and /write for one drop on the archive copy; the rest is in be:box.*",
+   "expected": "previewed, then written as shown",
    "observed": {
-    "status": 200,
-    "added": true,
-    "new_lines": 1,
-    "updated_bumped": true,
-    "other_lines_changed": 0,
-    "in_section": true,
-    "file_link": true,
-    "repeat_added": false,
-    "repeat_unchanged": true
-   }
-  },
-  {
-   "id": "be:rt.api.append",
-   "ok": true,
-   "method": "runtime",
-   "how": "POST /api/shoeboxes/<box>/append; line diff of the fixture lid",
-   "expected": "one line at the end of the section; updated = now",
-   "observed": {
-    "status": 200,
-    "lines_added": 1,
-    "after_section_heading": true,
-    "updated_is_now": true
-   }
-  },
-  {
-   "id": "be:rt.api.shoebox-new",
-   "ok": true,
-   "method": "runtime",
-   "how": "POST /api/shoeboxes/new through the real shoebox CLI (SHOEBOX_STATE in the sandbox)",
-   "expected": "the real `shoebox new` made one box and one LOG.md entry in the fixture; its log went to SHOEBOX_STATE",
-   "observed": {
-    "status": 200,
-    "new_boxes": 1,
-    "log_entries_added": 1,
-    "stage": "seed",
-    "cli_log_in_sandbox_state": true,
-    "cli": "real"
-   }
-  },
-  {
-   "id": "be:finding.preview-not-enforced",
-   "ok": true,
-   "method": "runtime",
-   "how": "POST drop, append and new before any adopt-preview in the session; sha256 of the fixture vault around each",
-   "expected": "each write lands; no adopt-preview was sent to this server before",
-   "observed": {
-    "drop": {
-     "status": 200,
-     "vault_changed": true
-    },
-    "append": {
-     "status": 200,
-     "vault_changed": true
-    },
-    "new": {
-     "status": 200,
-     "vault_changed": true
-    },
-    "previews_asked_before": 0
-   }
-  },
-  {
-   "id": "be:finding.lid-race",
-   "ok": true,
-   "method": "runtime",
-   "how": "batches of 20 simultaneous POST append to a throwaway copy of the fixture box, until text from before the batch is gone (60 batches at most)",
-   "expected": "lines are lost, and in some batch text that was there before is gone too",
-   "observed": {
-    "lost_of_first_batch": 17,
-    "appends_per_batch": 20,
-    "not_200": 0,
-    "older_text_gone_in_batch": 1,
-    "chars_before_after": [
-     854,
-     66
-    ]
-   }
-  },
-  {
-   "id": "be:finding.no-origin-check",
-   "ok": true,
-   "method": "runtime",
-   "how": "POST append with Origin and Host example.com and Content-Type text/plain. Tests the server only, not what a browser allows",
-   "expected": "200 and the line is in the lid",
-   "observed": {
-    "status": 200,
-    "line_written": true
-   }
-  },
-  {
-   "id": "be:rt.preview-no-write",
-   "ok": true,
-   "method": "runtime",
-   "how": "POST /api/adopt-preview; sha256 of every fixture-vault file and decisions.json before/after",
-   "expected": "200 with lines; fixture vault and decisions byte-identical",
-   "observed": {
-    "status": 200,
-    "lines": 2,
-    "cli_lines": 5,
-    "vault_and_decisions_identical": true
+    "status": [
+     200,
+     200
+    ],
+    "preview_wrote_nothing": true,
+    "line_there": true
    }
   },
   {
@@ -1200,7 +1095,7 @@
    "ok": true,
    "method": "runtime",
    "how": "GET /api/vault-file with ../, absolute and %2e paths in file= and box=",
-   "expected": "403 for a file outside the box; a box outside Shoeboxes/ refused",
+   "expected": "403 for a file outside the box, 404 for a box that isn't one",
    "observed": {
     "file=../../LOG.md": {
      "status": 403,
@@ -1219,36 +1114,13 @@
      "leaked": false
     },
     "box=..&file=LOG.md": {
-     "status": 500,
+     "status": 404,
      "leaked": false
     },
     "box=../..&file=etc/hosts": {
-     "status": 500,
+     "status": 404,
      "leaked": false
-    },
-    "note": "a bad box name is refused by vault.box_dir raising FileNotFoundError, which the server answers 500"
-   }
-  },
-  {
-   "id": "be:finding.bad-box-status",
-   "ok": true,
-   "method": "runtime",
-   "how": "vault-file with box=.. and a missing box; drop on a missing box; server.log",
-   "expected": "500 each, from an uncaught FileNotFoundError",
-   "observed": {
-    "outside Shoeboxes/": {
-     "status": 500,
-     "leaked": false
-    },
-    "no such box": {
-     "status": 500,
-     "leaked": false
-    },
-    "drop, no such box": {
-     "status": 500,
-     "leaked": false
-    },
-    "FileNotFoundError_in_server_log": true
+    }
    }
   },
   {
@@ -1309,45 +1181,13 @@
    "how": "the same 40 simultaneous PUTs: answers, and the traceback in the sandbox's server.log",
    "expected": "some PUTs answer 500 because state.tmp is gone",
    "observed": {
-    "failed": 22,
+    "failed": 23,
     "of": 40,
     "statuses": [
      "500"
     ],
     "rounds": 1,
-    "log_lines_FileNotFoundError_state.tmp": 22
-   }
-  },
-  {
-   "id": "be:finding.any-method",
-   "ok": true,
-   "method": "runtime",
-   "how": "routes with no method test (ast), each sent GET, DELETE and POST",
-   "expected": "DELETE and POST answer exactly as GET; nothing changes",
-   "observed": {
-    "same_answer": {
-     "/api/files": true,
-     "/api/files/<id>": true,
-     "/api/audio/<id>": true,
-     "/api/peaks/<id>": true,
-     "/api/vault-file": true,
-     "/api/state": true
-    },
-    "state_and_vault_unchanged": true,
-    "not_named_in_the_finding": []
-   }
-  },
-  {
-   "id": "be:finding.unread-body",
-   "ok": true,
-   "method": "runtime",
-   "how": "raw socket: one POST whose body is the text of another request",
-   "expected": "two answers to one request: the second is for the body",
-   "observed": {
-    "statuses": [
-     200,
-     404
-    ]
+    "log_lines_FileNotFoundError_state.tmp": 23
    }
   },
   {
@@ -1438,20 +1278,18 @@
    }
   },
   {
-   "id": "be:rt.api.star-title-adopted",
+   "id": "be:rt.api.star-title",
    "ok": true,
    "method": "runtime",
-   "how": "POST /api/star, /api/title, /api/adopted, then /api/families",
+   "how": "POST /api/star, /api/title, then /api/families",
    "expected": "each shows up in /api/families; star and title clear",
    "observed": {
     "status": [
-     200,
      200,
      200
     ],
     "star": true,
     "title": true,
-    "adopted": true,
     "cleared": true
    }
   },
@@ -1480,8 +1318,8 @@
    "expected": ">= 30 calls",
    "observed": {
     "calls": 40,
-    "p50": 9.9,
-    "p95": 10.2
+    "p50": 9.7,
+    "p95": 10.1
    }
   },
   {
@@ -1536,7 +1374,7 @@
    "how": "client wall time of POST /api/search: first new query, ten more new queries, one repeat",
    "expected": "cold > warm, >= 10 warm",
    "observed": {
-    "m:search.cold_ms": 1762,
+    "m:search.cold_ms": 1754,
     "m:search.warm_p50_ms": 12,
     "m:search.cached_ms": 3,
     "m:search.warm_calls": 10
@@ -1549,8 +1387,8 @@
    "how": "ps -o rss of the server and helper pids after the searches",
    "expected": "both > 0",
    "observed": {
-    "m:rss.server_mb": 63.5,
-    "m:rss.helper_mb": 584.7
+    "m:rss.server_mb": 63.8,
+    "m:rss.helper_mb": 583.8
    }
   },
   {
@@ -1656,8 +1494,8 @@
    "how": "requests sent in this session matched against the routes from the ast",
    "expected": "every route enumerated from the code answered at least once",
    "observed": {
-    "routes": 33,
-    "answered": 33,
+    "routes": 30,
+    "answered": 30,
     "missing": []
    }
   },
@@ -1986,8 +1824,8 @@
    "how": "PUT state without a pause while the server switches folder and starts again",
    "expected": "the last save answered 200 is the one in the old folder's file; none reaches the new one",
    "observed": {
-    "saves_answered_200": 7312,
-    "last_saved": 7312,
+    "saves_answered_200": 7346,
+    "last_saved": 7346,
     "answers": [
      "200",
      "409",
@@ -2153,13 +1991,349 @@
    }
   },
   {
+   "id": "be:box.note-shapes",
+   "ok": true,
+   "method": "runtime",
+   "how": "vault.add_lines on twelve kinds of note (Windows line endings, no last newline, no such section, no `updated:`\u2026), compared byte for byte with what's expected",
+   "expected": "the line added, `updated` set, every other byte the same; permissions, Finder tag and creation date kept",
+   "observed": {
+    "shapes": 12,
+    "wrong": [],
+    "kept": true,
+    "temp_files": 0
+   }
+  },
+  {
+   "id": "be:box.edit-in-the-gap",
+   "ok": true,
+   "method": "runtime",
+   "how": "another program saves the note (in place, or by rename) in the two gaps of every write: before the last look at it, and between that look and the swap",
+   "expected": "400 edits, none lost on either side, the text from before the same",
+   "observed": {
+    "edits": 400,
+    "theirs_lost": 0,
+    "ours_lost": 0,
+    "older_text_same": true
+   }
+  },
+  {
+   "id": "be:box.busy-editor",
+   "ok": true,
+   "method": "runtime",
+   "how": "12 s of writes while another process reads and saves the same note every 0 to 60 ms, at moments of its own",
+   "expected": "none of the other program's saves lost",
+   "observed": {
+    "their_saves": 338,
+    "theirs_lost": 0,
+    "our_writes": 40,
+    "ours_overwritten_by_them": 0
+   }
+  },
+  {
+   "id": "be:box.killed-midway",
+   "ok": true,
+   "method": "runtime",
+   "how": "a process adding lines is killed (SIGKILL) at 40 random moments; the note, then vault.sweep()",
+   "expected": "the note whole every time; nothing left once the app has started again",
+   "observed": {
+    "kills": 40,
+    "broken_notes": 0,
+    "lines_written": 1074,
+    "cut_off_with_a_temp_file": 15,
+    "temp_files_after_start": 0
+   }
+  },
+  {
+   "id": "be:box.disk-trouble",
+   "ok": true,
+   "method": "runtime",
+   "how": "a folder and a note without write permission; a real 1 MB disk (HFS+, so no atomic swap) used, then filled, then mounted read-only",
+   "expected": "refused in words, the note untouched, no temp file; a disk that can't swap two files still works",
+   "observed": {
+    "folder can't be written to": {
+     "says": "there's no permission to write there.",
+     "same_note": true,
+     "temp_files": 0
+    },
+    "note can't be written to": {
+     "says": "there's no permission to write there.",
+     "same_note": true,
+     "temp_files": 0
+    },
+    "disk full": {
+     "says": "the disk is full.",
+     "same_note": true,
+     "temp_files": 0
+    },
+    "disk can only be read": {
+     "says": "there's no permission to write there.",
+     "same_note": true,
+     "temp_files": 0
+    },
+    "older_disk_works": true
+   }
+  },
+  {
+   "id": "be:box.drop-as-shown",
+   "ok": true,
+   "method": "runtime",
+   "how": "preview and write a drop on the fixture box, twice; the note and data/ around each",
+   "expected": "the preview writes nothing; the write adds exactly the line shown; a bounce that's there already isn't written again",
+   "observed": {
+    "preview_wrote_nothing": true,
+    "lines_added": 1,
+    "is_the_line_shown": true,
+    "repeat": {
+     "there": true,
+     "written": 0
+    }
+   }
+  },
+  {
+   "id": "be:box.no-line-lost",
+   "ok": true,
+   "method": "runtime",
+   "how": "60 batches of 20 writes to one box at the same moment, each from its own preview",
+   "expected": "all 1,200 lines there, once each; the text from before the same",
+   "observed": {
+    "batches": 60,
+    "writes": 1200,
+    "missing": 0,
+    "twice": 0,
+    "older_text_same": true,
+    "statuses": [
+     200
+    ]
+   }
+  },
+  {
+   "id": "be:box.token-once",
+   "ok": true,
+   "method": "runtime",
+   "how": "one token sent 20 times at once; made-up, used and missing tokens; a restart; the clock moved on (in a process of its own)",
+   "expected": "one of 20 writes; 410 for any token that's used, made up, old or from before a restart",
+   "observed": {
+    "same_token_20_times": {
+     "200": 1,
+     "410": 19
+    },
+    "lines": 1,
+    "made up": 410,
+    "none": 410,
+    "a number": 410,
+    "used": 410,
+    "from before a restart": 410,
+    "by_age": {
+     "14 min 50 s": 200,
+     "15 min 10 s": 410,
+     "past midnight": 410
+    },
+    "note_same_after_the_rest": true,
+    "temp_file_gone_after_restart": true
+   }
+  },
+  {
+   "id": "be:box.adopt-as-shown",
+   "ok": true,
+   "method": "runtime",
+   "how": "preview and write an adopt (real `shoebox` command, one Ableton project); the new note, LOG.md and the whole vault compared with the preview",
+   "expected": "the note, the project lines and the log entry are what was shown, and nothing else in the vault changed",
+   "observed": {
+    "preview_wrote_nothing": true,
+    "lines_shown": 6,
+    "lines_written": 6,
+    "log_lines_shown": 2,
+    "files_changed": 2,
+    "same": true,
+    "remembered": true,
+    "name_taken_next_time": true
+   }
+  },
+  {
+   "id": "be:box.adopt-partway",
+   "ok": true,
+   "method": "runtime",
+   "how": "an adopt made to fail before the box, halfway through making it, at its lines and at the app's record; `written` compared with the vault and decisions.json",
+   "expected": "what it says was written is what's there, and the rest is named as not written",
+   "observed": {
+    "box": {
+     "status": 500,
+     "true": true,
+     "written": 0,
+     "not_written": 9,
+     "adds_up": true,
+     "says": "Nothing was written: the shoebox command failed (shoebox: told to fail)."
+    },
+    "half": {
+     "status": 500,
+     "true": true,
+     "written": 2,
+     "not_written": 7,
+     "adds_up": true,
+     "says": "It stopped partway: the shoebox command failed (shoebox: told to fail halfway)."
+    },
+    "lines": {
+     "status": 500,
+     "true": true,
+     "written": 2,
+     "not_written": 7,
+     "adds_up": true,
+     "says": "It stopped partway: there's no permission to write there."
+    },
+    "record": {
+     "status": 500,
+     "true": true,
+     "written": 7,
+     "not_written": 2,
+     "adds_up": true,
+     "says": "It stopped partway: there's no permission to write there."
+    }
+   }
+  },
+  {
+   "id": "be:box.changed-since",
+   "ok": true,
+   "method": "runtime",
+   "how": "a box of that name made after an adopt preview; the box moved away after a drop preview",
+   "expected": "409 both times, nothing written",
+   "observed": {
+    "box_appeared": 409,
+    "box_went_away": 409,
+    "vault_same": true
+   }
+  },
+  {
+   "id": "be:gate.foreign",
+   "ok": true,
+   "method": "runtime",
+   "how": "every route that changes something, from another site, host or port, and with a body that isn't JSON",
+   "expected": "403 or 415 every time; nothing in the vault or data/ changed, nothing opened",
+   "observed": {
+    "routes": 17,
+    "ways": 7,
+    "let_through": [],
+    "nothing_changed": true
+   }
+  },
+  {
+   "id": "be:gate.own-page",
+   "ok": true,
+   "method": "runtime",
+   "how": "the same routes as the page sends them (its own Host and Origin, JSON)",
+   "expected": "none refused at the gate, none crashes",
+   "observed": {
+    "routes": 17,
+    "refused": {},
+    "without_an_origin": 200
+   }
+  },
+  {
+   "id": "be:gate.methods",
+   "ok": true,
+   "method": "runtime",
+   "how": "every route in the model with every method it doesn't have there; paths that aren't routes",
+   "expected": "405 with the methods it does answer; 404 for a path that isn't one",
+   "observed": {
+    "tried": 82,
+    "wrong": [],
+    "not_routes": {
+     "audio": 404,
+     "files/a/b": 404,
+     "nope": 404,
+     "shoeboxes/new": 404,
+     "shoeboxes/x/drop": 404,
+     "adopted": 404
+    },
+    "post_to_the_page": 405
+   }
+  },
+  {
+   "id": "be:gate.body-read",
+   "ok": true,
+   "method": "runtime",
+   "how": "raw sockets: six requests whose body is the text of another request, each followed by an honest one",
+   "expected": "one answer per request, the next one answered properly; a body of unknown length ends the connection",
+   "observed": {
+    "a read": [
+     200,
+     200
+    ],
+    "a read that isn't there": [
+     404,
+     200
+    ],
+    "the wrong method": [
+     400,
+     200
+    ],
+    "another site": [
+     403,
+     200
+    ],
+    "not JSON": [
+     415,
+     200
+    ],
+    "the page": [
+     200,
+     200
+    ],
+    "unknown_length": 1
+   }
+  },
+  {
+   "id": "be:gate.box-names",
+   "ok": true,
+   "method": "runtime",
+   "how": "seven box names that aren't boxes, to shoeboxes/preview and vault-file",
+   "expected": "404, in words",
+   "observed": {
+    "preview": {
+     "outside": 404,
+     "further out": 404,
+     "not there": 404,
+     "a path": 404,
+     "nothing": 404,
+     "a null": 404,
+     "not text": 404
+    },
+    "vault_file": {
+     "outside": 404,
+     "further out": 404,
+     "not there": 404,
+     "a path": 404,
+     "nothing": 404,
+     "a null": 404,
+     "not text": 404
+    }
+   }
+  },
+  {
+   "id": "be:names.own-names",
+   "ok": true,
+   "method": "runtime",
+   "how": "names.parse on five invented file names, with an invented name in settings.json's own_names and without",
+   "expected": "the name is skipped as a whole word only when it's in the list",
+   "observed": {
+    "read_as_if_not_there": [
+     true,
+     true
+    ],
+    "only_whole_words": true,
+    "without_the_list": [
+     "zelkova",
+     "lantern"
+    ]
+   }
+  },
+  {
    "id": "be:model.placeholders",
    "ok": true,
    "method": "static",
    "how": "every {m:...} in the model is a measurement in this results file",
    "expected": "all present",
    "observed": {
-    "used": 99,
+    "used": 95,
     "missing": []
    }
   },
@@ -2178,7 +2352,7 @@
    "how": "every be: check id the model cites is produced by this verifier",
    "expected": "all produced",
    "observed": {
-    "cited": 93,
+    "cited": 100,
     "unknown": []
    }
   },
@@ -2206,12 +2380,12 @@
  ],
  "measurements": {
   "m:api.routes": {
-   "value": 33,
+   "value": 30,
    "unit": "routes",
-   "how": "ast of server.Handler.api/.shoeboxes + families.GET_ROUTES/POST_ROUTES"
+   "how": "ast of server.METHODS"
   },
   "m:modules.count": {
-   "value": 15,
+   "value": 16,
    "unit": "modules",
    "how": "bounce/*.py except __init__"
   },
@@ -2541,7 +2715,7 @@
    "how": "sum of the step times + server ready"
   },
   "m:sandbox.port": {
-   "value": 49658,
+   "value": 65335,
    "unit": "port",
    "how": "the sandbox's free loopback port (never 8417)"
   },
@@ -2565,40 +2739,10 @@
    "unit": "bytes",
    "how": "the same file converted properly"
   },
-  "m:lid.appends": {
-   "value": 20,
-   "unit": "lines",
-   "how": "simultaneous POST append to one box, each with its own line"
-  },
-  "m:lid.lost": {
-   "value": 17,
-   "unit": "lines",
-   "how": "of the first batch, lines not in the lid afterwards (varies by run)"
-  },
-  "m:lid.errors": {
-   "value": 0,
-   "unit": "answers",
-   "how": "of all those appends, answers that were not 200"
-  },
-  "m:lid.wipe_batch": {
-   "value": 1,
-   "unit": "batch",
-   "how": "first batch after which text from before it was gone (varies by run)"
-  },
-  "m:lid.wipe_before": {
-   "value": 854,
-   "unit": "characters",
-   "how": "lid length before that batch"
-  },
-  "m:lid.wipe_after": {
-   "value": 66,
-   "unit": "characters",
-   "how": "lid length after that batch"
-  },
   "m:rt.bad_box_status": {
-   "value": 500,
+   "value": 404,
    "unit": "HTTP status",
-   "how": "status for a vault-file box name outside Shoeboxes/ (vault.box_dir raises FileNotFoundError)"
+   "how": "status for a vault-file box name outside Shoeboxes/"
   },
   "m:state.concurrent_puts": {
    "value": 40,
@@ -2606,7 +2750,7 @@
    "how": "simultaneous PUT /api/state sent in one round"
   },
   "m:state.concurrent_put_errors": {
-   "value": 22,
+   "value": 23,
    "unit": "requests",
    "how": "of those, answers that were not 200 (varies by run)"
   },
@@ -2614,16 +2758,6 @@
    "value": "500",
    "unit": "HTTP status",
    "how": "what they answered"
-  },
-  "m:routes.any_method": {
-   "value": 6,
-   "unit": "routes",
-   "how": "routes whose branch in Handler.api never tests the method (ast), each confirmed with DELETE and POST"
-  },
-  "m:rt.unread_body_answers": {
-   "value": 2,
-   "unit": "answers",
-   "how": "HTTP responses to one POST /api/peaks/<id> whose body is itself a request"
   },
   "m:families.pieces": {
    "value": 156,
@@ -2651,12 +2785,12 @@
    "how": "sequential GET /api/families after one warm-up"
   },
   "m:families.p50_ms": {
-   "value": 9.9,
+   "value": 9.7,
    "unit": "ms",
    "how": "client wall time, 50th percentile"
   },
   "m:families.p95_ms": {
-   "value": 10.2,
+   "value": 10.1,
    "unit": "ms",
    "how": "client wall time, 95th percentile"
   },
@@ -2666,7 +2800,7 @@
    "how": "the response's own `ms` field, 50th percentile"
   },
   "m:queue.p50_ms": {
-   "value": 17.7,
+   "value": 17.6,
    "unit": "ms",
    "how": "client wall time of GET /api/queue over 15 calls"
   },
@@ -2676,7 +2810,7 @@
    "how": "the tail percentile reported"
   },
   "m:search.cold_ms": {
-   "value": 1762,
+   "value": 1754,
    "unit": "ms",
    "how": "first new query: spawns the helper, loads CLAP, embeds, ranks"
   },
@@ -2696,12 +2830,12 @@
    "how": "a repeated query: text vector from the cache, no helper call"
   },
   "m:rss.helper_mb": {
-   "value": 584.7,
+   "value": 583.8,
    "unit": "MB",
    "how": "ps rss of the helper after the warm queries"
   },
   "m:rss.server_mb": {
-   "value": 63.5,
+   "value": 63.8,
    "unit": "MB",
    "how": "ps rss of the server after the warm queries"
   },
@@ -2731,7 +2865,7 @@
    "how": "library.STEPS (ast)"
   },
   "m:rt.requests": {
-   "value": 241,
+   "value": 192,
    "unit": "requests",
    "how": "HTTP requests the verifier sent to the sandbox"
   },
@@ -2740,18 +2874,38 @@
    "unit": "files",
    "how": "files in the archive's audio folder compared (size, mtime_ns) before the step runs and after sandbox down"
   },
+  "m:box.edits": {
+   "value": 400,
+   "unit": "edits",
+   "how": "another program's saves placed in the two gaps of a write (be:box.edit-in-the-gap)"
+  },
+  "m:box.kills": {
+   "value": 40,
+   "unit": "kills",
+   "how": "SIGKILLs in the middle of adding lines (be:box.killed-midway)"
+  },
+  "m:box.writes": {
+   "value": 1200,
+   "unit": "writes",
+   "how": "writes to one box in batches sent at the same moment (be:box.no-line-lost)"
+  },
+  "m:gate.routes": {
+   "value": 17,
+   "unit": "routes",
+   "how": "routes with a POST or PUT in server.METHODS"
+  },
   "m:verify.seconds": {
-   "value": 73.5,
+   "value": 123.1,
    "unit": "s",
    "how": "wall time of this verifier run"
   }
  },
  "_summary": {
-  "static": 32,
-  "runtime": 72,
+  "static": 31,
+  "runtime": 80,
   "measure": 6,
   "failed": [],
-  "total": 110,
-  "seconds": 73.6
+  "total": 117,
+  "seconds": 123.1
  }
 }

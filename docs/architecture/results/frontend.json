@@ -1,9 +1,9 @@
 {
  "owner": "frontend",
  "tool": "tools/arch/verify_frontend.mjs",
- "commit": "6eebc3b",
+ "commit": "193d523",
  "dirty": false,
- "ran_at": "2026-12-18T00:12:54-05:00",
+ "ran_at": "2026-12-18T03:26:14-05:00",
  "checks": [
   {
    "id": "fe:model.loaded",
@@ -55,7 +55,8 @@
     "js:rules",
     "js:search",
     "js:store",
-    "js:timeline"
+    "js:timeline",
+    "js:writes"
    ],
    "observed": [
     "js:app",
@@ -70,7 +71,8 @@
     "js:rules",
     "js:search",
     "js:store",
-    "js:timeline"
+    "js:timeline",
+    "js:writes"
    ]
   },
   {
@@ -210,7 +212,8 @@
       "js:queue",
       "js:rules",
       "js:search",
-      "js:store"
+      "js:store",
+      "js:writes"
      ],
      "named": true
     }
@@ -241,7 +244,8 @@
       "js:queue",
       "js:rules",
       "js:search",
-      "js:store"
+      "js:store",
+      "js:writes"
      ],
      "named": true
     }
@@ -282,14 +286,9 @@
     "edge:js:library->api:POST /api/library/open",
     "edge:js:map->api:GET /api/audio/<id>",
     "edge:js:map->api:POST /api/join",
-    "edge:js:map->api:POST /api/shoeboxes/<box>/drop",
     "edge:js:map->api:POST /api/split",
     "edge:js:panel->api:GET /api/peaks/<id>",
-    "edge:js:panel->api:POST /api/adopt-preview",
-    "edge:js:panel->api:POST /api/adopted",
     "edge:js:panel->api:POST /api/decide",
-    "edge:js:panel->api:POST /api/shoeboxes/<box>/append",
-    "edge:js:panel->api:POST /api/shoeboxes/new",
     "edge:js:panel->api:POST /api/split",
     "edge:js:panel->api:POST /api/star",
     "edge:js:panel->api:POST /api/title",
@@ -310,7 +309,9 @@
     "edge:js:store->api:GET /api/map",
     "edge:js:store->api:GET /api/shoeboxes",
     "edge:js:store->api:GET /api/state",
-    "edge:js:store->api:PUT /api/state"
+    "edge:js:store->api:PUT /api/state",
+    "edge:js:writes->api:POST /api/shoeboxes/preview",
+    "edge:js:writes->api:POST /api/shoeboxes/write"
    ],
    "observed": [
     "edge:js:library->api:GET /api/library",
@@ -320,14 +321,9 @@
     "edge:js:library->api:POST /api/library/open",
     "edge:js:map->api:GET /api/audio/<id>",
     "edge:js:map->api:POST /api/join",
-    "edge:js:map->api:POST /api/shoeboxes/<box>/drop",
     "edge:js:map->api:POST /api/split",
     "edge:js:panel->api:GET /api/peaks/<id>",
-    "edge:js:panel->api:POST /api/adopt-preview",
-    "edge:js:panel->api:POST /api/adopted",
     "edge:js:panel->api:POST /api/decide",
-    "edge:js:panel->api:POST /api/shoeboxes/<box>/append",
-    "edge:js:panel->api:POST /api/shoeboxes/new",
     "edge:js:panel->api:POST /api/split",
     "edge:js:panel->api:POST /api/star",
     "edge:js:panel->api:POST /api/title",
@@ -348,7 +344,9 @@
     "edge:js:store->api:GET /api/map",
     "edge:js:store->api:GET /api/shoeboxes",
     "edge:js:store->api:GET /api/state",
-    "edge:js:store->api:PUT /api/state"
+    "edge:js:store->api:PUT /api/state",
+    "edge:js:writes->api:POST /api/shoeboxes/preview",
+    "edge:js:writes->api:POST /api/shoeboxes/write"
    ]
   },
   {
@@ -362,19 +360,14 @@
     "js:library->api:POST /api/library/choose": "api.post",
     "js:library->api:POST /api/library/open": "api.post",
     "js:library->api:GET /api/library": "api.get",
-    "js:map->api:POST /api/shoeboxes/<box>/drop": "api.drop",
     "js:map->api:POST /api/join": "api.post",
     "js:map->api:POST /api/split": "api.post",
     "js:map->api:GET /api/audio/<id>": "audioUrl",
     "js:panel->api:GET /api/peaks/<id>": "api.peaks",
-    "js:panel->api:POST /api/adopt-preview": "api.post",
-    "js:panel->api:POST /api/shoeboxes/new": "api.newBox",
-    "js:panel->api:POST /api/shoeboxes/<box>/append": "api.append",
-    "js:panel->api:POST /api/adopted": "api.post",
-    "js:panel->api:POST /api/title": "api.post · panel.post",
     "js:panel->api:POST /api/star": "panel.post",
     "js:panel->api:POST /api/split": "panel.post",
     "js:panel->api:POST /api/decide": "panel.post",
+    "js:panel->api:POST /api/title": "panel.post",
     "js:player->api:POST /api/reveal/<id>": "api.reveal",
     "js:player->api:GET /api/peaks/<id>": "api.peaks",
     "js:player->api:GET /api/audio/<id>": "audioUrl",
@@ -392,7 +385,9 @@
     "js:store->api:GET /api/shoeboxes": "api.boxes",
     "js:store->api:GET /api/state": "api.get",
     "js:store->api:GET /api/map": "api.get",
-    "js:store->api:PUT /api/state": "api.put"
+    "js:store->api:PUT /api/state": "api.put",
+    "js:writes->api:POST /api/shoeboxes/preview": "api.post",
+    "js:writes->api:POST /api/shoeboxes/write": "api.post"
    },
    "observed": {
     "js:store->api:GET /api/files": "api.files",
@@ -415,13 +410,8 @@
     "js:map->api:GET /api/audio/<id>": "audioUrl",
     "js:map->api:POST /api/join": "api.post",
     "js:map->api:POST /api/split": "api.post",
-    "js:map->api:POST /api/shoeboxes/<box>/drop": "api.drop",
     "js:panel->api:GET /api/peaks/<id>": "api.peaks",
-    "js:panel->api:POST /api/adopt-preview": "api.post",
-    "js:panel->api:POST /api/shoeboxes/new": "api.newBox",
-    "js:panel->api:POST /api/shoeboxes/<box>/append": "api.append",
-    "js:panel->api:POST /api/adopted": "api.post",
-    "js:panel->api:POST /api/title": "api.post · panel.post",
+    "js:panel->api:POST /api/title": "panel.post",
     "js:panel->api:POST /api/star": "panel.post",
     "js:panel->api:POST /api/split": "panel.post",
     "js:panel->api:POST /api/decide": "panel.post",
@@ -430,7 +420,9 @@
     "js:library->api:POST /api/library/choose": "api.post",
     "js:library->api:POST /api/library/check": "api.post",
     "js:library->api:POST /api/library/open": "api.post",
-    "js:library->api:POST /api/library/cancel": "api.post"
+    "js:library->api:POST /api/library/cancel": "api.post",
+    "js:writes->api:POST /api/shoeboxes/preview": "api.post",
+    "js:writes->api:POST /api/shoeboxes/write": "api.post"
    }
   },
   {
@@ -1062,6 +1054,38 @@
    "observed": true
   },
   {
+   "id": "fe:guard.one-builder",
+   "ok": true,
+   "method": "static",
+   "how": "no module in web/ builds a line for a note (a file:// link in Markdown): only writes.js asks for a preview, the one write it can send is {token}, and none of the old routes is left",
+   "expected": {
+    "builds_links": [],
+    "preview_from": [
+     "writes"
+    ],
+    "write_from": [
+     "writes"
+    ],
+    "write_sends": [
+     "{ token: t }"
+    ],
+    "old_routes": []
+   },
+   "observed": {
+    "builds_links": [],
+    "preview_from": [
+     "writes"
+    ],
+    "write_from": [
+     "writes"
+    ],
+    "write_sends": [
+     "{ token: t }"
+    ],
+    "old_routes": []
+   }
+  },
+  {
    "id": "fe:evidence.anchors",
    "ok": true,
    "method": "static",
@@ -1176,7 +1200,8 @@
      "js:rules",
      "js:search",
      "js:store",
-     "js:timeline"
+     "js:timeline",
+     "js:writes"
     ],
     "once": true,
     "ok": true,
@@ -1196,7 +1221,8 @@
      "js:rules",
      "js:search",
      "js:store",
-     "js:timeline"
+     "js:timeline",
+     "js:writes"
     ],
     "once": true,
     "ok": true,
@@ -1875,12 +1901,14 @@
    "id": "fe:flow.adopt.preview",
    "ok": true,
    "method": "runtime",
-   "how": "POST /api/adopt-preview from panel.js when the sheet opens and again after a title edit; body {title, date, projects, versions, stems, star} with the family's file ids; 200",
+   "how": "POST /api/shoeboxes/preview from writes.js when the sheet opens and again after a title edit; body {do, family, title, date, projects, versions, stems, star} with the family's file ids; 200",
    "expected": {
     "n": 2,
-    "from_panel": true,
+    "from_writes": true,
     "keys": [
      "date",
+     "do",
+     "family",
      "projects",
      "star",
      "stems",
@@ -1892,9 +1920,11 @@
    },
    "observed": {
     "n": 2,
-    "from_panel": true,
+    "from_writes": true,
     "keys": [
      "date",
+     "do",
+     "family",
      "projects",
      "star",
      "stems",
@@ -1909,7 +1939,7 @@
    "id": "fe:flow.adopt.confirm-step",
    "ok": true,
    "method": "runtime",
-   "how": "nothing that writes (shoeboxes/new, append, adopted, title) is sent before Write to vault is pressed",
+   "how": "nothing that writes is sent before Write to vault is pressed",
    "expected": [],
    "observed": []
   },
@@ -1917,31 +1947,25 @@
    "id": "fe:flow.adopt.write",
    "ok": true,
    "method": "runtime",
-   "how": "Write to vault, from panel.js in this order: adopt-preview (fresh), shoeboxes/new, one append per previewed line (to the new box), adopted, title; all 200",
+   "how": "Write to vault sends one request that writes, from writes.js: POST /api/shoeboxes/write with nothing but the token; no new preview; 200",
    "expected": {
-    "order": [
-     "api:POST /api/adopt-preview",
-     "api:POST /api/shoeboxes/new",
-     "api:POST /api/shoeboxes/<box>/append",
-     "api:POST /api/adopted",
-     "api:POST /api/title"
+    "sent": [
+     "api:POST /api/shoeboxes/write"
     ],
-    "appends": 2,
-    "to_new_box": true,
-    "from_panel": true,
+    "keys": [
+     "token"
+    ],
+    "from_writes": true,
     "all_200": true
    },
    "observed": {
-    "order": [
-     "api:POST /api/adopt-preview",
-     "api:POST /api/shoeboxes/new",
-     "api:POST /api/shoeboxes/<box>/append",
-     "api:POST /api/adopted",
-     "api:POST /api/title"
+    "sent": [
+     "api:POST /api/shoeboxes/write"
     ],
-    "appends": 2,
-    "to_new_box": true,
-    "from_panel": true,
+    "keys": [
+     "token"
+    ],
+    "from_writes": true,
     "all_200": true
    }
   },
@@ -1949,7 +1973,7 @@
    "id": "fe:flow.adopt.vault",
    "ok": true,
    "method": "runtime",
-   "how": "the vault after Write: one new box (its lid), LOG.md appended by the shoebox CLI, every previewed line in the lid, the fixture box untouched",
+   "how": "the vault after Write: one new box, LOG.md appended by the shoebox CLI, every line the sheet showed in the note, no line linking a file or naming one of the song's files that it did not show, the fixture box untouched",
    "expected": {
     "new_boxes": 1,
     "changed": [
@@ -1958,6 +1982,7 @@
      "Shoeboxes/<new box>/<new box>.md"
     ],
     "lines_in_lid": true,
+    "unshown_about_song": 0,
     "fixture_untouched": true
    },
    "observed": {
@@ -1968,6 +1993,7 @@
      "Shoeboxes/<new box>/<new box>.md"
     ],
     "lines_in_lid": true,
+    "unshown_about_song": 0,
     "fixture_untouched": true
    }
   },
@@ -1989,7 +2015,7 @@
    "id": "fe:flow.adopt.reload",
    "ok": true,
    "method": "runtime",
-   "how": "then store.js reloads: GET /api/families (reloadFamilies) and GET /api/shoeboxes (reloadBoxes), after /api/adopted answered",
+   "how": "then store.js reloads: GET /api/families (reloadFamilies) and GET /api/shoeboxes (reloadBoxes), after the write was sent",
    "expected": {
     "families": true,
     "shoeboxes": true
@@ -2003,14 +2029,21 @@
    "id": "fe:flow.drop",
    "ok": true,
    "method": "runtime",
-   "how": "drag a dot onto a lighthouse: a sheet shows the line (vault untouched while it is open); append line → POST /api/shoeboxes/<box>/drop from map.js {file_id, why}; the lid gains exactly that line under In the box; then GET /api/shoeboxes",
+   "how": "drag a dot onto a lighthouse: one POST /api/shoeboxes/preview {do, box, file_id, why} and the sheet shows its line (vault untouched while it is open); append line → POST /api/shoeboxes/write with only the token; the note gains exactly that line under In the box; then GET /api/shoeboxes",
    "expected": {
     "untouched_while_open": true,
-    "from_map": true,
-    "body": {
-     "file_id": "029551f65a",
-     "why": "<str>"
-    },
+    "previews": 1,
+    "preview_keys": [
+     "box",
+     "do",
+     "file_id",
+     "why"
+    ],
+    "file": "029551f65a",
+    "from_writes": true,
+    "write_keys": [
+     "token"
+    ],
     "status": 200,
     "lines_added": 1,
     "section": "## In the box",
@@ -2022,11 +2055,18 @@
    },
    "observed": {
     "untouched_while_open": true,
-    "from_map": true,
-    "body": {
-     "file_id": "029551f65a",
-     "why": "<str>"
-    },
+    "previews": 1,
+    "preview_keys": [
+     "box",
+     "do",
+     "file_id",
+     "why"
+    ],
+    "file": "029551f65a",
+    "from_writes": true,
+    "write_keys": [
+     "token"
+    ],
     "status": 200,
     "lines_added": 1,
     "section": "## In the box",
@@ -2035,32 +2075,6 @@
      "Shoeboxes/<fixture box>/<fixture box>.md"
     ],
     "reload": true
-   }
-  },
-  {
-   "id": "fe:finding.drop-line-twice",
-   "ok": true,
-   "method": "runtime",
-   "how": "the drop sheet shows its line without asking the server (no request but hover audio while it opens), the POST carries no line, and the lid still gains the line: the browser (map.js) and the server (vault.py) each build it. They matched for this bounce",
-   "expected": {
-    "requests_for_sheet": 0,
-    "line_shown": true,
-    "body_keys": [
-     "file_id",
-     "why"
-    ],
-    "lid_gained_line": true,
-    "same": true
-   },
-   "observed": {
-    "requests_for_sheet": 0,
-    "line_shown": true,
-    "body_keys": [
-     "file_id",
-     "why"
-    ],
-    "lid_gained_line": true,
-    "same": true
    }
   },
   {
@@ -2270,22 +2284,110 @@
    }
   },
   {
-   "id": "fe:finding.adopt-unseen",
+   "id": "fe:guard.unseen",
    "ok": true,
    "method": "runtime",
-   "how": "in the adopt sheet, type a new title and press Write to vault at once: the preview on screen at the click (read in a capture listener) has the old title, and the fixture vault gets a box with the new one, from that one click",
+   "how": "the adopt sheet on the sandbox's server, a title typed and Write to vault pressed after pauses of 0 to 320 ms with previews answered at once and 500 ms late, then pressed all the while two edits' answers arrive in either order: every box made has the last title, and was on screen when the press began; the button is off after every edit",
    "expected": {
-    "preview_on_screen": true,
-    "new_title_on_screen": false,
-    "boxes_made": 1,
-    "box_has_new_title": true
+    "bad": [],
+    "some_written": true
    },
    "observed": {
-    "preview_on_screen": true,
-    "new_title_on_screen": false,
-    "boxes_made": 1,
-    "box_has_new_title": true
+    "bad": [],
+    "some_written": true
    }
+  },
+  {
+   "id": "fe:guard.one-press",
+   "ok": true,
+   "method": "runtime",
+   "how": "the drop sheet: a double click and a held Enter each send one write and add one line to the note; a press that began before the new lines were showing sends none",
+   "expected": {
+    "double click": {
+     "sent": 1,
+     "lines": 1
+    },
+    "Enter held": {
+     "sent": 1,
+     "lines": 1
+    },
+    "pressed before the lines, released after": {
+     "sent": 0,
+     "lines": 0
+    }
+   },
+   "observed": {
+    "double click": {
+     "sent": 1,
+     "lines": 1
+    },
+    "Enter held": {
+     "sent": 1,
+     "lines": 1
+    },
+    "pressed before the lines, released after": {
+     "sent": 0,
+     "lines": 0
+    }
+   }
+  },
+  {
+   "id": "fe:guard.refused",
+   "ok": true,
+   "method": "runtime",
+   "how": "a box of the same name appears after the preview, and Write is clicked over and over until the new lines have been up for 300 ms: one write is sent and refused, the sheet says why and shows the new lines, and only a press after that makes the box",
+   "expected": {
+    "sent": 1,
+    "made": false,
+    "why": true,
+    "new_name_shown": true,
+    "then_made": true
+   },
+   "observed": {
+    "sent": 1,
+    "made": false,
+    "why": true,
+    "new_name_shown": true,
+    "then_made": true
+   }
+  },
+  {
+   "id": "fe:guard.outcome",
+   "ok": true,
+   "method": "runtime",
+   "how": "the shoebox command made to fail halfway: the sheet lists the box as written and the lines as not, as the vault has them. A write whose answer never comes: the sheet says it isn't known, and typing and Enter send nothing more",
+   "expected": {
+    "partway": {
+     "box_there": true,
+     "says_box_written": true,
+     "says_lines_not": true,
+     "lines_there": false
+    },
+    "no_answer": {
+     "says_unknown": true,
+     "sent_again": 0
+    }
+   },
+   "observed": {
+    "partway": {
+     "box_there": true,
+     "says_box_written": true,
+     "says_lines_not": true,
+     "lines_there": false
+    },
+    "no_answer": {
+     "says_unknown": true,
+     "sent_again": 0
+    }
+   }
+  },
+  {
+   "id": "fe:guard.console-clean",
+   "ok": true,
+   "method": "runtime",
+   "how": "console errors in the guards' browser, leaving out the browser's own lines for the answers made to fail (409, 500, a broken connection)",
+   "expected": [],
+   "observed": []
   },
   {
    "id": "fe:finding.d3-global",
@@ -2361,7 +2463,7 @@
     "all_200": true,
     "writes": 0,
     "errors": [
-     "log: Failed to load resource: net::ERR_CONNECTION_REFUSED http://127.0.0.1:62240/api/library"
+     "log: Failed to load resource: net::ERR_CONNECTION_REFUSED http://127.0.0.1:63935/api/library"
     ]
    }
   },
@@ -2758,17 +2860,17 @@
    "how": "banner of web/vendor/d3-7.9.0.min.js"
   },
   "m:fe.modules": {
-   "value": 13,
+   "value": 14,
    "unit": "modules",
    "how": "web/*.js"
   },
   "m:fe.imports.static": {
-   "value": 44,
+   "value": 47,
    "unit": "imports",
    "how": "static import statements in web/*.js"
   },
   "m:fe.imports.drawn": {
-   "value": 25,
+   "value": 27,
    "unit": "edges",
    "how": "import edges drawn between js: modules (the rest are the two hubs)"
   },
@@ -2783,12 +2885,12 @@
    "how": "modules that import store.js"
   },
   "m:fe.imports.lib_importers": {
-   "value": 8,
+   "value": 9,
    "unit": "modules",
    "how": "modules that import lib.js"
   },
   "m:fe.endpoints.called": {
-   "value": 30,
+   "value": 27,
    "unit": "endpoints",
    "how": "distinct method+path the front end calls (static)"
   },
@@ -2798,7 +2900,7 @@
    "how": "lib.js helpers no module calls"
   },
   "m:fe.endpoints.http_edges": {
-   "value": 36,
+   "value": 33,
    "unit": "edges",
    "how": "module → endpoint pairs"
   },
@@ -2850,7 +2952,7 @@
   "m:fe.adopt.preview_debounce_ms": {
    "value": 200,
    "unit": "ms",
-   "how": "setTimeout delay before the adopt sheet previews a title edit, web/panel.js"
+   "how": "pause after a title edit before the adopt sheet asks for its new lines, web/panel.js"
   },
   "m:fe.sandbox.shoebox_cli": {
    "value": "real",
@@ -2858,12 +2960,12 @@
    "how": "tools/arch/sandbox.py up: the real `shoebox` CLI if it writes only under the fixture vault and SHOEBOX_STATE, else a stub"
   },
   "m:fe.load.requests": {
-   "value": 28,
+   "value": 29,
    "unit": "requests",
    "how": "everything the browser fetched during the load (CDP Network)"
   },
   "m:fe.load.modules": {
-   "value": 13,
+   "value": 14,
    "unit": "modules",
    "how": "module scripts fetched during the load"
   },
@@ -2873,27 +2975,27 @@
    "how": "API calls during the load"
   },
   "m:fe.load.total_ms": {
-   "value": 258,
+   "value": 255,
    "unit": "ms",
    "how": "GET / sent → last load API call finished, as the browser saw it"
   },
   "m:fe.load.api_ms": {
-   "value": 194,
+   "value": 191,
    "unit": "ms",
    "how": "first load API call sent → last finished"
   },
   "m:fe.load.families_ms": {
-   "value": 27,
+   "value": 26,
    "unit": "ms",
    "how": "GET /api/families during the load, sent → finished (browser)"
   },
   "m:fe.load.files_ms": {
-   "value": 20,
+   "value": 19,
    "unit": "ms",
    "how": "GET /api/files during the load, sent → finished (browser)"
   },
   "m:fe.load.kb": {
-   "value": 1303,
+   "value": 1309,
    "unit": "KiB",
    "how": "bytes on the wire for the whole load"
   },
@@ -2913,7 +3015,7 @@
    "how": "peaks requests panel.js makes when the click selects the family"
   },
   "m:fe.play.first_byte_ms": {
-   "value": 12,
+   "value": 16,
    "unit": "ms",
    "how": "first request after the click sent → first audio response headers"
   },
@@ -2938,22 +3040,22 @@
    "how": "k in the POST /api/search body"
   },
   "m:fe.search.cold_ms": {
-   "value": 1839,
+   "value": 1845,
    "unit": "ms",
    "how": "POST /api/search with new words and the helper idle, sent → finished (browser)"
   },
   "m:fe.search.warm_ms": {
-   "value": 28,
+   "value": 26,
    "unit": "ms",
    "how": "POST /api/search with new words, helper running (browser)"
   },
   "m:fe.search.cached_ms": {
-   "value": 8,
+   "value": 9,
    "unit": "ms",
    "how": "POST /api/search with words already in the text cache (browser)"
   },
   "m:fe.search.status_ms": {
-   "value": 2,
+   "value": 1,
    "unit": "ms",
    "how": "GET /api/search/status before the cold search (browser)"
   },
@@ -2963,12 +3065,12 @@
    "how": "POST /api/decide, sent → finished (browser)"
   },
   "m:fe.decide.families_ms": {
-   "value": 21,
+   "value": 22,
    "unit": "ms",
    "how": "GET /api/families after the decision (browser)"
   },
   "m:fe.decide.roundtrip_ms": {
-   "value": 123,
+   "value": 133,
    "unit": "ms",
    "how": "POST /api/decide sent → last refetch finished"
   },
@@ -2995,22 +3097,17 @@
   "m:fe.adopt.previews": {
    "value": 2,
    "unit": "requests",
-   "how": "POST /api/adopt-preview before Write (open + one title edit)"
-  },
-  "m:fe.adopt.appends": {
-   "value": 2,
-   "unit": "requests",
-   "how": "POST /api/shoeboxes/<box>/append on Write"
+   "how": "POST /api/shoeboxes/preview before Write (open + one title edit)"
   },
   "m:fe.adopt.write_ms": {
-   "value": 170,
+   "value": 240,
    "unit": "ms",
    "how": "Write to vault: first request sent → last finished"
   },
-  "m:fe.adopt.new_ms": {
-   "value": 52,
+  "m:fe.adopt.post_ms": {
+   "value": 136,
    "unit": "ms",
-   "how": "POST /api/shoeboxes/new (runs the shoebox CLI), browser-seen"
+   "how": "POST /api/shoeboxes/write for an adopt (runs the shoebox CLI), browser-seen"
   },
   "m:fe.adopt.cli_state_files": {
    "value": 1,
@@ -3026,6 +3123,11 @@
    "value": 8,
    "unit": "actions",
    "how": "ways to write decisions.json with one click or key and no confirm, each tried in the run"
+  },
+  "m:fe.guard.presses": {
+   "value": 18,
+   "unit": "presses",
+   "how": "presses of Write to vault in the attack on the adopt sheet"
   },
   "m:fe.library.files": {
    "value": 3,
@@ -3053,7 +3155,7 @@
    "how": "console errors + exceptions over the whole run"
   },
   "m:fe.requests": {
-   "value": 321,
+   "value": 411,
    "unit": "requests",
    "how": "every request the page made over the whole run (flows and finding probes)"
   },
@@ -3063,12 +3165,12 @@
    "how": "files compared by sandbox down"
   },
   "m:fe.run_s": {
-   "value": 69.3,
+   "value": 85.9,
    "unit": "s",
    "how": "wall time of this verifier run"
   },
   "m:fe.privacy.strings": {
-   "value": 1205,
+   "value": 1210,
    "unit": "strings",
    "how": "private strings the output was scanned for"
   }
@@ -3082,8 +3184,8 @@
     "type": "Document",
     "mime": "text/html",
     "t": 0,
-    "ms": 21,
-    "ttfb": 21,
+    "ms": 24,
+    "ttfb": 25,
     "kb": 2.3,
     "initiator": "other",
     "stack": []
@@ -3094,10 +3196,10 @@
     "status": 200,
     "type": "Stylesheet",
     "mime": "text/css",
-    "t": 22,
-    "ms": 6,
-    "ttfb": 6,
-    "kb": 4.9,
+    "t": 27,
+    "ms": 10,
+    "ttfb": 10,
+    "kb": 5.3,
     "initiator": "parser",
     "stack": [],
     "from": "web:index.html"
@@ -3108,9 +3210,9 @@
     "status": 200,
     "type": "Stylesheet",
     "mime": "text/css",
-    "t": 22,
-    "ms": 7,
-    "ttfb": 6,
+    "t": 27,
+    "ms": 10,
+    "ttfb": 10,
     "kb": 3.3,
     "initiator": "parser",
     "stack": [],
@@ -3122,9 +3224,9 @@
     "status": 200,
     "type": "Stylesheet",
     "mime": "text/css",
-    "t": 22,
-    "ms": 11,
-    "ttfb": 6,
+    "t": 27,
+    "ms": 10,
+    "ttfb": 10,
     "kb": 11.4,
     "initiator": "parser",
     "stack": [],
@@ -3136,9 +3238,9 @@
     "status": 200,
     "type": "Stylesheet",
     "mime": "text/css",
-    "t": 22,
-    "ms": 6,
-    "ttfb": 6,
+    "t": 27,
+    "ms": 10,
+    "ttfb": 10,
     "kb": 3.9,
     "initiator": "parser",
     "stack": [],
@@ -3150,9 +3252,9 @@
     "status": 200,
     "type": "Stylesheet",
     "mime": "text/css",
-    "t": 22,
-    "ms": 7,
-    "ttfb": 6,
+    "t": 27,
+    "ms": 10,
+    "ttfb": 10,
     "kb": 2.7,
     "initiator": "parser",
     "stack": [],
@@ -3164,9 +3266,9 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 22,
-    "ms": 18,
-    "ttfb": 19,
+    "t": 27,
+    "ms": 14,
+    "ttfb": 17,
     "kb": 273.3,
     "initiator": "parser",
     "stack": [],
@@ -3178,9 +3280,9 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 22,
-    "ms": 11,
-    "ttfb": 11,
+    "t": 27,
+    "ms": 14,
+    "ttfb": 14,
     "kb": 3.3,
     "initiator": "parser",
     "stack": [],
@@ -3192,9 +3294,9 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 44,
-    "ms": 8,
-    "ttfb": 8,
+    "t": 47,
+    "ms": 6,
+    "ttfb": 6,
     "kb": 5.6,
     "initiator": "script",
     "stack": [],
@@ -3206,8 +3308,8 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 44,
-    "ms": 7,
+    "t": 47,
+    "ms": 6,
     "ttfb": 7,
     "kb": 16,
     "initiator": "script",
@@ -3220,9 +3322,9 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 44,
-    "ms": 17,
-    "ttfb": 19,
+    "t": 47,
+    "ms": 12,
+    "ttfb": 16,
     "kb": 13,
     "initiator": "script",
     "stack": [],
@@ -3234,10 +3336,10 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 44,
+    "t": 47,
     "ms": 7,
-    "ttfb": 8,
-    "kb": 45.6,
+    "ttfb": 7,
+    "kb": 45.7,
     "initiator": "script",
     "stack": [],
     "from": "js:app"
@@ -3248,9 +3350,9 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 44,
-    "ms": 11,
-    "ttfb": 11,
+    "t": 47,
+    "ms": 7,
+    "ttfb": 8,
     "kb": 8.3,
     "initiator": "script",
     "stack": [],
@@ -3262,9 +3364,9 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 44,
-    "ms": 11,
-    "ttfb": 11,
+    "t": 47,
+    "ms": 7,
+    "ttfb": 7,
     "kb": 3.7,
     "initiator": "script",
     "stack": [],
@@ -3276,9 +3378,9 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 44,
-    "ms": 11,
-    "ttfb": 11,
+    "t": 47,
+    "ms": 12,
+    "ttfb": 16,
     "kb": 6.1,
     "initiator": "script",
     "stack": [],
@@ -3290,10 +3392,10 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 44,
-    "ms": 17,
-    "ttfb": 19,
-    "kb": 26.5,
+    "t": 47,
+    "ms": 12,
+    "ttfb": 16,
+    "kb": 25.7,
     "initiator": "script",
     "stack": [],
     "from": "js:app"
@@ -3304,9 +3406,9 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 44,
-    "ms": 11,
-    "ttfb": 11,
+    "t": 47,
+    "ms": 13,
+    "ttfb": 16,
     "kb": 9.7,
     "initiator": "script",
     "stack": [],
@@ -3318,9 +3420,9 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 44,
-    "ms": 17,
-    "ttfb": 19,
+    "t": 47,
+    "ms": 13,
+    "ttfb": 16,
     "kb": 6.6,
     "initiator": "script",
     "stack": [],
@@ -3332,9 +3434,9 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 44,
-    "ms": 17,
-    "ttfb": 19,
+    "t": 47,
+    "ms": 13,
+    "ttfb": 16,
     "kb": 3.6,
     "initiator": "script",
     "stack": [],
@@ -3346,13 +3448,27 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 51,
-    "ms": 10,
-    "ttfb": 12,
-    "kb": 3.4,
+    "t": 53,
+    "ms": 7,
+    "ttfb": 10,
+    "kb": 3.1,
     "initiator": "script",
     "stack": [],
-    "from": "js:library"
+    "from": "js:store"
+   },
+   {
+    "target": "js:writes",
+    "method": "GET",
+    "status": 200,
+    "type": "Script",
+    "mime": "text/javascript",
+    "t": 54,
+    "ms": 6,
+    "ttfb": 9,
+    "kb": 6,
+    "initiator": "script",
+    "stack": [],
+    "from": "js:map"
    },
    {
     "target": "api:GET /api/library",
@@ -3377,9 +3493,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 66,
-    "ms": 20,
-    "ttfb": 20,
+    "t": 67,
+    "ms": 19,
+    "ttfb": 19,
     "kb": 486.2,
     "initiator": "js:lib",
     "stack": [
@@ -3393,9 +3509,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 66,
-    "ms": 27,
-    "ttfb": 27,
+    "t": 67,
+    "ms": 26,
+    "ttfb": 26,
     "kb": 233.7,
     "initiator": "js:lib",
     "stack": [
@@ -3409,9 +3525,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 66,
-    "ms": 1,
-    "ttfb": 1,
+    "t": 67,
+    "ms": 3,
+    "ttfb": 2,
     "kb": 0.8,
     "initiator": "js:lib",
     "stack": [
@@ -3425,7 +3541,7 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 66,
+    "t": 67,
     "ms": 1,
     "ttfb": 1,
     "kb": 0.2,
@@ -3441,9 +3557,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 66,
-    "ms": 4,
-    "ttfb": 4,
+    "t": 67,
+    "ms": 3,
+    "ttfb": 3,
     "kb": 123.9,
     "initiator": "js:lib",
     "stack": [
@@ -3457,9 +3573,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 224,
-    "ms": 34,
-    "ttfb": 34,
+    "t": 222,
+    "ms": 33,
+    "ttfb": 33,
     "kb": 4.8,
     "initiator": "js:lib",
     "stack": [
@@ -3474,9 +3590,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 224,
-    "ms": 32,
-    "ttfb": 25,
+    "t": 222,
+    "ms": 17,
+    "ttfb": 17,
     "kb": 0.2,
     "initiator": "js:lib",
     "stack": [
@@ -3494,9 +3610,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 2244,
+    "t": 2240,
     "ms": 1,
-    "ttfb": 11,
+    "ttfb": 15,
     "kb": 5.5,
     "initiator": "js:lib",
     "stack": [
@@ -3512,9 +3628,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 2249,
+    "t": 2245,
     "ms": 1,
-    "ttfb": 6,
+    "ttfb": 10,
     "kb": 5.8,
     "initiator": "js:lib",
     "stack": [
@@ -3529,9 +3645,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 2249,
-    "ms": 2,
-    "ttfb": 6,
+    "t": 2245,
+    "ms": 1,
+    "ttfb": 10,
     "kb": 5.8,
     "initiator": "js:lib",
     "stack": [
@@ -3546,9 +3662,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 2249,
+    "t": 2245,
     "ms": 2,
-    "ttfb": 6,
+    "ttfb": 10,
     "kb": 5.8,
     "initiator": "js:lib",
     "stack": [
@@ -3563,9 +3679,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 2249,
+    "t": 2245,
     "ms": 2,
-    "ttfb": 6,
+    "ttfb": 10,
     "kb": 5.8,
     "initiator": "js:lib",
     "stack": [
@@ -3580,9 +3696,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 2249,
+    "t": 2245,
     "ms": 2,
-    "ttfb": 6,
+    "ttfb": 10,
     "kb": 5.9,
     "initiator": "js:lib",
     "stack": [
@@ -3597,9 +3713,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 2249,
-    "ms": 2,
-    "ttfb": 6,
+    "t": 2245,
+    "ms": 3,
+    "ttfb": 10,
     "kb": 5.9,
     "initiator": "js:lib",
     "stack": [
@@ -3614,9 +3730,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 2249,
+    "t": 2245,
     "ms": 2,
-    "ttfb": 6,
+    "ttfb": 10,
     "kb": 5.9,
     "initiator": "js:lib",
     "stack": [
@@ -3631,9 +3747,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 2249,
+    "t": 2245,
     "ms": 2,
-    "ttfb": 6,
+    "ttfb": 10,
     "kb": 5.5,
     "initiator": "js:lib",
     "stack": [
@@ -3666,7 +3782,7 @@
     "type": "Media",
     "mime": "audio/wav",
     "t": 2258,
-    "ms": 19247,
+    "ms": 19245,
     "ttfb": 1,
     "kb": null,
     "initiator": "other",
@@ -3684,9 +3800,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 4325,
+    "t": 4326,
     "ms": 3,
-    "ttfb": 17,
+    "ttfb": 13,
     "kb": 5.8,
     "initiator": "js:lib",
     "stack": [
@@ -3702,9 +3818,9 @@
     "status": 206,
     "type": "Media",
     "mime": "audio/wav",
-    "t": 4342,
+    "t": 4339,
     "ms": 3,
-    "ttfb": 1,
+    "ttfb": 2,
     "kb": null,
     "initiator": "other",
     "stack": [],
@@ -3719,9 +3835,9 @@
     "status": 206,
     "type": "Media",
     "mime": "audio/wav",
-    "t": 4345,
-    "ms": 17160,
-    "ttfb": 1,
+    "t": 4342,
+    "ms": 17162,
+    "ttfb": 2,
     "kb": null,
     "initiator": "other",
     "stack": [],
@@ -3737,9 +3853,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 6892,
-    "ms": 2,
-    "ttfb": 12,
+    "t": 6884,
+    "ms": 1,
+    "ttfb": 2,
     "kb": 0.4,
     "initiator": "js:lib",
     "stack": [
@@ -3753,10 +3869,10 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 6905,
-    "ms": 1839,
-    "ttfb": 1839,
-    "kb": 25.1,
+    "t": 6886,
+    "ms": 1845,
+    "ttfb": 1845,
+    "kb": 24.9,
     "initiator": "js:lib",
     "stack": [
      "js:lib",
@@ -3777,9 +3893,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 9320,
+    "t": 9313,
     "ms": 1,
-    "ttfb": 15,
+    "ttfb": 9,
     "kb": 0.5,
     "initiator": "js:lib",
     "stack": [
@@ -3793,10 +3909,10 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 9335,
-    "ms": 28,
-    "ttfb": 28,
-    "kb": 25.4,
+    "t": 9322,
+    "ms": 26,
+    "ttfb": 27,
+    "kb": 25.6,
     "initiator": "js:lib",
     "stack": [
      "js:lib",
@@ -3817,9 +3933,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 9857,
-    "ms": 2,
-    "ttfb": 13,
+    "t": 9852,
+    "ms": 3,
+    "ttfb": 18,
     "kb": 0.5,
     "initiator": "js:lib",
     "stack": [
@@ -3833,10 +3949,10 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 9872,
-    "ms": 8,
-    "ttfb": 8,
-    "kb": 25.1,
+    "t": 9871,
+    "ms": 9,
+    "ttfb": 9,
+    "kb": 24.9,
     "initiator": "js:lib",
     "stack": [
      "js:lib",
@@ -3857,9 +3973,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 10405,
-    "ms": 41,
-    "ttfb": 41,
+    "t": 10399,
+    "ms": 37,
+    "ttfb": 37,
     "kb": 4.8,
     "initiator": "js:lib",
     "stack": [
@@ -3875,9 +3991,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 10998,
+    "t": 10990,
     "ms": 3,
-    "ttfb": 4,
+    "ttfb": 15,
     "kb": 0.2,
     "initiator": "js:lib",
     "stack": [
@@ -3901,9 +4017,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 11003,
-    "ms": 21,
-    "ttfb": 21,
+    "t": 11005,
+    "ms": 22,
+    "ttfb": 22,
     "kb": 233.7,
     "initiator": "js:lib",
     "stack": [
@@ -3918,9 +4034,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 11091,
-    "ms": 30,
-    "ttfb": 30,
+    "t": 11093,
+    "ms": 25,
+    "ttfb": 25,
     "kb": 4.5,
     "initiator": "js:lib",
     "stack": [
@@ -3935,7 +4051,7 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 11091,
+    "t": 11093,
     "ms": 30,
     "ttfb": 30,
     "kb": 0.2,
@@ -3954,9 +4070,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 13057,
-    "ms": 1,
-    "ttfb": 1,
+    "t": 13056,
+    "ms": 2,
+    "ttfb": 2,
     "kb": 0.2,
     "initiator": "js:lib",
     "stack": [
@@ -3976,7 +4092,7 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 15709,
+    "t": 15758,
     "ms": 3,
     "ttfb": 3,
     "kb": 0.2,
@@ -3998,7 +4114,7 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 16808,
+    "t": 16858,
     "ms": 3,
     "ttfb": 3,
     "kb": 0.2,
@@ -4020,9 +4136,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 17803,
-    "ms": 2,
-    "ttfb": 2,
+    "t": 17858,
+    "ms": 3,
+    "ttfb": 3,
     "kb": 0.2,
     "initiator": "js:lib",
     "stack": [
@@ -4043,9 +4159,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 18639,
+    "t": 18694,
     "ms": 2,
-    "ttfb": 14,
+    "ttfb": 11,
     "kb": 5.9,
     "initiator": "js:lib",
     "stack": [
@@ -4060,9 +4176,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 18639,
-    "ms": 2,
-    "ttfb": 14,
+    "t": 18694,
+    "ms": 3,
+    "ttfb": 11,
     "kb": 5,
     "initiator": "js:lib",
     "stack": [
@@ -4073,21 +4189,24 @@
   ],
   "adopt.open": [
    {
-    "target": "api:POST /api/adopt-preview",
+    "target": "api:POST /api/shoeboxes/preview",
     "method": "POST",
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 19190,
-    "ms": 11,
-    "ttfb": 14,
-    "kb": 0.8,
+    "t": 19256,
+    "ms": 85,
+    "ttfb": 85,
+    "kb": 0.9,
     "initiator": "js:lib",
     "stack": [
      "js:lib",
+     "js:writes",
      "js:panel"
     ],
     "body": {
+     "do": "<str>",
+     "family": "2288c8b70f",
      "title": "<str>",
      "date": "<str>",
      "projects": [],
@@ -4102,21 +4221,23 @@
   ],
   "adopt.title": [
    {
-    "target": "api:POST /api/adopt-preview",
+    "target": "api:POST /api/shoeboxes/preview",
     "method": "POST",
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 20038,
-    "ms": 14,
-    "ttfb": 14,
-    "kb": 0.8,
+    "t": 20125,
+    "ms": 87,
+    "ttfb": 87,
+    "kb": 0.9,
     "initiator": "js:lib",
     "stack": [
      "js:lib",
-     "js:panel"
+     "js:writes"
     ],
     "body": {
+     "do": "<str>",
+     "family": "2288c8b70f",
      "title": "<str>",
      "date": "<str>",
      "projects": [],
@@ -4131,131 +4252,22 @@
   ],
   "adopt.write": [
    {
-    "target": "api:POST /api/adopt-preview",
+    "target": "api:POST /api/shoeboxes/write",
     "method": "POST",
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 20642,
-    "ms": 14,
-    "ttfb": 14,
-    "kb": 0.8,
+    "t": 20792,
+    "ms": 136,
+    "ttfb": 136,
+    "kb": 0.7,
     "initiator": "js:lib",
     "stack": [
      "js:lib",
-     "js:panel"
+     "js:writes"
     ],
     "body": {
-     "title": "<str>",
-     "date": "<str>",
-     "projects": [],
-     "versions": [
-      "2288c8b70f",
-      "5654872f17"
-     ],
-     "stems": [],
-     "star": null
-    }
-   },
-   {
-    "target": "api:POST /api/shoeboxes/new",
-    "method": "POST",
-    "status": 200,
-    "type": "Fetch",
-    "mime": "application/json",
-    "t": 20657,
-    "ms": 52,
-    "ttfb": 52,
-    "kb": 0.5,
-    "initiator": "js:lib",
-    "stack": [
-     "js:lib",
-     "js:panel"
-    ],
-    "body": {
-     "title": "<str>",
-     "date": "<str>",
-     "ableton": []
-    }
-   },
-   {
-    "target": "api:POST /api/shoeboxes/<box>/append",
-    "method": "POST",
-    "status": 200,
-    "type": "Fetch",
-    "mime": "application/json",
-    "t": 20709,
-    "ms": 1,
-    "ttfb": 1,
-    "kb": 0.2,
-    "initiator": "js:lib",
-    "stack": [
-     "js:lib",
-     "js:panel"
-    ],
-    "body": {
-     "section": "Production",
-     "line": "<str>"
-    }
-   },
-   {
-    "target": "api:POST /api/shoeboxes/<box>/append",
-    "method": "POST",
-    "status": 200,
-    "type": "Fetch",
-    "mime": "application/json",
-    "t": 20710,
-    "ms": 1,
-    "ttfb": 1,
-    "kb": 0.2,
-    "initiator": "js:lib",
-    "stack": [
-     "js:lib",
-     "js:panel"
-    ],
-    "body": {
-     "section": "Production",
-     "line": "<str>"
-    }
-   },
-   {
-    "target": "api:POST /api/adopted",
-    "method": "POST",
-    "status": 200,
-    "type": "Fetch",
-    "mime": "application/json",
-    "t": 20711,
-    "ms": 1,
-    "ttfb": 1,
-    "kb": 0.2,
-    "initiator": "js:lib",
-    "stack": [
-     "js:lib",
-     "js:panel"
-    ],
-    "body": {
-     "family": "2288c8b70f",
-     "box": "<str>"
-    }
-   },
-   {
-    "target": "api:POST /api/title",
-    "method": "POST",
-    "status": 200,
-    "type": "Fetch",
-    "mime": "application/json",
-    "t": 20712,
-    "ms": 1,
-    "ttfb": 1,
-    "kb": 0.2,
-    "initiator": "js:lib",
-    "stack": [
-     "js:lib",
-     "js:panel"
-    ],
-    "body": {
-     "family": "2288c8b70f",
-     "title": "<str>"
+     "token": "<str>"
     }
    },
    {
@@ -4264,15 +4276,16 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 20713,
-    "ms": 14,
-    "ttfb": 14,
+    "t": 20929,
+    "ms": 15,
+    "ttfb": 15,
     "kb": 233.8,
     "initiator": "js:lib",
     "stack": [
      "js:lib",
      "js:store",
-     "js:panel"
+     "js:panel",
+     "js:writes"
     ]
    },
    {
@@ -4281,7 +4294,7 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 20713,
+    "t": 20929,
     "ms": 1,
     "ttfb": 1,
     "kb": 1.5,
@@ -4289,7 +4302,8 @@
     "stack": [
      "js:lib",
      "js:store",
-     "js:panel"
+     "js:panel",
+     "js:writes"
     ]
    },
    {
@@ -4298,7 +4312,7 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 20781,
+    "t": 21001,
     "ms": 31,
     "ttfb": 31,
     "kb": 4.5,
@@ -4315,9 +4329,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 20781,
-    "ms": 29,
-    "ttfb": 21,
+    "t": 21001,
+    "ms": 31,
+    "ttfb": 31,
     "kb": 0.2,
     "initiator": "js:lib",
     "stack": [
@@ -4327,25 +4341,49 @@
     ]
    }
   ],
-  "adopt.drop": [
+  "adopt.sheet": [
    {
-    "target": "api:POST /api/shoeboxes/<box>/drop",
+    "target": "api:POST /api/shoeboxes/preview",
     "method": "POST",
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 23874,
-    "ms": 4,
-    "ttfb": 14,
-    "kb": 0.2,
+    "t": 23556,
+    "ms": 15,
+    "ttfb": 15,
+    "kb": 0.5,
     "initiator": "js:lib",
     "stack": [
      "js:lib",
+     "js:writes",
      "js:map"
     ],
     "body": {
+     "do": "<str>",
+     "box": "<str>",
      "file_id": "029551f65a",
      "why": "<str>"
+    }
+   }
+  ],
+  "adopt.drop": [
+   {
+    "target": "api:POST /api/shoeboxes/write",
+    "method": "POST",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 24106,
+    "ms": 5,
+    "ttfb": 15,
+    "kb": 0.4,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:writes"
+    ],
+    "body": {
+     "token": "<str>"
     }
    },
    {
@@ -4354,7 +4392,7 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 23889,
+    "t": 24122,
     "ms": 1,
     "ttfb": 2,
     "kb": 1.7,
@@ -4362,7 +4400,8 @@
     "stack": [
      "js:lib",
      "js:store",
-     "js:map"
+     "js:map",
+     "js:writes"
     ]
    }
   ],
@@ -4374,9 +4413,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 24643,
-    "ms": 4,
-    "ttfb": 11,
+    "t": 24876,
+    "ms": 3,
+    "ttfb": 12,
     "kb": 6,
     "initiator": "js:lib",
     "stack": [
@@ -4391,9 +4430,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 24643,
-    "ms": 3,
-    "ttfb": 10,
+    "t": 24876,
+    "ms": 2,
+    "ttfb": 12,
     "kb": 6,
     "initiator": "js:lib",
     "stack": [
@@ -4408,9 +4447,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 27113,
+    "t": 27327,
     "ms": 4,
-    "ttfb": 6,
+    "ttfb": 11,
     "kb": 5.4,
     "initiator": "js:lib",
     "stack": [
@@ -4425,9 +4464,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 27113,
-    "ms": 4,
-    "ttfb": 6,
+    "t": 27327,
+    "ms": 3,
+    "ttfb": 11,
     "kb": 5.8,
     "initiator": "js:lib",
     "stack": [
@@ -4442,27 +4481,10 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 27113,
-    "ms": 3,
-    "ttfb": 6,
+    "t": 27327,
+    "ms": 4,
+    "ttfb": 11,
     "kb": 6,
-    "initiator": "js:lib",
-    "stack": [
-     "js:lib",
-     "js:panel"
-    ]
-   },
-   {
-    "target": "api:GET /api/peaks/<id>",
-    "method": "GET",
-    "id": "03922f9ddb",
-    "status": 200,
-    "type": "Fetch",
-    "mime": "application/json",
-    "t": 35326,
-    "ms": 3,
-    "ttfb": 13,
-    "kb": 5.5,
     "initiator": "js:lib",
     "stack": [
      "js:lib",
@@ -4477,9 +4499,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 25037,
+    "t": 25268,
     "ms": 3,
-    "ttfb": 15,
+    "ttfb": 3,
     "kb": 0.2,
     "initiator": "js:lib",
     "stack": [
@@ -4500,9 +4522,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 25053,
-    "ms": 26,
-    "ttfb": 26,
+    "t": 25271,
+    "ms": 22,
+    "ttfb": 22,
     "kb": 233.8,
     "initiator": "js:lib",
     "stack": [
@@ -4517,9 +4539,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 25149,
-    "ms": 30,
-    "ttfb": 30,
+    "t": 25360,
+    "ms": 31,
+    "ttfb": 31,
     "kb": 4.5,
     "initiator": "js:lib",
     "stack": [
@@ -4534,9 +4556,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 25149,
-    "ms": 24,
-    "ttfb": 17,
+    "t": 25360,
+    "ms": 30,
+    "ttfb": 30,
     "kb": 0.2,
     "initiator": "js:lib",
     "stack": [
@@ -4553,9 +4575,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 25736,
+    "t": 25956,
     "ms": 3,
-    "ttfb": 15,
+    "ttfb": 14,
     "kb": 0.2,
     "initiator": "js:lib",
     "stack": [
@@ -4578,9 +4600,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 25752,
-    "ms": 23,
-    "ttfb": 23,
+    "t": 25970,
+    "ms": 24,
+    "ttfb": 24,
     "kb": 233.9,
     "initiator": "js:lib",
     "stack": [
@@ -4595,9 +4617,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 25839,
+    "t": 26058,
     "ms": 31,
-    "ttfb": 31,
+    "ttfb": 27,
     "kb": 4.5,
     "initiator": "js:lib",
     "stack": [
@@ -4612,9 +4634,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 25839,
-    "ms": 24,
-    "ttfb": 17,
+    "t": 26058,
+    "ms": 34,
+    "ttfb": 34,
     "kb": 0.2,
     "initiator": "js:lib",
     "stack": [
@@ -4631,9 +4653,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 26407,
+    "t": 26639,
     "ms": 3,
-    "ttfb": 13,
+    "ttfb": 14,
     "kb": 0.2,
     "initiator": "js:lib",
     "stack": [
@@ -4656,9 +4678,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 26421,
-    "ms": 24,
-    "ttfb": 24,
+    "t": 26654,
+    "ms": 23,
+    "ttfb": 23,
     "kb": 233.8,
     "initiator": "js:lib",
     "stack": [
@@ -4673,9 +4695,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 26513,
-    "ms": 35,
-    "ttfb": 35,
+    "t": 26741,
+    "ms": 31,
+    "ttfb": 31,
     "kb": 4.5,
     "initiator": "js:lib",
     "stack": [
@@ -4690,9 +4712,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 26513,
-    "ms": 24,
-    "ttfb": 18,
+    "t": 26741,
+    "ms": 17,
+    "ttfb": 17,
     "kb": 0.2,
     "initiator": "js:lib",
     "stack": [
@@ -4709,9 +4731,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 27571,
-    "ms": 28,
-    "ttfb": 28,
+    "t": 27789,
+    "ms": 31,
+    "ttfb": 31,
     "kb": 0.2,
     "initiator": "js:lib",
     "stack": [
@@ -4730,9 +4752,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 27600,
+    "t": 27820,
     "ms": 15,
-    "ttfb": 15,
+    "ttfb": 16,
     "kb": 233.6,
     "initiator": "js:lib",
     "stack": [
@@ -4747,9 +4769,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 27676,
-    "ms": 31,
-    "ttfb": 31,
+    "t": 27894,
+    "ms": 32,
+    "ttfb": 32,
     "kb": 4.8,
     "initiator": "js:lib",
     "stack": [
@@ -4764,7 +4786,7 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 27676,
+    "t": 27894,
     "ms": 31,
     "ttfb": 31,
     "kb": 0.2,
@@ -4783,7 +4805,7 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 30490,
+    "t": 30722,
     "ms": 38,
     "ttfb": 38,
     "kb": 4.8,
@@ -4801,9 +4823,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 30974,
+    "t": 31202,
     "ms": 3,
-    "ttfb": 16,
+    "ttfb": 3,
     "kb": 0.2,
     "initiator": "js:lib",
     "stack": [
@@ -4827,9 +4849,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 30991,
-    "ms": 23,
-    "ttfb": 23,
+    "t": 31206,
+    "ms": 21,
+    "ttfb": 21,
     "kb": 233.5,
     "initiator": "js:lib",
     "stack": [
@@ -4844,9 +4866,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 31080,
+    "t": 31291,
     "ms": 30,
-    "ttfb": 31,
+    "ttfb": 30,
     "kb": 4.4,
     "initiator": "js:lib",
     "stack": [
@@ -4861,7 +4883,7 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 31080,
+    "t": 31292,
     "ms": 24,
     "ttfb": 17,
     "kb": 0.2,
@@ -4880,9 +4902,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 31601,
-    "ms": 2,
-    "ttfb": 3,
+    "t": 31811,
+    "ms": 3,
+    "ttfb": 9,
     "kb": 0.2,
     "initiator": "js:lib",
     "stack": [
@@ -4906,9 +4928,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 31605,
-    "ms": 19,
-    "ttfb": 19,
+    "t": 31821,
+    "ms": 23,
+    "ttfb": 23,
     "kb": 233.5,
     "initiator": "js:lib",
     "stack": [
@@ -4923,7 +4945,7 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 31685,
+    "t": 31907,
     "ms": 30,
     "ttfb": 30,
     "kb": 4.1,
@@ -4940,9 +4962,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 31685,
-    "ms": 16,
-    "ttfb": 17,
+    "t": 31907,
+    "ms": 30,
+    "ttfb": 24,
     "kb": 0.2,
     "initiator": "js:lib",
     "stack": [
@@ -4959,9 +4981,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 32205,
-    "ms": 8,
-    "ttfb": 15,
+    "t": 32429,
+    "ms": 3,
+    "ttfb": 9,
     "kb": 0.2,
     "initiator": "js:lib",
     "stack": [
@@ -4985,7 +5007,7 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 32221,
+    "t": 32438,
     "ms": 2,
     "ttfb": 2,
     "kb": 0.3,
@@ -5006,9 +5028,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 32223,
-    "ms": 20,
-    "ttfb": 20,
+    "t": 32440,
+    "ms": 21,
+    "ttfb": 21,
     "kb": 233,
     "initiator": "js:lib",
     "stack": [
@@ -5023,9 +5045,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 32306,
-    "ms": 31,
-    "ttfb": 31,
+    "t": 32524,
+    "ms": 33,
+    "ttfb": 33,
     "kb": 3.3,
     "initiator": "js:lib",
     "stack": [
@@ -5040,9 +5062,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 32306,
-    "ms": 31,
-    "ttfb": 31,
+    "t": 32524,
+    "ms": 19,
+    "ttfb": 19,
     "kb": 0.3,
     "initiator": "js:lib",
     "stack": [
@@ -5059,9 +5081,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 33458,
-    "ms": 3,
-    "ttfb": 10,
+    "t": 33684,
+    "ms": 4,
+    "ttfb": 4,
     "kb": 0.3,
     "initiator": "js:lib",
     "stack": [
@@ -5079,9 +5101,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 33468,
-    "ms": 24,
-    "ttfb": 24,
+    "t": 33688,
+    "ms": 23,
+    "ttfb": 23,
     "kb": 233,
     "initiator": "js:lib",
     "stack": [
@@ -5096,95 +5118,7 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 33559,
-    "ms": 38,
-    "ttfb": 38,
-    "kb": 3.3,
-    "initiator": "js:lib",
-    "stack": [
-     "js:lib",
-     "js:queue",
-     "js:store"
-    ]
-   },
-   {
-    "target": "api:GET /api/rules",
-    "method": "GET",
-    "status": 200,
-    "type": "Fetch",
-    "mime": "application/json",
-    "t": 33559,
-    "ms": 18,
-    "ttfb": 18,
-    "kb": 0.5,
-    "initiator": "js:lib",
-    "stack": [
-     "js:lib",
-     "js:rules",
-     "js:store"
-    ]
-   },
-   {
-    "target": "api:GET /api/rules",
-    "method": "GET",
-    "status": 200,
-    "type": "Fetch",
-    "mime": "application/json",
-    "t": 33559,
-    "ms": 43,
-    "ttfb": 43,
-    "kb": 0.5,
-    "initiator": "js:lib",
-    "stack": [
-     "js:lib",
-     "js:rules"
-    ]
-   }
-  ],
-  "finding.rule-delete": [
-   {
-    "target": "api:POST /api/rules/delete",
-    "method": "POST",
-    "status": 200,
-    "type": "Fetch",
-    "mime": "application/json",
-    "t": 34489,
-    "ms": 3,
-    "ttfb": 16,
-    "kb": 0.2,
-    "initiator": "js:lib",
-    "stack": [
-     "js:lib",
-     "js:rules"
-    ],
-    "body": {
-     "id": "<str>"
-    }
-   },
-   {
-    "target": "api:GET /api/families",
-    "method": "GET",
-    "status": 200,
-    "type": "Fetch",
-    "mime": "application/json",
-    "t": 34505,
-    "ms": 24,
-    "ttfb": 24,
-    "kb": 233,
-    "initiator": "js:lib",
-    "stack": [
-     "js:lib",
-     "js:store",
-     "js:rules"
-    ]
-   },
-   {
-    "target": "api:GET /api/queue",
-    "method": "GET",
-    "status": 200,
-    "type": "Fetch",
-    "mime": "application/json",
-    "t": 34596,
+    "t": 33774,
     "ms": 26,
     "ttfb": 26,
     "kb": 3.3,
@@ -5201,152 +5135,52 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 34596,
+    "t": 33774,
     "ms": 31,
     "ttfb": 31,
-    "kb": 0.3,
+    "kb": 0.5,
     "initiator": "js:lib",
     "stack": [
      "js:lib",
      "js:rules",
      "js:store"
     ]
+   },
+   {
+    "target": "api:GET /api/rules",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 33774,
+    "ms": 40,
+    "ttfb": 40,
+    "kb": 0.5,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:rules"
+    ]
    }
   ],
-  "finding.adopt-open": [
+  "finding.rule-delete": [
    {
-    "target": "api:POST /api/adopt-preview",
+    "target": "api:POST /api/rules/delete",
     "method": "POST",
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 35789,
-    "ms": 14,
-    "ttfb": 14,
-    "kb": 0.7,
-    "initiator": "js:lib",
-    "stack": [
-     "js:lib",
-     "js:panel"
-    ],
-    "body": {
-     "title": "<str>",
-     "date": "<str>",
-     "projects": [],
-     "versions": [
-      "03922f9ddb"
-     ],
-     "stems": [],
-     "star": null
-    }
-   }
-  ],
-  "finding.adopt-unseen": [
-   {
-    "target": "api:POST /api/adopt-preview",
-    "method": "POST",
-    "status": 200,
-    "type": "Fetch",
-    "mime": "application/json",
-    "t": 36355,
-    "ms": 13,
-    "ttfb": 14,
-    "kb": 0.7,
-    "initiator": "js:lib",
-    "stack": [
-     "js:lib",
-     "js:panel"
-    ],
-    "body": {
-     "title": "<str>",
-     "date": "<str>",
-     "projects": [],
-     "versions": [
-      "03922f9ddb"
-     ],
-     "stems": [],
-     "star": null
-    }
-   },
-   {
-    "target": "api:POST /api/shoeboxes/new",
-    "method": "POST",
-    "status": 200,
-    "type": "Fetch",
-    "mime": "application/json",
-    "t": 36370,
-    "ms": 50,
-    "ttfb": 51,
-    "kb": 0.6,
-    "initiator": "js:lib",
-    "stack": [
-     "js:lib",
-     "js:panel"
-    ],
-    "body": {
-     "title": "<str>",
-     "date": "<str>",
-     "ableton": []
-    }
-   },
-   {
-    "target": "api:POST /api/shoeboxes/<box>/append",
-    "method": "POST",
-    "status": 200,
-    "type": "Fetch",
-    "mime": "application/json",
-    "t": 36421,
-    "ms": 1,
-    "ttfb": 1,
+    "t": 34724,
+    "ms": 3,
+    "ttfb": 15,
     "kb": 0.2,
     "initiator": "js:lib",
     "stack": [
      "js:lib",
-     "js:panel"
+     "js:rules"
     ],
     "body": {
-     "section": "Production",
-     "line": "<str>"
-    }
-   },
-   {
-    "target": "api:POST /api/adopted",
-    "method": "POST",
-    "status": 200,
-    "type": "Fetch",
-    "mime": "application/json",
-    "t": 36422,
-    "ms": 1,
-    "ttfb": 1,
-    "kb": 0.2,
-    "initiator": "js:lib",
-    "stack": [
-     "js:lib",
-     "js:panel"
-    ],
-    "body": {
-     "family": "03922f9ddb",
-     "box": "<str>"
-    }
-   },
-   {
-    "target": "api:POST /api/title",
-    "method": "POST",
-    "status": 200,
-    "type": "Fetch",
-    "mime": "application/json",
-    "t": 36423,
-    "ms": 1,
-    "ttfb": 1,
-    "kb": 0.2,
-    "initiator": "js:lib",
-    "stack": [
-     "js:lib",
-     "js:panel"
-    ],
-    "body": {
-     "family": "03922f9ddb",
-     "title": "<str>"
+     "id": "<str>"
     }
    },
    {
@@ -5355,32 +5189,15 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 36424,
-    "ms": 13,
-    "ttfb": 14,
-    "kb": 233.1,
+    "t": 34739,
+    "ms": 23,
+    "ttfb": 23,
+    "kb": 233,
     "initiator": "js:lib",
     "stack": [
      "js:lib",
      "js:store",
-     "js:panel"
-    ]
-   },
-   {
-    "target": "api:GET /api/shoeboxes",
-    "method": "GET",
-    "status": 200,
-    "type": "Fetch",
-    "mime": "application/json",
-    "t": 36424,
-    "ms": 1,
-    "ttfb": 1,
-    "kb": 2.3,
-    "initiator": "js:lib",
-    "stack": [
-     "js:lib",
-     "js:store",
-     "js:panel"
+     "js:rules"
     ]
    },
    {
@@ -5389,9 +5206,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 36491,
-    "ms": 39,
-    "ttfb": 39,
+    "t": 34827,
+    "ms": 31,
+    "ttfb": 31,
     "kb": 3.3,
     "initiator": "js:lib",
     "stack": [
@@ -5406,9 +5223,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 36491,
-    "ms": 28,
-    "ttfb": 28,
+    "t": 34827,
+    "ms": 30,
+    "ttfb": 25,
     "kb": 0.3,
     "initiator": "js:lib",
     "stack": [
@@ -5416,32 +5233,6 @@
      "js:rules",
      "js:store"
     ]
-   },
-   {
-    "target": "api:POST /api/adopt-preview",
-    "method": "POST",
-    "status": 200,
-    "type": "Fetch",
-    "mime": "application/json",
-    "t": 36494,
-    "ms": 36,
-    "ttfb": 36,
-    "kb": 0.7,
-    "initiator": "js:lib",
-    "stack": [
-     "js:lib",
-     "js:panel"
-    ],
-    "body": {
-     "title": "<str>",
-     "date": "<str>",
-     "projects": [],
-     "versions": [
-      "03922f9ddb"
-     ],
-     "stems": [],
-     "star": null
-    }
    }
   ],
   "folder.first": [
@@ -5452,8 +5243,8 @@
     "type": "Document",
     "mime": "text/html",
     "t": 0,
-    "ms": 15,
-    "ttfb": 15,
+    "ms": 20,
+    "ttfb": 20,
     "kb": 2.3,
     "initiator": "other",
     "stack": []
@@ -5464,10 +5255,10 @@
     "status": 200,
     "type": "Stylesheet",
     "mime": "text/css",
-    "t": 16,
-    "ms": 5,
-    "ttfb": 5,
-    "kb": 4.9,
+    "t": 22,
+    "ms": 8,
+    "ttfb": 8,
+    "kb": 5.3,
     "initiator": "parser",
     "stack": [],
     "from": "web:index.html"
@@ -5478,7 +5269,7 @@
     "status": 200,
     "type": "Stylesheet",
     "mime": "text/css",
-    "t": 17,
+    "t": 23,
     "ms": 8,
     "ttfb": 8,
     "kb": 3.3,
@@ -5492,7 +5283,7 @@
     "status": 200,
     "type": "Stylesheet",
     "mime": "text/css",
-    "t": 17,
+    "t": 23,
     "ms": 8,
     "ttfb": 8,
     "kb": 11.4,
@@ -5506,7 +5297,7 @@
     "status": 200,
     "type": "Stylesheet",
     "mime": "text/css",
-    "t": 17,
+    "t": 23,
     "ms": 8,
     "ttfb": 8,
     "kb": 3.9,
@@ -5520,7 +5311,7 @@
     "status": 200,
     "type": "Stylesheet",
     "mime": "text/css",
-    "t": 17,
+    "t": 23,
     "ms": 8,
     "ttfb": 8,
     "kb": 2.7,
@@ -5534,9 +5325,9 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 17,
-    "ms": 22,
-    "ttfb": 24,
+    "t": 23,
+    "ms": 14,
+    "ttfb": 17,
     "kb": 273.3,
     "initiator": "parser",
     "stack": [],
@@ -5548,9 +5339,9 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 17,
-    "ms": 9,
-    "ttfb": 9,
+    "t": 23,
+    "ms": 13,
+    "ttfb": 14,
     "kb": 3.3,
     "initiator": "parser",
     "stack": [],
@@ -5562,9 +5353,9 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 43,
-    "ms": 4,
-    "ttfb": 4,
+    "t": 42,
+    "ms": 3,
+    "ttfb": 3,
     "kb": 5.6,
     "initiator": "script",
     "stack": [],
@@ -5576,9 +5367,9 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 43,
-    "ms": 4,
-    "ttfb": 4,
+    "t": 42,
+    "ms": 2,
+    "ttfb": 3,
     "kb": 16,
     "initiator": "script",
     "stack": [],
@@ -5590,9 +5381,9 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 43,
-    "ms": 14,
-    "ttfb": 19,
+    "t": 42,
+    "ms": 7,
+    "ttfb": 7,
     "kb": 13,
     "initiator": "script",
     "stack": [],
@@ -5604,10 +5395,10 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 43,
-    "ms": 8,
-    "ttfb": 9,
-    "kb": 45.6,
+    "t": 42,
+    "ms": 6,
+    "ttfb": 7,
+    "kb": 45.7,
     "initiator": "script",
     "stack": [],
     "from": "js:app"
@@ -5618,9 +5409,9 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 43,
-    "ms": 8,
-    "ttfb": 8,
+    "t": 42,
+    "ms": 7,
+    "ttfb": 7,
     "kb": 8.3,
     "initiator": "script",
     "stack": [],
@@ -5632,9 +5423,9 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 43,
-    "ms": 8,
-    "ttfb": 9,
+    "t": 42,
+    "ms": 6,
+    "ttfb": 6,
     "kb": 3.7,
     "initiator": "script",
     "stack": [],
@@ -5646,9 +5437,9 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 43,
-    "ms": 9,
-    "ttfb": 9,
+    "t": 42,
+    "ms": 7,
+    "ttfb": 7,
     "kb": 6.1,
     "initiator": "script",
     "stack": [],
@@ -5660,10 +5451,10 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 43,
-    "ms": 14,
-    "ttfb": 19,
-    "kb": 26.5,
+    "t": 42,
+    "ms": 11,
+    "ttfb": 11,
+    "kb": 25.7,
     "initiator": "script",
     "stack": [],
     "from": "js:app"
@@ -5674,9 +5465,9 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 43,
-    "ms": 14,
-    "ttfb": 18,
+    "t": 42,
+    "ms": 8,
+    "ttfb": 8,
     "kb": 9.7,
     "initiator": "script",
     "stack": [],
@@ -5688,9 +5479,9 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 43,
-    "ms": 14,
-    "ttfb": 19,
+    "t": 42,
+    "ms": 11,
+    "ttfb": 11,
     "kb": 6.6,
     "initiator": "script",
     "stack": [],
@@ -5702,9 +5493,9 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 43,
-    "ms": 14,
-    "ttfb": 19,
+    "t": 42,
+    "ms": 11,
+    "ttfb": 12,
     "kb": 3.6,
     "initiator": "script",
     "stack": [],
@@ -5716,13 +5507,27 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 47,
-    "ms": 10,
-    "ttfb": 15,
-    "kb": 3.4,
+    "t": 45,
+    "ms": 8,
+    "ttfb": 8,
+    "kb": 3.1,
     "initiator": "script",
     "stack": [],
-    "from": "js:store"
+    "from": "js:library"
+   },
+   {
+    "target": "js:writes",
+    "method": "GET",
+    "status": 200,
+    "type": "Script",
+    "mime": "text/javascript",
+    "t": 49,
+    "ms": 4,
+    "ttfb": 4,
+    "kb": 6,
+    "initiator": "script",
+    "stack": [],
+    "from": "js:map"
    },
    {
     "target": "api:GET /api/library",
@@ -5730,9 +5535,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 63,
-    "ms": 2,
-    "ttfb": 2,
+    "t": 55,
+    "ms": 4,
+    "ttfb": 9,
     "kb": 0.3,
     "initiator": "js:lib",
     "stack": [
@@ -5748,8 +5553,8 @@
     "type": "Fetch",
     "mime": "application/json",
     "t": 65,
-    "ms": 2,
-    "ttfb": 2,
+    "ms": 4,
+    "ttfb": 4,
     "kb": 0.2,
     "initiator": "js:lib",
     "stack": [
@@ -5764,8 +5569,8 @@
     "type": "Fetch",
     "mime": "application/json",
     "t": 65,
-    "ms": 2,
-    "ttfb": 2,
+    "ms": 3,
+    "ttfb": 3,
     "kb": 0.4,
     "initiator": "js:lib",
     "stack": [
@@ -5780,8 +5585,8 @@
     "type": "Fetch",
     "mime": "application/json",
     "t": 65,
-    "ms": 1,
-    "ttfb": 1,
+    "ms": 4,
+    "ttfb": 4,
     "kb": 0.6,
     "initiator": "js:lib",
     "stack": [
@@ -5796,8 +5601,8 @@
     "type": "Fetch",
     "mime": "application/json",
     "t": 65,
-    "ms": 1,
-    "ttfb": 1,
+    "ms": 3,
+    "ttfb": 3,
     "kb": 0.2,
     "initiator": "js:lib",
     "stack": [
@@ -5812,8 +5617,8 @@
     "type": "Fetch",
     "mime": "application/json",
     "t": 65,
-    "ms": 1,
-    "ttfb": 1,
+    "ms": 4,
+    "ttfb": 3,
     "kb": 0.2,
     "initiator": "js:lib",
     "stack": [
@@ -5829,9 +5634,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 1443,
-    "ms": 211,
-    "ttfb": 211,
+    "t": 1445,
+    "ms": 187,
+    "ttfb": 187,
     "kb": 0.3,
     "initiator": "js:lib",
     "stack": [
@@ -5846,7 +5651,7 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 1654,
+    "t": 1633,
     "ms": 2,
     "ttfb": 2,
     "kb": 0.3,
@@ -5867,9 +5672,9 @@
     "status": 202,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 1733,
+    "t": 1736,
     "ms": 4,
-    "ttfb": 22,
+    "ttfb": 3,
     "kb": 0.4,
     "initiator": "js:lib",
     "stack": [
@@ -5886,9 +5691,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 2761,
-    "ms": 1,
-    "ttfb": 1,
+    "t": 2752,
+    "ms": 2,
+    "ttfb": 2,
     "kb": 0.5,
     "initiator": "js:lib",
     "stack": [
@@ -5902,7 +5707,7 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 3769,
+    "t": 3755,
     "ms": 1,
     "ttfb": 1,
     "kb": 0.6,
@@ -5918,7 +5723,7 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 4781,
+    "t": 4767,
     "ms": 1,
     "ttfb": 1,
     "kb": 0.6,
@@ -5934,7 +5739,7 @@
     "status": null,
     "type": "Fetch",
     "mime": null,
-    "t": 5793,
+    "t": 5771,
     "ms": 1,
     "ttfb": null,
     "kb": null,
@@ -5951,9 +5756,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 6798,
-    "ms": 4,
-    "ttfb": 5,
+    "t": 6781,
+    "ms": 5,
+    "ttfb": 6,
     "kb": 0.6,
     "initiator": "js:lib",
     "stack": [
@@ -5969,9 +5774,9 @@
     "status": 200,
     "type": "Document",
     "mime": "text/html",
-    "t": 6808,
+    "t": 6791,
     "ms": 3,
-    "ttfb": 4,
+    "ttfb": 3,
     "kb": 2.3,
     "initiator": "js:library",
     "stack": [
@@ -5984,10 +5789,10 @@
     "status": 200,
     "type": "Stylesheet",
     "mime": "text/css",
-    "t": 6814,
-    "ms": 4,
-    "ttfb": 3,
-    "kb": 4.9,
+    "t": 6797,
+    "ms": 6,
+    "ttfb": 4,
+    "kb": 5.3,
     "initiator": "parser",
     "stack": [],
     "from": "web:index.html"
@@ -5998,9 +5803,9 @@
     "status": 200,
     "type": "Stylesheet",
     "mime": "text/css",
-    "t": 6814,
+    "t": 6797,
     "ms": 4,
-    "ttfb": 2,
+    "ttfb": 3,
     "kb": 3.3,
     "initiator": "parser",
     "stack": [],
@@ -6012,7 +5817,7 @@
     "status": 200,
     "type": "Stylesheet",
     "mime": "text/css",
-    "t": 6814,
+    "t": 6797,
     "ms": 6,
     "ttfb": 5,
     "kb": 11.4,
@@ -6026,7 +5831,7 @@
     "status": 200,
     "type": "Stylesheet",
     "mime": "text/css",
-    "t": 6814,
+    "t": 6797,
     "ms": 5,
     "ttfb": 4,
     "kb": 3.9,
@@ -6040,8 +5845,8 @@
     "status": 200,
     "type": "Stylesheet",
     "mime": "text/css",
-    "t": 6814,
-    "ms": 5,
+    "t": 6797,
+    "ms": 6,
     "ttfb": 5,
     "kb": 2.7,
     "initiator": "parser",
@@ -6054,9 +5859,9 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 6814,
-    "ms": 6,
-    "ttfb": 12,
+    "t": 6797,
+    "ms": 7,
+    "ttfb": 13,
     "kb": 273.3,
     "initiator": "parser",
     "stack": [],
@@ -6068,9 +5873,9 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 6814,
+    "t": 6797,
     "ms": 6,
-    "ttfb": 6,
+    "ttfb": 7,
     "kb": 3.3,
     "initiator": "parser",
     "stack": [],
@@ -6082,9 +5887,9 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 6829,
-    "ms": 3,
-    "ttfb": 3,
+    "t": 6811,
+    "ms": 4,
+    "ttfb": 4,
     "kb": 5.6,
     "initiator": "script",
     "stack": [],
@@ -6096,7 +5901,7 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 6829,
+    "t": 6812,
     "ms": 4,
     "ttfb": 4,
     "kb": 16,
@@ -6110,9 +5915,9 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 6829,
-    "ms": 5,
-    "ttfb": 5,
+    "t": 6812,
+    "ms": 3,
+    "ttfb": 4,
     "kb": 13,
     "initiator": "script",
     "stack": [],
@@ -6124,10 +5929,10 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 6829,
+    "t": 6812,
     "ms": 3,
     "ttfb": 4,
-    "kb": 45.6,
+    "kb": 45.7,
     "initiator": "script",
     "stack": [],
     "from": "js:app"
@@ -6138,7 +5943,7 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 6829,
+    "t": 6812,
     "ms": 4,
     "ttfb": 4,
     "kb": 8.3,
@@ -6152,9 +5957,9 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 6829,
-    "ms": 5,
-    "ttfb": 5,
+    "t": 6812,
+    "ms": 3,
+    "ttfb": 3,
     "kb": 3.7,
     "initiator": "script",
     "stack": [],
@@ -6166,7 +5971,7 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 6829,
+    "t": 6812,
     "ms": 6,
     "ttfb": 6,
     "kb": 6.1,
@@ -6180,10 +5985,10 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 6829,
+    "t": 6812,
     "ms": 6,
-    "ttfb": 7,
-    "kb": 26.5,
+    "ttfb": 6,
+    "kb": 25.7,
     "initiator": "script",
     "stack": [],
     "from": "js:app"
@@ -6194,7 +5999,7 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 6829,
+    "t": 6812,
     "ms": 6,
     "ttfb": 6,
     "kb": 9.7,
@@ -6208,7 +6013,7 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 6829,
+    "t": 6812,
     "ms": 6,
     "ttfb": 6,
     "kb": 6.6,
@@ -6222,9 +6027,9 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 6829,
+    "t": 6812,
     "ms": 6,
-    "ttfb": 7,
+    "ttfb": 6,
     "kb": 3.6,
     "initiator": "script",
     "stack": [],
@@ -6236,13 +6041,27 @@
     "status": 200,
     "type": "Script",
     "mime": "text/javascript",
-    "t": 6832,
+    "t": 6815,
     "ms": 3,
     "ttfb": 3,
-    "kb": 3.4,
+    "kb": 3.1,
     "initiator": "script",
     "stack": [],
-    "from": "js:store"
+    "from": "js:player"
+   },
+   {
+    "target": "js:writes",
+    "method": "GET",
+    "status": 200,
+    "type": "Script",
+    "mime": "text/javascript",
+    "t": 6815,
+    "ms": 3,
+    "ttfb": 3,
+    "kb": 6,
+    "initiator": "script",
+    "stack": [],
+    "from": "js:map"
    },
    {
     "target": "api:GET /api/library",
@@ -6250,9 +6069,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 6836,
+    "t": 6819,
     "ms": 1,
-    "ttfb": 1,
+    "ttfb": 2,
     "kb": 0.6,
     "initiator": "js:lib",
     "stack": [
@@ -6267,7 +6086,7 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 6838,
+    "t": 6821,
     "ms": 3,
     "ttfb": 3,
     "kb": 3.6,
@@ -6283,7 +6102,7 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 6838,
+    "t": 6821,
     "ms": 3,
     "ttfb": 3,
     "kb": 1.8,
@@ -6299,7 +6118,7 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 6838,
+    "t": 6821,
     "ms": 2,
     "ttfb": 2,
     "kb": 0.6,
@@ -6315,7 +6134,7 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 6838,
+    "t": 6821,
     "ms": 1,
     "ttfb": 1,
     "kb": 0.2,
@@ -6331,9 +6150,9 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 6838,
-    "ms": 2,
-    "ttfb": 2,
+    "t": 6821,
+    "ms": 3,
+    "ttfb": 3,
     "kb": 0.6,
     "initiator": "js:lib",
     "stack": [
@@ -6347,7 +6166,7 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 6913,
+    "t": 6896,
     "ms": 2,
     "ttfb": 5,
     "kb": 1.2,
@@ -6364,8 +6183,8 @@
     "status": 200,
     "type": "Fetch",
     "mime": "application/json",
-    "t": 6913,
-    "ms": 1,
+    "t": 6896,
+    "ms": 2,
     "ttfb": 4,
     "kb": 0.2,
     "initiator": "js:lib",
