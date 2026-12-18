@@ -53,7 +53,7 @@ Status is **done**, **partly**, **in progress** (being built now) or **not yet**
 
 Newest first.
 
-- **2026-12-18**: requirement 29, safe shoebox writes (commit: HASH29). A word that was in `names.py` for one person's file
+- **2026-12-18**: requirement 29, safe shoebox writes (commit: d387cdc). A word that was in `names.py` for one person's file
   names moved to `own_names` in `data/settings.json`, which isn't in git; songs group the same.
 - **2026-12-17**: requirement 28, choose your own audio folder (commit: dfd7c7d). The app starts without a folder or with
   the drive unplugged. Found by installing from scratch and fixed with it: subfolders by year or album no longer count as
