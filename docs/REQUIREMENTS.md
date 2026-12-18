@@ -137,6 +137,19 @@ requirement says that it was dropped, and when.
     Amends 22 and 23, which named one folder on one drive. The Ableton folder, the vault and the shoebox command
     stay optional settings.
 
+29. **Nothing reaches a shoebox unseen, and nothing in one is lost** (asked for on 2026-12-18, after the design review's
+    checks found otherwise).
+    - The app writes **exactly the lines the user was shown**, and nothing else. Changing the title or the note means a
+      new preview, and the write button waits until it's on screen. The server enforces this: it writes only what it
+      previewed, once.
+    - One piece of code builds the lines, on the server. The page shows what it's given.
+    - **Writes never overlap**, and a box's note is replaced whole, so it can't be left half written or lose older text. If
+      the note was changed somewhere else (in Obsidian, say) in the same moment, the change is kept.
+    - If adopting a song fails partway, the app says what was written and what wasn't. It never guesses or writes twice.
+    - **Other websites can't make the app change anything**: every request that changes something is checked for where it
+      came from.
+    Strengthens 7, 15 and 22.
+
 ## Build contract
 
 Replaced by [ARCHITECTURE.md](ARCHITECTURE.md), which describes how the app is built now.
