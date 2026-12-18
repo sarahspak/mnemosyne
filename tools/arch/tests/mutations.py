@@ -31,6 +31,8 @@ MUTATIONS = {
     "vault-file guard removed": (BE, False, SRV, "if p.parent != d:", "if False:", "be:rt.vault-file-traversal"),
     "static guard removed": (BE, False, SRV, "if base.resolve() not in p.parents and p != base.resolve():", "if False:", "be:rt.static-traversal"),
     "preview makes the box folder": (BE, False, "bounce/links.py", "    exists = (config.BOXES / box).exists()\n", "    exists = (config.BOXES / box).exists()\n    (config.BOXES / box).mkdir(exist_ok=True)\n    (config.BOXES / box / 'x.md').write_text('x')\n", "be:rt.preview-no-write"),
+    "any site may change the folder": (BE, False, SRV, 'return self.headers.get("Host") in hosts and (origin is None or origin in {f"http://{h}" for h in hosts})', "return True", "be:lib.local-only"),
+    "a missing folder empties the index": (BE, False, "bounce/scan.py", '        sys.exit(gone_msg if config.AUDIO_ROOT else "no folder chosen yet")\n', '        db = connect()\n        db.execute("UPDATE files SET missing=1")\n        db.commit()\n        sys.exit(gone_msg if config.AUDIO_ROOT else "no folder chosen yet")\n', "be:lib.folder-missing"),
     "a front-end module nobody drew": (FE, True, "web/extra.js", NEW, "export const x = 1;\n", "fe:model.js-nodes"),
     "an event nobody hears": (FE, True, "web/map.js", '  on("boxes", linkBoxes);\n', "", "fe:events.boxes"),
     "decisions don't refresh the page": (FE, False, "web/store.js", "export async function reloadFamilies() {", "export async function reloadFamilies() {\n  return;", "fe:flow.adopt.reload"),
