@@ -1,4 +1,4 @@
-"""Mnemosyne's local server: the app (web/) and a JSON API over the index, her decisions and the CLAP embeddings.
+"""Mnemosyne's local server: the app (web/) and a JSON API over the index, the user's decisions and the CLAP embeddings.
 
     uv run python -m bounce.server      → http://localhost:8417
 
@@ -18,28 +18,43 @@
   families (families.py):  GET families, GET queue, GET rules,
                            POST decide, join, split, star, title, rules, rules/delete, adopt-preview, adopted
   CLAP (clap.py):          GET map, POST search, GET search/status
+  the folder (library.py): GET library, POST library/choose, library/check, library/open, library/cancel
+
+With no folder chosen yet the GETs answer empty and writes are refused (409). A write that names another folder's
+library in X-Mnemosyne-Library (a page from before a switch) is refused too, so two folders' data never mix.
 """
+import errno
 import json
 import mimetypes
+import os
 import re
+import signal
 import sqlite3
 import subprocess
 import sys
+import threading
+import time
 import traceback
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import clap, config, families, vault
+from . import clap, config, families, library, scan, vault
 
 JSON_FIELDS = ("dates", "tokens", "type_words")
 AUDIO_TYPES = {"wav": "audio/wav", "mp3": "audio/mpeg", "aif": "audio/aiff", "aiff": "audio/aiff",
                "flac": "audio/flac", "m4a": "audio/mp4", "ogg": "audio/ogg"}
 
+_writes = threading.Condition()          # guards the two below: no write is cut off when the server starts again
+_open = {"writes": 0, "closing": False}
+
 
 def db():
-    c = sqlite3.connect(config.DB, timeout=30)
+    there = config.DB.exists()           # no folder chosen, or nothing indexed yet: an empty index
+    c = sqlite3.connect(config.DB if there else ":memory:", timeout=30)
     c.row_factory = sqlite3.Row
+    if not there:
+        c.executescript(scan.SCHEMA)
     return c
 
 
@@ -67,7 +82,7 @@ def all_files(include_missing=False):
          "x.onset_rate, x.low, x.mid, x.high, x.busiest, x.map_x, x.map_y FROM files f "
          "LEFT JOIN features x ON x.file_id=f.id")
     if not include_missing:
-        q += " WHERE f.missing=0"
+        q += " WHERE f.missing=0 AND f.codec IS NOT NULL"      # no codec: ffprobe couldn't read it as audio
     rows = [row_dict(r) for r in c.execute(q + " ORDER BY f.date, f.name")]
     boxes = box_index()
     for r in rows:
@@ -197,6 +212,14 @@ class Handler(BaseHTTPRequestHandler):
     def route(self, method):
         url = urllib.parse.urlparse(self.path)
         path, query = url.path, dict(urllib.parse.parse_qsl(url.query))
+        writing = method not in ("GET", "HEAD") and not path.startswith("/api/library")
+        if writing:
+            with _writes:
+                closing = _open["closing"]
+                _open["writes"] += not closing
+            if closing:
+                self.body()
+                return self.send_json({"error": "The app is switching folders. Try again in a moment."}, 503)
         try:
             if path.startswith("/api/"):
                 return self.api(method, path[5:], query)
@@ -211,6 +234,27 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json({"error": str(e)}, 500)
             except Exception:
                 pass
+        finally:
+            if writing:
+                with _writes:
+                    _open["writes"] -= 1
+                    _writes.notify_all()
+
+    def from_this_app(self):
+        """Is this request from a page this server sent? (Host and Origin, so another site's page can't call it)"""
+        port = self.server.server_port
+        hosts = {f"{h}:{port}" for h in ("localhost", "127.0.0.1")}
+        origin = self.headers.get("Origin")
+        return self.headers.get("Host") in hosts and (origin is None or origin in {f"http://{h}" for h in hosts})
+
+    def refusal(self, method, path):
+        """Why a write can't be taken now: (status, object), or None."""
+        theirs = self.headers.get("X-Mnemosyne-Library")
+        if theirs and theirs != config.LIBRARY:
+            return 409, {"error": "The app has switched to another folder. Reload the page.", "other_library": True}
+        if not config.LIBRARY and (path == "state" or path in families.POST_ROUTES):
+            return 409, {"error": "Choose a folder first."}
+        return None
 
     def reply(self, res):
         """A module's answer: an object, or (status, object)."""
@@ -221,6 +265,14 @@ class Handler(BaseHTTPRequestHandler):
         path = path.strip("/")
         parts = path.split("/")
         head = parts[0]
+        if head == "library":
+            body = self.body() if method == "POST" else None
+            if method == "POST" and not self.from_this_app():
+                return self.send_json({"error": "Only the app's own page can change the folder."}, 403)
+            return self.reply(library.handle(method, path, body))
+        if method in ("POST", "PUT") and self.refusal(method, path):
+            self.body()
+            return self.reply(self.refusal(method, path))
         if head == "files" and len(parts) == 1:
             return self.send_json(all_files(query.get("missing") == "1"))
         if head == "files" and len(parts) == 2:
@@ -234,6 +286,8 @@ class Handler(BaseHTTPRequestHandler):
                 config.CACHE.mkdir(parents=True, exist_ok=True)
                 out = config.CACHE / f"{parts[1]}.wav"
                 if not out.exists():
+                    if not Path(r["path"]).exists():
+                        return self.send_json({"error": "not found"}, 404)
                     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", r["path"], str(out)], check=True)
                 return self.send_file(out, "audio/wav")
             return self.send_file(r["path"], AUDIO_TYPES.get(r["ext"]))
@@ -297,14 +351,56 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_json({"error": "unknown shoebox call"}, 404)
 
 
+STOP = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
+
+
+def _bye(*_):
+    for s in STOP:           # it can come twice (uv passes it on): don't let the second one cut the clean-up short
+        signal.signal(s, signal.SIG_IGN)
+    raise SystemExit(0)
+
+
+def _finish_writes(limit_s=40):
+    """Take no more writes and wait for the ones under way (`shoebox new` may take 30 s)."""
+    end = time.time() + limit_s
+    with _writes:
+        _open["closing"] = True
+        while _open["writes"] and time.time() < end:
+            _writes.wait(end - time.time())
+
+
 def main():
-    srv = ThreadingHTTPServer(("127.0.0.1", config.PORT), Handler)
+    try:
+        srv = ThreadingHTTPServer(("127.0.0.1", config.PORT), Handler)
+    except OSError as e:
+        if e.errno != errno.EADDRINUSE:
+            raise
+        sys.exit(f"Port {config.PORT} is already in use. Is the app already open at http://localhost:{config.PORT}? "
+                 "To use another port, set BOUNCE_PORT.")
     srv.daemon_threads = True
-    print(f"Mnemosyne on http://localhost:{config.PORT}  (vault: {config.VAULT})", flush=True)
+    again = []
+
+    def restart():           # library.py calls this when another folder is ready
+        again.append(True)
+        srv.shutdown()
+
+    library.restart = restart
+    for s in STOP:
+        if signal.getsignal(s) is not signal.SIG_IGN:
+            signal.signal(s, _bye)     # so `finally` runs and no step or helper outlives the server
+    print(f"Mnemosyne on http://localhost:{config.PORT}  (audio: {config.AUDIO_ROOT or 'no folder chosen yet'}, "
+          f"vault: {config.VAULT})", flush=True)
     try:
         srv.serve_forever()
-    except KeyboardInterrupt:
-        pass
+        _finish_writes()
+    finally:
+        library.cancel()
+        clap.stop()
+    if again:                # the same process starts over, so every module reads the new folder's paths
+        srv.server_close()
+        sys.stderr.flush()
+        os.chdir(config.ROOT)
+        os.execv(sys.executable, [sys.executable, "-m", "bounce.server"])
 
 
 if __name__ == "__main__":

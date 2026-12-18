@@ -1,0 +1,38 @@
+/* library.js: the folder in the hud, the progress of reading one, the dialog and the first-run screen */
+
+#l-hud:empty { display: none; }
+#l-folder { display: block; max-width: 100%; margin: 8px 0 0; padding: 1px 8px; font-size: 12.5px; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+.l-gone { margin: 8px 0 2px; padding-left: 8px; border-left: 2px solid var(--warn); font-size: 12.5px; }
+.l-gone button { padding: 0 7px; font-size: 12px; }
+.l-reading { margin: 10px 0 0; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.l-step { margin: 2px 0 6px; color: var(--dim); font-size: 12.5px; }
+.l-bar { height: 4px; border-radius: 2px; background: var(--faint); overflow: hidden; }
+.l-bar[hidden] { display: none; }
+.l-bar i { display: block; height: 100%; width: 0; background: var(--ping); transition: width 0.4s; }
+.l-job .row { justify-content: space-between; margin: 6px 0 2px; }
+.l-job button { padding: 1px 8px; font-size: 12.5px; }
+
+#l-library .card { width: min(560px, 92%); padding: 22px 24px; }
+#l-library h2 { margin-bottom: 10px; }
+#l-library p { margin: 8px 0; }
+#l-library label { display: block; margin: 14px 0 5px; }
+#l-library button:focus-visible, #l-hud button:focus-visible { outline: 2px solid var(--ping); outline-offset: 2px; }
+#l-library button:disabled { opacity: 0.5; cursor: default; }
+.l-line { display: flex; gap: 8px; }
+.l-line input { flex: 1; min-width: 0; padding: 7px 10px; }
+.l-line input[aria-invalid] { border-color: var(--warn); }
+#l-err { min-height: 1.4em; margin: 6px 0 0; color: var(--warn); }
+.l-said { padding-left: 10px; border-left: 2px solid var(--warn); }
+.l-now .dim, .l-dir { overflow-wrap: anywhere; font-size: 12.5px; }
+.l-found { font-size: 16px; }
+.l-before { list-style: none; margin: 6px 0 12px; padding: 0; max-height: 190px; overflow: auto; }
+.l-before button { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; width: 100%; margin-bottom: 5px; padding: 6px 10px; text-align: left; }
+.l-before b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.l-before .l-dir { grid-column: 1 / -1; }
+
+/* first run: the whole page, nothing behind it */
+#l-library.l-first { background: radial-gradient(circle at 50% 42%, #08283a, #04151f 55%, #01070b); z-index: 29; }
+#l-library.l-first .card { border-color: var(--line); background: var(--panel); padding: 30px 34px; }
+.l-name { font: 600 15px/1 var(--mono); letter-spacing: 0.36em; color: var(--ping); }
+#l-library .l-what { margin: 12px 0 22px; color: var(--dim); font-size: 15px; }

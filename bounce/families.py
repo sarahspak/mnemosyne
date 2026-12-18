@@ -1,11 +1,11 @@
-"""Families: links (links.py) plus her title rules, a "same song?" queue, joins and splits.
+"""Families: links (links.py) plus the user's title rules, a "same song?" queue, joins and splits.
 
-Links come from links.build_links (fingerprints, names, stems, Ableton projects) plus her title rules
-("htd = hands tied down": every file whose core title is either side is one song, re-applied on every call
-so future bounces join by themselves). Links ≥ 0.5 or confirmed by her join files into one family; rejected
+Links come from links.build_links (fingerprints, names, stems, Ableton projects) plus the title rules
+("lf = lantern ferry": every file whose core title is either side is one song, re-applied on every call
+so future bounces join by themselves). Links ≥ 0.5 or confirmed by the user join files into one family; rejected
 links never do.
 
-Her decisions live in data/decisions.json (config.DECISIONS):
+The user's decisions live in decisions.json (config.DECISIONS):
   links    {"a|b": "confirm" | "reject"}   (file id pairs; join, split, queue answers and panel ✓/✗ all land here)
   stars    {file id: when}
   titles   {family id: display title}
@@ -248,8 +248,8 @@ def compute(files):
         auto = oldest["title"] or oldest["stem"]
         if not mixes:   # a stem set with no mix: name it after its folder
             g = oldest["stem_group"] or oldest["folder"] or ""
-            auto = names.parse(g)["title"] if g else auto
-        # her title / adoption follow the family when it merges (its id is then another file's)
+            auto = names.parse(g.rsplit("/", 1)[-1])["title"] if g else auto
+        # the user's title / adoption follow the family when it merges (its id is then another file's)
         title = d["titles"].get(fam_id) or next((d["titles"][i] for i in sorted(ids) if i in d["titles"]), None) or auto
         adopted = d["adopted"].get(fam_id) or next((d["adopted"][i] for i in sorted(ids) if i in d["adopted"]), None)
         star = None
@@ -309,7 +309,7 @@ def queue(files, r=None):
     by_id, fam_of, d = r["by_id"], r["file_family"], r["d"]
     fams = {F["id"]: F for F in r["families"]}
 
-    # family pairs she has said no to (any rejected file pair between them)
+    # family pairs the user has said no to (any rejected file pair between them)
     no = set()
     for k, v in d["links"].items():
         if v == "reject":
@@ -318,10 +318,10 @@ def queue(files, r=None):
             if fa and fb and fa != fb:
                 no.add(pair(fa, fb))
 
-    # each core title: which families have it, and how she'd read it
+    # each core title: which families have it, and how it reads
     key_fams = defaultdict(set)
     readable = defaultdict(Counter)
-    initials = defaultdict(set)   # "htd" → {(family, "hands tied down")}
+    initials = defaultdict(set)   # "lf" → {(family, "lantern ferry")}
     for F in fams.values():
         for i in (i for rg in F["rungs"] for i in rg["ids"]):
             f = by_id[i]
@@ -333,7 +333,7 @@ def queue(files, r=None):
                 readable[f["idea_key"]][" ".join(core)] += 1
             if len(core) >= 2 and all(len(t) >= 2 for t in core):
                 initials["".join(t[0] for t in core)].add((F["id"], " ".join(core)))
-    # spelled out beats run together: "hands tied down", not "handstieddown"
+    # spelled out beats run together: "lantern ferry", not "lanternferry"
     read = lambda k: max(readable[k], key=lambda s: (s.count(" "), readable[k][s])) if readable[k] else k  # noqa: E731
 
     cross = {}   # best weak link between two families
@@ -361,7 +361,7 @@ def queue(files, r=None):
         for n, fa in enumerate(fs):
             for fb in fs[n + 1:]:
                 consider("exact", fa, fb, key, key, fs[0], f"same core title “{read(key)}”")
-    # initials: "htd" ↔ "hands tied down"
+    # initials: "lf" ↔ "lantern ferry"
     for ini, ents in initials.items():
         for fb in key_fams.get(ini, ()):
             for fa, phrase in ents:
@@ -409,10 +409,10 @@ def queue(files, r=None):
         other_key = c["kb"] if c["target"] == c["fa"] else c["ka"]
         tgt_key = c["ka"] if c["target"] == c["fa"] else c["kb"]
         other = B if c["target"] == c["fa"] else A
-        # read the way she would: "htd = hands tied down", "manila grey = manila"; her own title if she gave one
+        # read the way it's said: "lf = lantern ferry", "silver pine = pine"; the user's own title if there is one
         to = tgt["title"] if tgt["title"] != tgt["auto_title"] and norm(tgt["title"]) == tgt_key else read(tgt_key)
         fr = read(other_key)
-        if norm(fr) == norm(to):   # exact: "piano riff grimes = grimes", not "grimes = grimes"
+        if norm(fr) == norm(to):   # exact: "piano riff harbour = harbour", not "harbour = harbour"
             fr = other["title"] if norm(other["title"]) == other_key else fr
         side = lambda F: {"family": F["id"], "file": F["id"], "title": F["title"]}  # noqa: E731
         items.append({
@@ -442,7 +442,7 @@ def split(files, ids):
         F = fams[r["file_family"][i]]
         touched.add(F["id"])
         rest = set(F["members"]) - take
-        if F["id"] in take and rest:   # its oldest version leaves: her title and box stay with the rest
+        if F["id"] in take and rest:   # its oldest version leaves: the title and box stay with the rest
             keep = sorted(rest)[0]
             for k in ("titles", "adopted"):
                 if F["id"] in d[k]:

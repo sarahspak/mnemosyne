@@ -3,7 +3,7 @@
 //
 //   node tools/arch/verify_frontend.mjs [--work DIR] [--keep] [--shots DIR] [--static]
 //   (--work: the sandbox folder, default a new one under $TMPDIR; --keep: leave it after `down`; --shots: one
-//   screenshot per flow there, to look at; they show her titles, so keep them local and delete them after)
+//   screenshot per flow there, to look at; they show the user's titles, so keep them local and delete them after)
 //
 // Checks docs/architecture/model/frontend.json against the code and against a running sandbox:
 //   static   parses web/: the ES import graph, index.html's tags, which module calls which endpoint (through
@@ -13,14 +13,14 @@
 //   runtime  brings up tools/arch/sandbox.py, drives headless Chrome (tools/cdp.mjs) through the flows, records
 //            every request (method, path, status, initiating module), checks each flow step against the traffic
 //            and its effect on the sandbox's files, and requires zero console errors. Then `sandbox down`, which
-//            must report t7_unchanged.
+//            must report t7_unchanged. The folder-choosing flow runs on a second sandbox with no data (up --fresh).
 // Writes docs/architecture/results/frontend.json (checks fe:*, measurements m:fe.*, the recorded traffic with
 // ids only). Exits 1 if any check fails. --static skips the runtime part (its checks then fail as not run).
 // Privacy: nothing written here holds a song title, a bounce's file name, a box name or vault text; the
 // verifier scans its own output for every such string from the sandbox before writing it.
 import { spawn, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { launch } from "../cdp.mjs";
@@ -35,7 +35,7 @@ const T_START = Date.now();
 const argv = process.argv.slice(2);
 const opt = (name) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };
 const ARGS = { work: opt("--work"), keep: argv.includes("--keep"), shots: opt("--shots"), staticOnly: argv.includes("--static") };
-const SHOTS = ARGS.shots ? resolve(ARGS.shots) : null;   // screenshots show her titles: only taken when asked for
+const SHOTS = ARGS.shots ? resolve(ARGS.shots) : null;   // screenshots show the user's titles: only taken when asked for
 
 // ---------------------------------------------------------------- results
 const checks = [], measurements = {};
@@ -211,12 +211,15 @@ const EVENT_TABLE = Object.fromEntries(Object.entries(EVENTS).sort().map(([e, v]
 const STORAGE = [];   // {module, op, key}
 for (const m of MODULES) {
   const s = SRC[m];
-  for (const c of s.matchAll(/localStorage\.(getItem|setItem|removeItem)\(\s*(?:"([^"]+)"|(\w+))/g)) {
+  for (const c of s.matchAll(/(?:localStorage|sessionStorage)\.(getItem|setItem|removeItem)\(\s*(?:"([^"]+)"|(\w+))/g)) {
     const key = c[2] ?? s.match(new RegExp(`const ${c[3]} = "([^"]+)"`))?.[1];
     STORAGE.push({ module: m, op: c[1], key });
   }
 }
-const OTHER_STORAGE = MODULES.filter((m) => /sessionStorage|indexedDB|document\.cookie|caches\.open/.test(SRC[m]));
+const OTHER_STORAGE = MODULES.filter((m) => /indexedDB|document\.cookie|caches\.open/.test(SRC[m]));
+const PAGE_EVENTS = MODULES.flatMap((m) => [...SRC[m].matchAll(/dispatchEvent\(new Event\("([\w-]+)"\)\)/g)].flatMap((c) =>
+  MODULES.filter((o) => SRC[o].includes(`addEventListener("${c[1]}"`)).map((o) => ({ from: m, to: o, name: c[1] }))));
+const POLL_MS = +(SRC.library.match(/setTimeout\(poll, [^;]*\? \d+ : (\d+)\);/)?.[1] ?? 0);
 const WINDOW_GLOBALS = MODULES.flatMap((m) => [...SRC[m].matchAll(/window\.(\w+) = /g)].map((c) => ({ module: m, name: c[1] })));
 const GLOBAL_USES = MODULES.flatMap((m) => WINDOW_GLOBALS.filter((g) => g.module !== m && new RegExp(`window\\.${g.name}\\?\\.\\(`).test(SRC[m])).map((g) => ({ module: m, name: g.name, owner: g.module })));
 const D3_USERS = MODULES.filter((m) => /(?<![\w.$])d3\./.test(SRC[m]));
@@ -359,12 +362,15 @@ function staticChecks() {
 
   // storage, globals, d3, Web Audio
   const ls = NODES.get("ext:local-storage");
-  check("fe:storage.local", "static", "localStorage keys and the modules using them vs the localStorage node and its edges; no other browser storage",
+  check("fe:storage.local", "static", "localStorage and sessionStorage keys and the modules using them vs the browser storage node and its edges; no other browser storage",
     { keys: sorted(STORAGE.map((x) => x.key)), modules: sorted(STORAGE.map((x) => jsId(x.module))), other: [] },
     { keys: sorted(ls?._keys || []), modules: sorted(edgesWhere((e) => e.to === "ext:local-storage").map((e) => e.from)), other: OTHER_STORAGE });
   check("fe:globals.window", "static", "window.<name> = set in one module and called elsewhere, vs the call edges labelled with it",
     sorted(GLOBAL_USES.map((g) => `${jsId(g.module)}->${jsId(g.owner)}:window.${g.name}()`)),
     sorted(edgesWhere((e) => /window\.\w+\(\)/.test(e.label || "")).map((e) => `${e.from}->${e.to}:${e.label.match(/window\.\w+\(\)/)[0]}`)));
+  check("fe:events.page", "static", "events a module dispatches on window and the module that listens, vs the call edges labelled with them (outside the store's bus)",
+    sorted(PAGE_EVENTS.map((e) => `${jsId(e.from)}->${jsId(e.to)}:${e.name}`)), sorted(edgesWhere((e) => /^the [\w-]+ event$/.test(e.label || "")).map((e) => `${e.from}->${e.to}:${e.label.slice(4, -6)}`)));
+  measure("m:fe.library.poll_ms", POLL_MS, "ms", "how often library.js asks GET /api/library while a folder is being read, web/library.js");
   check("fe:globals.d3", "static", "modules that use the global d3 (from the classic <script>) vs edges to web:vendor/d3",
     D3_USERS.map(jsId), sorted(edgesWhere((e) => e.to === "web:vendor/d3" && e.from.startsWith("js:")).map((e) => e.from)));
   const wa = edgesWhere((e) => e.to === "ext:web-audio").map((e) => e.from);
@@ -503,7 +509,7 @@ function explained(r) {
 async function runtime(rec) {
   let sb = null, b = null;
   const shot = async (name) => { if (!SHOTS) return; mkdirSync(SHOTS, { recursive: true }); await b.shot(join(SHOTS, `${name}.png`)); };
-  const errorsAt = {};
+  const errorsAt = {}, others = [];   // others: requests of the browsers the choose-folder flow opens
   const seg = (name) => { b.mark(name); rec[name] = null; };
   const done = (name) => { rec[name] = b.segment(name); };
   const ev = (expr) => b.eval(expr);
@@ -542,7 +548,7 @@ async function runtime(rec) {
   try {
     const out = await run("uv", ["run", "python", "tools/arch/sandbox.py", "up", ...(ARGS.work ? ["--work", ARGS.work] : [])], { timeout: 300000 });
     sb = lastJson(out);
-    SB = sb;
+    SB.add(sb.work);
     const realData = resolve(ROOT, "data");
     check("fe:sandbox.up", "runtime", "tools/arch/sandbox.py up: a loopback server on its own port, on copies of data/ and a fixture vault inside its work folder",
       { host: "127.0.0.1", not_user_port: true, data_in_work: true, vault_in_work: true, not_real_data: true },
@@ -586,7 +592,7 @@ async function runtime(rec) {
       check("fe:flow.load.order", "runtime", "the whole module graph is loaded before the first API call is sent", true, modDone <= apiStart);
       const fromStore = api.filter((r) => stackIds(r).includes("js:store")).map(targetOf);
       check("fe:flow.load.api", "runtime", "API calls of the load and the module that made each (initiator stack): loadAll() in store.js, then queue.js's and rules.js's init()",
-        { store: ["api:GET /api/families", "api:GET /api/files", "api:GET /api/map", "api:GET /api/shoeboxes", "api:GET /api/state"],
+        { store: ["api:GET /api/families", "api:GET /api/files", "api:GET /api/library", "api:GET /api/map", "api:GET /api/shoeboxes", "api:GET /api/state"],
           queue: ["api:GET /api/queue"], rules: ["api:GET /api/rules"], all_200: true },
         { store: sorted(fromStore), queue: sorted(api.filter((r) => stackIds(r)[1] === "js:queue").map(targetOf)),
           rules: sorted(api.filter((r) => stackIds(r)[1] === "js:rules").map(targetOf)), all_200: api.every((r) => r.status === 200) });
@@ -1152,9 +1158,124 @@ async function runtime(rec) {
       } finally { await g.close(); }
     });
 
+    // ---------------------------------------------------------- 7. choose a folder: a first run on a sandbox with no data
+    await flowStep("choose-folder", async () => {
+      const fb = lastJson(await run("uv", ["run", "python", "tools/arch/sandbox.py", "up", "--fresh", ...(ARGS.work ? ["--work", `${ARGS.work}-fresh`] : [])], { timeout: 300000 }));
+      SB.add(fb.work);
+      let g = null, t2 = null;
+      try {
+        const audio = join(fb.audio, "three"), audio0 = hashTree(fb.audio), N = readdirSync(audio).length, SET = join(fb.data, "settings.json");
+        const starts = () => count(readFileSync(join(fb.work, "server.log"), "utf8"), "Mnemosyne on http");
+        const at = (sel, w = g) => w.eval(`(() => { const r = document.querySelector(${JSON.stringify(sel)})?.getBoundingClientRect(); return r && r.width ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null; })()`);
+        const press = async (sel, w = g) => { const r = await until(() => at(sel, w), 8000, 100, sel); await w.click(r.x, r.y); };
+        const hud = (w = g) => w.eval(`document.querySelector('#l-hud')?.innerText || ""`).catch(() => "");
+        const inUse = (name, w = g) => until(async () => (await w.eval(`!!document.querySelector('#b-rules') && !document.querySelector('.l-job') && document.querySelector('#l-folder')?.title`).catch(() => "")) === join(fb.audio, name), 120000, 150, `${name} in use`);
+        const openPath = async (name) => {   // the dialog: paste a path, Enter checks, Enter starts
+          await press("#l-folder");
+          await until(() => at("#l-path"), 5000, 100, "dialog");
+          await g.type(join(fb.audio, name));
+          await g.key("Enter");
+          await until(() => at("#l-start"), 10000, 100, "folder checked");
+          await g.key("Enter");
+        };
+        g = await launch(fb.url, { width: 1600, height: 1000, mark: "folder.first" });
+        await until(() => at("#l-path"), 10000, 100, "first-run screen");
+        await g.key("Escape");
+        await g.idle({ quiet: 500 });
+        const first = await g.eval(`({ asks: document.querySelector('#l-library').classList.contains('l-first') && document.querySelector('#l-library').classList.contains('on'), behind: [...document.body.children].filter((e) => !e.inert).map((e) => e.id).sort() })`);
+        rec["folder.first"] = g.segment("folder.first");
+        check("fe:flow.choose-folder.first-run", "runtime", "open the page on a server with no data and press Esc: the first-run screen is still there, everything else is inert, nothing was written and nothing failed",
+          { asks: true, behind: ["l-library", "toast"], all_200: true, writes: 0, errors: [] },
+          { ...first, all_200: rec["folder.first"].every((r) => r.status === 200), writes: rec["folder.first"].filter((r) => r.method !== "GET").length, errors: g.errors });
+        writeFileSync(join(fb.work, "choose.txt"), audio + "\n");
+        g.mark("folder.choose");
+        await press("#l-pick");
+        await until(() => at("#l-start"), 10000, 100, "folder picked and checked");
+        const found = await g.eval(`document.querySelector('.l-found').textContent`);
+        rec["folder.choose"] = g.segment("folder.choose");
+        const C = rec["folder.choose"];
+        check("fe:flow.choose-folder.check", "runtime", "Choose folder… (the sandbox answers for the folder window): POST library/choose, then POST library/check with the folder it gave, both from library.js; the page says how many audio files there are and asks to start",
+          { posts: ["api:POST /api/library/choose", "api:POST /api/library/check"], from: ["js:library"], folder: true, says: `${N} audio files` },
+          { posts: C.map(targetOf), from: sorted(C.map((r) => stackIds(r)[1])), folder: parseBody(C[1])?.folder === audio, says: found.match(/\d+ audio files?/)?.[0] });
+        const starts0 = starts(), labels = new Set(), t0 = Date.now();
+        g.mark("folder.open");
+        await g.key("Enter");
+        const look = setInterval(() => g.eval(`document.querySelector('.l-step')?.textContent || ""`).then((x) => x && labels.add(x), () => {}), 200);
+        try { await inUse("three"); } finally { clearInterval(look); }
+        const took = Date.now() - t0;
+        await g.idle({ quiet: 600 });
+        const O = g.segment("folder.open"), cut = O.findIndex((r) => r.type === "Document");
+        rec["folder.open"] = O.slice(0, cut);
+        rec["folder.reload"] = O.slice(cut);
+        const opened = rec["folder.open"], polls = opened.filter((r) => targetOf(r) === "api:GET /api/library"), gaps = polls.slice(1).map((r, i) => r.t - polls[i].t);
+        check("fe:flow.choose-folder.open", "runtime", "Start: one POST library/open (202) from library.js, then GET library from library.js about once a second and nothing else, with the step named on screen",
+          { open: 1, status: 202, others: [], from: ["js:library"], polled: true, spaced: true, named: true },
+          { open: opened.filter((r) => targetOf(r) === "api:POST /api/library/open").length, status: opened[0]?.status, others: sorted(opened.slice(1).map(targetOf).filter((x) => x !== "api:GET /api/library")),
+            from: sorted(opened.map((r) => stackIds(r)[1])), polled: polls.length >= 2, spaced: gaps.every((x) => x >= POLL_MS * 0.9), named: labels.size >= 2 });
+        const set = readJson(SET), dots = await g.eval(`(async () => (await import('/map.js')).dots().length)()`);
+        check("fe:flow.choose-folder.in-use", "runtime", "then settings.json names the folder as the one in use, the server has started once more (its log) under the same process id, and the chosen folder is byte-identical",
+          { current: "three", starts: 1, same_pid: true, audio_changed: [] },
+          { current: relative(fb.audio, set?.libraries?.[set.current]?.folder || "/"), starts: starts() - starts0, same_pid: (() => { try { process.kill(fb.pid, 0); return true; } catch { return false; } })(), audio_changed: treeDiff(audio0, hashTree(fb.audio)) });
+        check("fe:flow.choose-folder.reload", "runtime", "the page loads itself again (GET / first) and draws the new folder's map",
+          { first: "web:index.html", dots: N, dialog: false }, { first: targetOf(rec["folder.reload"][0]), dots, dialog: await g.eval(`document.querySelector('#l-library').classList.contains('on')`) });
+        measure("m:fe.library.files", N, "files", "audio files in the folder chosen in the run (synthetic)");
+        measure("m:fe.library.open_status", opened[0]?.status, "HTTP status", "POST /api/library/open");
+        measure("m:fe.library.polls", polls.length, "requests", "GET /api/library between Start and the reload");
+        measure("m:fe.library.open_s", Math.round(took / 100) / 10, "s", "Start pressed → the new folder's map is on screen, for the folder chosen in the run");
+
+        // cancel: the folder in use stays
+        const set0 = readJson(SET);
+        g.mark("folder.cancel");
+        await openPath("five");
+        await press(".l-cancel");
+        await until(async () => /Stopped reading/.test(await hud()), 20000, 100, "cancelled");
+        check("fe:library.cancel", "runtime", "start another folder and press Cancel: POST library/cancel from library.js; settings.json still names the first folder as the one in use, with its entry unchanged, and so does the page",
+          { from: ["js:library"], same_current: true, in_use: "three" },
+          { from: sorted(g.segment("folder.cancel").filter((r) => targetOf(r) === "api:POST /api/library/cancel").map((r) => stackIds(r)[1])), same_current: ((s) => s.current === set0.current && same(s.libraries[s.current], set0.libraries[set0.current]))(readJson(SET)), in_use: relative(fb.audio, await g.eval(`document.querySelector('#l-folder').title`)) });
+        await press("#l-dismiss");
+
+        // a page left open on the old folder can't save into the new one
+        t2 = await launch(fb.url, { width: 1600, height: 1000, mark: "folder.tab" });
+        await inUse("three", t2);
+        await openPath("two");
+        await inUse("two");
+        const s = readJson(SET), dir = join(fb.data, s.libraries[s.current].dir), h0 = hashTree(dir);
+        await t2.eval(`(async () => { (await import('/islands.js')).addIsland('fe stale', ['0000000000']); })()`);
+        const put = await t2.waitForRequest((r) => targetOf(r) === "api:PUT /api/state", { timeout: 8000 });
+        await inUse("two", t2);
+        check("fe:library.other-tab", "runtime", "switch folders in one tab, then make an island in a tab still showing the old folder: its PUT /api/state is refused (409), no file of the new folder's data changes, and the old tab reloads itself onto the folder in use",
+          { status: 409, changed: [] }, { status: put.status, changed: treeDiff(h0, hashTree(dir)).filter((k) => /\.json$/.test(k)) });
+
+        // the folder goes away
+        renameSync(join(fb.audio, "two"), join(fb.audio, "two-away"));
+        await g.reload();
+        await inUse("two");
+        await g.idle({ quiet: 400 });
+        g.mark("folder.missing");
+        const errs = g.errors.length;
+        const dot = await g.eval(`(async () => { const m = await import('/map.js'), d = m.dots()[0], w = m.where(d.id); return { x: w.x, y: w.y, n: m.dots().length }; })()`);
+        await g.click(dot.x, dot.y);
+        await sleep(500);
+        const said = await g.eval(`document.querySelector('#toast').textContent`), line = await hud();
+        renameSync(join(fb.audio, "two-away"), join(fb.audio, "two"));
+        await press("#l-retry");
+        await until(async () => !/isn't connected/.test(await hud()), 5000, 100, "folder back");
+        check("fe:library.missing", "runtime", "rename the chosen folder away and load the page: the map is there, the hud and a click on a dot both say it isn't connected, no audio is requested, no console error; put it back and Try again clears it",
+          { dots: true, hud: true, click: true, audio_requests: 0, errors: 0 },
+          { dots: dot.n > 0, hud: /isn't connected/.test(line), click: /isn't connected/.test(said), audio_requests: g.segment("folder.missing").filter(isMedia).length, errors: g.errors.length - errs });
+        check("fe:library.console-clean", "runtime", "console errors in the first-run browser over all of this; a poll refused while the server restarts is the browser's own log line and is allowed",
+          [], g.errors.filter((e) => !/ERR_CONNECTION_REFUSED|ERR_EMPTY_RESPONSE|ERR_CONNECTION_RESET/.test(e) || !e.includes("/api/library")));
+      } finally {
+        for (const w of [g, t2]) if (w) { others.push(...w.requests); await w.close(); }
+        const d = lastJson(await run("uv", ["run", "python", "tools/arch/sandbox.py", "down", "--work", fb.work], { timeout: 300000 }));
+        SB.delete(fb.work);
+        check("fe:library.sandbox-down", "runtime", "down for the first-run sandbox: the T7 unchanged, no process left", { t7_unchanged: true, orphans: [] }, { t7_unchanged: d.t7_unchanged, orphans: d.orphans });
+      }
+    });
+
     // ---------------------------------------------------------- whole run
     for (const k of Object.keys(rec)) if (rec[k] === null) done(k);
-    const all = b.requests;   // everything the page asked for, also between segments
+    const all = [...b.requests, ...others];   // everything the page asked for, also between segments and in the first-run browsers
     check("fe:runtime.console-clean", "runtime", "console errors and uncaught exceptions in the page during every flow (cdp b.errors)",
       {}, Object.fromEntries(Object.entries(errorsAt).filter(([, e]) => e.length).map(([k, e]) => [k, e.length])));
     measure("m:fe.console_errors", b.errors.length, "errors", "console errors + exceptions over the whole run");
@@ -1179,7 +1300,7 @@ async function runtime(rec) {
       try {
         const out = await run("uv", ["run", "python", "tools/arch/sandbox.py", "down", "--work", sb.work, ...(ARGS.keep ? ["--keep"] : [])], { timeout: 300000 });
         const d = lastJson(out);
-        SB = null;
+        SB.delete(sb.work);
         check("fe:sandbox.t7-unchanged", "runtime", "tools/arch/sandbox.py down: every file under /Volumes/T7/01_bounced_audio has the same size and mtime as before the run",
           { t7_unchanged: true, changed: [] }, { t7_unchanged: d.t7_unchanged, changed: d.changed });
         check("fe:sandbox.down", "runtime", "sandbox down stopped the server and the CLAP helper (no orphans) and removed its folder unless --keep",
@@ -1195,13 +1316,12 @@ async function runtime(rec) {
 
 // ================================================================= main
 // if the run is killed or hangs, still stop the sandbox (and so prove nothing is left running)
-let SB = null;
+const SB = new Set();   // work folders of the sandboxes that are up
 function emergencyDown(code, why) {
   console.error(`${why}: bringing the sandbox down`);
-  if (SB) {
-    try { execFileSync("uv", ["run", "python", "tools/arch/sandbox.py", "down", "--work", SB.work], { cwd: ROOT, timeout: 120000, stdio: "inherit" }); }
+  for (const work of SB) {
+    try { execFileSync("uv", ["run", "python", "tools/arch/sandbox.py", "down", "--work", work], { cwd: ROOT, timeout: 120000, stdio: "inherit" }); }
     catch (e) { console.error("sandbox down failed:", e.message); }
-    SB = null;
   }
   process.exit(code);
 }

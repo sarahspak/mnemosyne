@@ -22,6 +22,8 @@ from . import config
 
 HELPER = Path(__file__).resolve().parent / "clap_helper.py"
 WEIGHTS = config.HF_HOME / "hub/models--laion--clap-htsat-unfused"
+NO_WEIGHTS = ("The CLAP weights are missing from models/hf. To fetch them (about 0.6 GB), run this in the app's folder: "
+              'HF_HOME="$PWD/models/hf" uv run hf download laion/clap-htsat-unfused')
 _G = {"proc": None, "lock": threading.Lock(), "info": None, "cache": {}}
 
 
@@ -55,9 +57,7 @@ def _helper_state():
 
 def _embed_texts(texts):
     if not WEIGHTS.exists():
-        raise RuntimeError("The CLAP weights are missing from models/hf, so new text searches can't be "
-                           "embedded. Saved searches and the map still work. To fetch them again, follow "
-                           "the setup lines at the top of bounce/embed.py.")
+        raise RuntimeError("New searches don't work yet; saved ones and the map do. " + NO_WEIGHTS)
     with _G["lock"]:
         p = _G["proc"]
         if not p or p.poll() is not None:
@@ -86,6 +86,14 @@ def _embed_texts(texts):
     return np.array(res["emb"], np.float32)
 
 
+def stop():
+    """End the helper (the server is going away, or starting again)."""
+    p = _G["proc"]
+    if p and p.poll() is None:
+        p.kill()
+        p.wait()
+
+
 def _text_vec(q, model):
     """Query text -> unit vector, cached on disk (per model) so a saved search never needs the helper again."""
     path = config.CLAP_DIR / ("text_cache." + model.replace("/", "_") + ".json")
@@ -104,7 +112,8 @@ def _text_vec(q, model):
 def _search(body):
     c = _load()
     if not c:
-        return 409, {"error": "No CLAP embeddings yet: run `uv run python -m bounce.embed`."}
+        return 409, {"error": "Nothing here has been placed by sound yet. " + (
+            "Open the folder again, or restart the app, to do it." if WEIGHTS.exists() else NO_WEIGHTS)}
     q = (body.get("q") or "").strip()
     pins = [i for i in body.get("pins") or [] if i in c["row"]]
     unpins = [i for i in body.get("unpins") or [] if i in c["row"]]

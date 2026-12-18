@@ -79,7 +79,7 @@
     "frontend"
    ],
    "kind": "module",
-   "label": "style.css · map.css · panels.css · timeline.css",
+   "label": "style.css · map.css · panels.css · timeline.css · library.css",
    "detail": "every stylesheet, linked from index.html",
    "evidence": [
     {
@@ -381,13 +381,36 @@
    "group": "grp:frontend.web"
   },
   {
+   "id": "js:library",
+   "pages": [
+    "frontend"
+   ],
+   "kind": "module",
+   "label": "library.js",
+   "detail": "the first-run screen, the dialog that chooses or changes the folder, its line in the hud, and the progress of reading a new one",
+   "evidence": [
+    {
+     "file": "web/library.js",
+     "anchor": "// The audio folder: the first-run screen"
+    }
+   ],
+   "group": "grp:frontend.web",
+   "checks": [
+    "fe:model.js-nodes",
+    "fe:modules.roles",
+    "fe:flow.load.modules",
+    "fe:flow.choose-folder.first-run",
+    "fe:library.missing"
+   ]
+  },
+  {
    "id": "note:frontend.store-hub",
    "pages": [
     "frontend"
    ],
    "kind": "note",
    "label": "store.js is imported everywhere",
-   "detail": "imported by app, islands, list, map, panel, player, queue, rules, search, timeline ({m:fe.imports.store_importers} modules): drawn as the bus, not as edges",
+   "detail": "imported by app, islands, library, list, map, panel, player, queue, rules, search, timeline ({m:fe.imports.store_importers} modules): drawn as the bus, not as edges",
    "evidence": [
     {
      "file": "web/app.js",
@@ -402,6 +425,7 @@
    "_importers": [
     "js:app",
     "js:islands",
+    "js:library",
     "js:list",
     "js:map",
     "js:panel",
@@ -419,7 +443,7 @@
    ],
    "kind": "note",
    "label": "lib.js: the only fetch()",
-   "detail": "imported by map, panel, player, queue, rules, search, store ({m:fe.imports.lib_importers} modules); their calls are drawn as http edges to the endpoints",
+   "detail": "imported by library, map, panel, player, queue, rules, search, store ({m:fe.imports.lib_importers} modules); their calls are drawn as http edges to the endpoints",
    "evidence": [
     {
      "file": "web/lib.js",
@@ -432,6 +456,7 @@
    ],
    "group": "grp:frontend.web",
    "_importers": [
+    "js:library",
     "js:map",
     "js:panel",
     "js:player",
@@ -842,12 +867,16 @@
     "frontend"
    ],
    "kind": "store",
-   "label": "localStorage",
-   "detail": "one key, list: the song list's find, sort and filter",
+   "label": "localStorage, sessionStorage",
+   "detail": "list: the song list's find, sort and filter. folder-opened: says a new folder is ready, once, after the reload",
    "evidence": [
     {
      "file": "web/list.js",
      "anchor": "const PREFS = \"list\";"
+    },
+    {
+     "file": "web/library.js",
+     "anchor": "const OPENED = \"folder-opened\";"
     }
    ],
    "checks": [
@@ -855,6 +884,7 @@
    ],
    "group": "grp:frontend.browser",
    "_keys": [
+    "folder-opened",
     "list"
    ]
   }
@@ -2132,6 +2162,237 @@
     "fe:endpoints.labels",
     "fe:endpoints.backend"
    ]
+  },
+  {
+   "id": "edge:js:app->js:library",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:app",
+   "to": "js:library",
+   "kind": "import",
+   "label": "* as library",
+   "evidence": [
+    {
+     "file": "web/app.js",
+     "anchor": "import * as library from \"./library.js\";"
+    }
+   ],
+   "checks": [
+    "fe:imports.static",
+    "fe:flow.load.modules"
+   ]
+  },
+  {
+   "id": "edge:js:player->js:library",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:player",
+   "to": "js:library",
+   "kind": "import",
+   "label": "* as library",
+   "evidence": [
+    {
+     "file": "web/player.js",
+     "anchor": "import * as library from \"./library.js\";"
+    }
+   ],
+   "checks": [
+    "fe:imports.static",
+    "fe:flow.load.modules"
+   ]
+  },
+  {
+   "id": "edge:js:panel->js:library",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:panel",
+   "to": "js:library",
+   "kind": "import",
+   "label": "* as library",
+   "evidence": [
+    {
+     "file": "web/panel.js",
+     "anchor": "import * as library from \"./library.js\";"
+    }
+   ],
+   "checks": [
+    "fe:imports.static",
+    "fe:flow.load.modules"
+   ]
+  },
+  {
+   "id": "edge:js:lib->js:app",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:lib",
+   "to": "js:app",
+   "kind": "call",
+   "label": "the other-library event",
+   "evidence": [
+    {
+     "file": "web/lib.js",
+     "anchor": "dispatchEvent(new Event(\"other-library\"))"
+    }
+   ],
+   "checks": [
+    "fe:events.page",
+    "fe:library.other-tab"
+   ]
+  },
+  {
+   "id": "edge:js:library->ext:local-storage",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:library",
+   "to": "ext:local-storage",
+   "kind": "write",
+   "label": "sessionStorage",
+   "evidence": [
+    {
+     "file": "web/library.js",
+     "anchor": "sessionStorage.setItem(OPENED, \"1\");"
+    }
+   ],
+   "checks": [
+    "fe:storage.local"
+   ]
+  },
+  {
+   "id": "edge:js:store->api:GET /api/library",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:store",
+   "to": "api:GET /api/library",
+   "kind": "http",
+   "label": "api.get",
+   "evidence": [
+    {
+     "file": "web/store.js",
+     "anchor": "store.library = await api.get(\"library\").catch(() => null);"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend",
+    "fe:flow.load.api"
+   ]
+  },
+  {
+   "id": "edge:js:library->api:GET /api/library",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:library",
+   "to": "api:GET /api/library",
+   "kind": "http",
+   "label": "api.get",
+   "evidence": [
+    {
+     "file": "web/library.js",
+     "anchor": "try { lib = await api.get(\"library\"); } catch { /* the server is restarting */ }"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend",
+    "fe:flow.choose-folder.open"
+   ]
+  },
+  {
+   "id": "edge:js:library->api:POST /api/library/choose",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:library",
+   "to": "api:POST /api/library/choose",
+   "kind": "http",
+   "label": "api.post",
+   "evidence": [
+    {
+     "file": "web/library.js",
+     "anchor": "r = await api.post(\"library/choose\", {});"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend",
+    "fe:flow.choose-folder.check"
+   ]
+  },
+  {
+   "id": "edge:js:library->api:POST /api/library/check",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:library",
+   "to": "api:POST /api/library/check",
+   "kind": "http",
+   "label": "api.post",
+   "evidence": [
+    {
+     "file": "web/library.js",
+     "anchor": "r = await api.post(\"library/check\", { folder });"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend",
+    "fe:flow.choose-folder.check"
+   ]
+  },
+  {
+   "id": "edge:js:library->api:POST /api/library/open",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:library",
+   "to": "api:POST /api/library/open",
+   "kind": "http",
+   "label": "api.post",
+   "evidence": [
+    {
+     "file": "web/library.js",
+     "anchor": "r = await api.post(\"library/open\", { folder: found.folder });"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend",
+    "fe:flow.choose-folder.open"
+   ]
+  },
+  {
+   "id": "edge:js:library->api:POST /api/library/cancel",
+   "pages": [
+    "frontend"
+   ],
+   "from": "js:library",
+   "to": "api:POST /api/library/cancel",
+   "kind": "http",
+   "label": "api.post",
+   "evidence": [
+    {
+     "file": "web/library.js",
+     "anchor": "try { await api.post(\"library/cancel\", {}); }"
+    }
+   ],
+   "checks": [
+    "fe:endpoints.static",
+    "fe:endpoints.labels",
+    "fe:endpoints.backend",
+    "fe:library.cancel"
+   ]
   }
  ],
  "flows": [
@@ -2224,7 +2485,27 @@
      "from": "js:store",
      "to": "py:server",
      "kind": "http",
-     "label": "loadAll(): GET files, families, shoeboxes, state and map at once ({m:fe.load.api_ms} ms; families {m:fe.load.families_ms} ms)",
+     "label": "loadAll(): GET /api/library first: which audio folder is in use, and is it there?",
+     "evidence": [
+      {
+       "file": "web/store.js",
+       "anchor": "store.library = await api.get(\"library\").catch(() => null);"
+      }
+     ],
+     "checks": [
+      "fe:flow.load.api",
+      "fe:flow.load.sequence"
+     ],
+     "_segment": "load",
+     "_requests": [
+      "api:GET /api/library"
+     ]
+    },
+    {
+     "from": "js:store",
+     "to": "py:server",
+     "kind": "http",
+     "label": "then GET files, families, shoeboxes, state and map at once ({m:fe.load.api_ms} ms; families {m:fe.load.families_ms} ms)",
      "evidence": [
       {
        "file": "web/store.js",
@@ -3482,6 +3763,195 @@
      "_segment": "adopt.drop",
      "_requests": [
       "api:GET /api/shoeboxes"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "flow:choose-folder",
+   "pages": [
+    "flows"
+   ],
+   "title": "Choose a folder",
+   "trigger": "open the app with no audio folder chosen yet",
+   "lanes": [
+    "actor:user",
+    "js:library",
+    "js:app",
+    "py:server",
+    "py:library",
+    "store:data/settings.json"
+   ],
+   "steps": [
+    {
+     "from": "js:app",
+     "to": "js:library",
+     "kind": "call",
+     "label": "no folder: ask for one before starting anything else",
+     "evidence": [
+      {
+       "file": "web/app.js",
+       "anchor": "if (store.library && !store.library.folder) return library.init();"
+      }
+     ],
+     "checks": [
+      "fe:flow.choose-folder.first-run"
+     ]
+    },
+    {
+     "from": "actor:user",
+     "to": "js:library",
+     "kind": "call",
+     "label": "Choose folder…",
+     "evidence": [
+      {
+       "file": "web/library.js",
+       "anchor": "else if (b.id === \"l-pick\") pick();"
+      }
+     ],
+     "checks": [
+      "fe:flow.choose-folder.check"
+     ]
+    },
+    {
+     "from": "js:library",
+     "to": "py:server",
+     "kind": "http",
+     "label": "POST /api/library/choose: answers when a folder is picked in the Mac's own window",
+     "evidence": [
+      {
+       "file": "web/library.js",
+       "anchor": "r = await api.post(\"library/choose\", {});"
+      }
+     ],
+     "checks": [
+      "fe:flow.choose-folder.check",
+      "fe:flow.choose-folder.sequence"
+     ],
+     "_segment": "folder.choose",
+     "_requests": [
+      "api:POST /api/library/choose"
+     ]
+    },
+    {
+     "from": "js:library",
+     "to": "py:server",
+     "kind": "http",
+     "label": "POST /api/library/check: {m:fe.library.files} audio files found",
+     "evidence": [
+      {
+       "file": "web/library.js",
+       "anchor": "r = await api.post(\"library/check\", { folder });"
+      }
+     ],
+     "checks": [
+      "fe:flow.choose-folder.check",
+      "fe:flow.choose-folder.sequence"
+     ],
+     "_segment": "folder.choose",
+     "_requests": [
+      "api:POST /api/library/check"
+     ]
+    },
+    {
+     "from": "actor:user",
+     "to": "js:library",
+     "kind": "call",
+     "label": "Start",
+     "evidence": [
+      {
+       "file": "web/library.js",
+       "anchor": "else if (b.id === \"l-start\") start();"
+      }
+     ],
+     "checks": [
+      "fe:flow.choose-folder.open"
+     ]
+    },
+    {
+     "from": "js:library",
+     "to": "py:server",
+     "kind": "http",
+     "label": "POST /api/library/open → {m:fe.library.open_status}, at once",
+     "evidence": [
+      {
+       "file": "web/library.js",
+       "anchor": "r = await api.post(\"library/open\", { folder: found.folder });"
+      }
+     ],
+     "checks": [
+      "fe:flow.choose-folder.open",
+      "fe:flow.choose-folder.sequence"
+     ],
+     "_segment": "folder.open",
+     "_requests": [
+      "api:POST /api/library/open"
+     ]
+    },
+    {
+     "from": "js:library",
+     "to": "py:server",
+     "kind": "http",
+     "label": "GET /api/library every {m:fe.library.poll_ms} ms: the step, how far along, Cancel ({m:fe.library.polls} polls)",
+     "evidence": [
+      {
+       "file": "web/library.js",
+       "anchor": "try { lib = await api.get(\"library\"); } catch { /* the server is restarting */ }"
+      }
+     ],
+     "checks": [
+      "fe:flow.choose-folder.open",
+      "fe:library.cancel",
+      "fe:flow.choose-folder.sequence"
+     ],
+     "_segment": "folder.open",
+     "_requests": [
+      "api:GET /api/library"
+     ]
+    },
+    {
+     "from": "py:library",
+     "to": "store:data/settings.json",
+     "kind": "write",
+     "label": "once every step is done, the new folder becomes the one in use",
+     "evidence": [
+      {
+       "file": "bounce/library.py",
+       "anchor": "_remember(i, current=True,"
+      }
+     ],
+     "checks": [
+      "fe:flow.choose-folder.in-use"
+     ]
+    },
+    {
+     "from": "py:library",
+     "to": "py:server",
+     "kind": "call",
+     "label": "the server starts over in place, so no module keeps the old folder",
+     "evidence": [
+      {
+       "file": "bounce/server.py",
+       "anchor": "os.execv(sys.executable, [sys.executable, \"-m\", \"bounce.server\"])"
+      }
+     ],
+     "checks": [
+      "fe:flow.choose-folder.in-use"
+     ]
+    },
+    {
+     "from": "js:library",
+     "to": "js:app",
+     "kind": "call",
+     "label": "reload the page: the new folder's map, {m:fe.library.open_s} s after Start",
+     "evidence": [
+      {
+       "file": "web/library.js",
+       "anchor": "sessionStorage.setItem(OPENED, \"1\"); return location.reload();"
+      }
+     ],
+     "checks": [
+      "fe:flow.choose-folder.reload"
      ]
     }
    ]

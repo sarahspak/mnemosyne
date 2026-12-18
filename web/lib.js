@@ -2,11 +2,19 @@
 
 const j = async (url, opts) => {
   const r = await fetch(url, opts);
-  if (!r.ok) throw new Error(`${url}: ${r.status} ${await r.text()}`);
+  if (!r.ok) {
+    const text = await r.text(), err = new Error(`${url}: ${r.status} ${text}`);
+    try { Object.assign(err, { plain: JSON.parse(text).error, otherLibrary: !!JSON.parse(text).other_library }); } catch { /* not JSON */ }
+    if (err.otherLibrary) dispatchEvent(new Event("other-library"));   // another tab switched folders: app.js starts over
+    throw err;
+  }
   return r.json();
 };
+// which folder this page shows goes with every write, so a page left open can't save into another folder's data
+let libraryId = null;
+export const setLibraryId = (id) => { libraryId = id || null; };
 const send = (method, path, body) =>
-  j(`/api/${path}`, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) });
+  j(`/api/${path}`, { method, headers: { "Content-Type": "application/json", ...(libraryId && { "X-Mnemosyne-Library": libraryId }) }, body: JSON.stringify(body ?? {}) });
 const get = (path) => j(`/api/${path}`);
 const post = (path, body) => send("POST", path, body);
 

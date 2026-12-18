@@ -30,7 +30,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .p-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .p-row .p-n { color: var(--dim); font-size: 11px; white-space: nowrap; }
 .p-row .p-ns { opacity: 0.8; }
-.p-row .p-yr { color: var(--faint); font-size: 11px; width: 46px; text-align: right; flex: none; }
+.p-row .p-yr { color: var(--faint); font-size: 11px; width: 52px; white-space: nowrap; text-align: right; flex: none; }
 .p-row.sel { background: rgba(92, 242, 200, 0.14); }
 .p-row.sel .nm { color: var(--ping); }
 .p-row.lit { border-left-color: rgba(92, 242, 200, var(--lit, 0.7)); }

@@ -3,6 +3,7 @@
 import { api, drawPeaks, fmtDur, fmtDate, bpmOf } from "./lib.js";
 import { store, on, select, focusFile, reloadFamilies, reloadBoxes, familyFileIds, esc, yearCol, label, inField, modalOpen, toast } from "./store.js";
 import * as player from "./player.js";
+import * as library from "./library.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 let el;               // #family
@@ -107,7 +108,7 @@ function render() {
       ${projects}
       <div class="row">
         ${F.rungs.length ? `<button data-act="line" title="L: the busiest 15 s of each version, oldest to newest">▶ play the line <kbd>L</kbd></button>` : ""}
-        ${boxed ? "" : `<button data-act="adopt" title="make a new shoebox for this song, after a preview">Adopt → shoebox…</button>`}
+        ${boxed || store.library?.has_vault === false ? "" : `<button data-act="adopt" title="make a new shoebox for this song, after a preview">Adopt → shoebox…</button>`}
       </div>
       ${abBar()}
     </div>
@@ -363,7 +364,7 @@ async function decide(a, b, verdict) {
 }
 
 function playLine() {
-  if (!F?.rungs.length) return;
+  if (!F?.rungs.length || library.cantPlay()) return;
   const cur = player.current();
   const ids = F.rungs.map((r) => r.main);
   if (line && cur?.playing && ids.includes(cur.id)) { line.stop(); line = null; return; }

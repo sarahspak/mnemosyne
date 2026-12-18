@@ -81,6 +81,11 @@ def read_box(d):
     }
 
 
+def there():
+    """Is there a vault to adopt songs into: a Shoeboxes folder, and the `shoebox` command that makes boxes?"""
+    return config.BOXES.is_dir() and config.SHOEBOX_CLI.is_file()
+
+
 def list_boxes():
     if not config.BOXES.exists():
         return []

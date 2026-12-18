@@ -1,5 +1,5 @@
 // Shared state and events for the app. See docs/ARCHITECTURE.md, "Front end".
-import { api } from "./lib.js";
+import { api, setLibraryId } from "./lib.js";
 
 // The product's name. Also in index.html's <title> and the hud's <h1>.
 export const APP_NAME = "Mnemosyne";
@@ -16,6 +16,7 @@ export const store = {
   files: [], byId: new Map(),
   families: [], famById: new Map(), famOf: new Map(), stats: null,
   clap: null, boxes: [],
+  library: null,   // the audio folder in use and the ones used before (GET /api/library); null if the server doesn't say
   state: { islands: [], searches: [] },
   ui: { selected: null, focus: null, view: "map", layout: "gathered", mapBy: "clap", search: null, compare: null },
 };
@@ -39,6 +40,8 @@ export function familyFileIds(F) {
 }
 
 export async function loadAll() {
+  store.library = await api.get("library").catch(() => null);
+  setLibraryId(store.library?.libraries?.find((x) => x.current)?.id);
   const [files, fam, boxes, st, map] = await Promise.all([
     api.files(),
     api.get("families"),
@@ -48,6 +51,7 @@ export async function loadAll() {
   ]);
   store.files = files;
   store.byId = new Map(files.map((f) => [f.id, f]));
+  setYears(files);
   setFamilies(fam);
   store.boxes = boxes || [];
   store.state = { islands: [], searches: [], ...(st || {}) };
@@ -74,7 +78,7 @@ export async function reloadBoxes() {
 let saveT = null;
 export function saveState() {
   clearTimeout(saveT);
-  saveT = setTimeout(() => api.put("state", store.state).catch((e) => toast(`Couldn't save: ${e.message}`, true)), 250);
+  saveT = setTimeout(() => api.put("state", store.state).catch((e) => toast(`Couldn't save: ${e.plain || e.message}`, true)), 250);
   emit("state");
 }
 
@@ -99,7 +103,16 @@ export function setLayout(v) { store.ui.layout = v; emit("layout", v); }
 export function setMapBy(v) { store.ui.mapBy = v; emit("mapBy", v); }
 
 // ---------- small helpers everyone uses ----------
-export const YEARS = { 2019: "#ffb454", 2020: "#4ff0c8", 2021: "#8ab4ff", 2022: "#ff7a9c" };
+// the audio folder isn't there (an unplugged drive): everything works but playing
+export const folderMissing = () => !!store.library?.folder && !store.library.exists;
+// a colour for each year in the library: these four years always have these four; any other year takes the next of MORE
+const FIXED = { 2019: "#ffb454", 2020: "#4ff0c8", 2021: "#8ab4ff", 2022: "#ff7a9c" };
+const MORE = ["#c79bff", "#d9e36b", "#6fd3ff", "#ff9ee0", "#9be07a", "#f2d0a4", "#7f8cff", "#e0785a"];
+export const YEARS = {};   // year → colour, filled by loadAll()
+function setYears(files) {
+  const years = [...new Set(files.map((f) => f.year).filter(Boolean))].sort((a, b) => a - b), other = years.filter((y) => !FIXED[y]);
+  for (const y of years) YEARS[y] = FIXED[y] || MORE[other.indexOf(y) % MORE.length];
+}
 export const yearCol = (y) => YEARS[y] || "#9fb3ba";
 export const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 // a file's own name minus the leading date, so versions stay apart ("btob idea4 112bpm … v3")

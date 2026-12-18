@@ -9,7 +9,7 @@ AUDIO_EXT = {".wav", ".mp3", ".aif", ".aiff", ".flac", ".m4a", ".ogg"}
 MONTHS = {m: i for i, m in enumerate(
     ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
 
-# word in a file name -> type word (character of the sound). Milyakov's own type words are in here too.
+# word in a file name -> type word (character of the sound)
 TYPE_WORDS = {
     "amb": "ambient", "ambient": "ambient", "ambientvibes": "ambient", "drone": "drone", "pad": "pad",
     "techno": "techno", "tech": "techno", "house": "house", "disco": "disco", "trance": "trance", "idm": "idm",
@@ -98,7 +98,7 @@ def parse(stem, folder=""):
         if m:
             out["bpm"], out["bpm_source"] = float(m[1]), "folder"
 
-    # key (two keys when she wasn't sure: Emin_or_Amin, BorGmajor)
+    # key (two keys when the name isn't sure: Emin_or_Amin, BorGmajor)
     keys = []
     for m in KEY_RE.finditer(raw):
         letter, acc, qual = m[1].upper(), (m[2] or "").lower(), m[3].lower()

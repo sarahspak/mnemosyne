@@ -4,12 +4,14 @@
 
 Files matching a pattern in ignore.txt (config.IGNORE) are left out, and any rows already in the index for
 them (files, features, peaks, neighbors) are deleted. analyze and embed then rebuild their maps without them.
+If the folder isn't there (an unplugged drive) it stops before touching the index.
 """
 import datetime as dt
 import fnmatch
 import hashlib
 import json
 import os
+import re
 import sqlite3
 import subprocess
 import sys
@@ -17,6 +19,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from . import config, names
+from .steps import progress
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS files (
@@ -140,8 +143,7 @@ def forget(db, ids):
     db.commit()
 
 
-def walk():
-    root = config.AUDIO_ROOT
+def walk(root):
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = [d for d in dirnames if not d.startswith(".")]
         for fn in filenames:
@@ -153,16 +155,9 @@ def walk():
 def build_row(path, now):
     rel = str(path.relative_to(config.AUDIO_ROOT))
     st = path.stat()
-    sub = Path(rel).parts[0] if len(Path(rel).parts) > 1 else ""
     stem = path.stem
-    is_stem = 1 if sub else 0
-    song, track = stem, None
-    if is_stem and "_ " in stem:
-        song, track = stem.split("_ ", 1)
-    info = names.parse(stem, sub)
-    if is_stem:
-        song_info = names.parse(song, sub)
-        info["idea_key"] = song_info["idea_key"] or names.parse(sub)["idea_key"] or sub.lower()
+    sub = Path(rel).parts[0] if len(Path(rel).parts) > 1 else ""
+    info = names.parse(stem, path.parent.name if sub else "")
     birth = getattr(st, "st_birthtime", st.st_mtime)
     date, src = info["date"], info["date_source"]
     if not date:
@@ -175,14 +170,72 @@ def build_row(path, now):
         "key_alt": info["key_alt"], "version": info["version"], "version_n": info["version_n"],
         "idea_key": info["idea_key"], "title": info["title"], "tokens": json.dumps(info["tokens"]),
         "tokens_list": info["tokens"], "type_words": json.dumps(info["type_words"]),
-        "is_stem": is_stem, "stem_group": sub or None, "stem_track": track, "twin_of": None,
+        "is_stem": 0, "stem_group": None, "stem_track": None, "twin_of": None,
         "missing": 0, "scanned_at": now,
     }
 
 
+# ---------- stems: a folder that holds one song, track by track ----------
+STEMS_RE = re.compile(r"(?<![a-z])(stems?|multi ?tracks?|track ?outs?)(?![a-z])")
+TRACK_WORDS = {"piano", "guitar", "bass", "808", "drums", "percussion", "synth", "brass", "mallets", "chords", "melody",
+               "riff", "vocals", "fx"}      # names.TYPE_WORDS values that name a part, not a style
+
+VERSION_MARKS = names.VERSION_WORDS | {"no", "without", "minus"}
+
+
+def _words(text):
+    return [w for w in re.split(r"[_\s\-.\[\]()]+", text.lower()) if w]
+
+
+def one_song(rows):
+    """Do these files look like one song bounced track by track? All the same length, and either every name is
+    "Song_ track" of one song, or what's left of the names after their shared start is mostly parts (bass, vocals).
+    Versions of a song can share a length too, but there it's "v2", "final", "no drums" or nothing at all."""
+    lengths = [r["duration"] for r in rows if r.get("duration")]
+    stems = sorted({r["stem"] for r in rows})
+    if len(stems) < 2 or len(lengths) < 2 or max(lengths) - min(lengths) > 0.1:
+        return False
+    if all("_ " in s for s in stems) and len({s.split("_ ", 1)[0] for s in stems}) == 1:
+        return True
+    shared = re.match(r".*[_\s\-.]|", os.path.commonprefix(stems))[0]     # whole words only
+    rests = [_words(s[len(shared):]) for s in stems]
+    if any(not ws or set(ws) & VERSION_MARKS or all(re.fullmatch(r"v?\d+", w) for w in ws) for ws in rests):
+        return False
+    parts = sum(any(names.TYPE_WORDS.get(re.sub(r"(?<=[a-z])\d+$", "", w)) in TRACK_WORDS for w in ws) for ws in rests)
+    return parts > len(rests) / 2
+
+
+def stem_folders(rows, folder="", named=False):
+    """{folder (relative): its rows} for every folder of stems, from the top down. A folder that isn't one (a year,
+    an album) is looked into, and files lying in it are ordinary."""
+    here = [r for r in rows if os.path.dirname(r["rel"]) == folder]
+    inner = {}
+    for r in rows:
+        rest = r["rel"][len(folder) + 1 if folder else 0:]
+        if "/" in rest:
+            inner.setdefault(os.path.join(folder, rest.split("/", 1)[0]), []).append(r)
+    if folder:
+        named = named or bool(STEMS_RE.search(Path(folder).name.lower()))
+        if here and named or (here or len(inner) > 1) and one_song(rows):
+            return {folder: rows}
+    return {k: v for f, rs in inner.items() for k, v in stem_folders(rs, f, named).items()}
+
+
+def mark_stems(rows):
+    for group, rs in stem_folders(rows).items():
+        sub = Path(group).name
+        for r in rs:
+            song, track = r["stem"].split("_ ", 1) if "_ " in r["stem"] else (r["stem"], None)
+            info = names.parse(r["stem"], sub)
+            r.update(is_stem=1, stem_group=group, stem_track=track, bpm=info["bpm"], bpm_source=info["bpm_source"],
+                     type_words=json.dumps(info["type_words"]),
+                     idea_key=names.parse(song, sub)["idea_key"] or names.parse(sub)["idea_key"] or sub.lower())
+
+
 def main():
-    if not config.AUDIO_ROOT.exists():
-        sys.exit(f"{config.AUDIO_ROOT} is not mounted")
+    gone_msg = f"{config.AUDIO_ROOT} isn't there, so the index is left as it was"
+    if not config.AUDIO_ROOT or not config.AUDIO_ROOT.is_dir():
+        sys.exit(gone_msg if config.AUDIO_ROOT else "no folder chosen yet")
     now = dt.datetime.now().isoformat(timespec="seconds")
     db = connect()
     patterns = ignore_patterns()
@@ -190,11 +243,14 @@ def main():
     forget(db, drop)
     known = {r["path"]: dict(r) for r in db.execute("SELECT path, size, mtime, duration, sample_rate, channels, codec, bits FROM files")}
     rows, n_ignored = [], 0
-    for p in walk():
+    for p in walk(config.AUDIO_ROOT):
         if is_ignored(str(p.relative_to(config.AUDIO_ROOT)), patterns):
             n_ignored += 1
-        else:
+            continue
+        try:
             rows.append(build_row(p, now))
+        except OSError as e:     # a broken link, or a file that went away
+            print(f"skipped {p.name}: {e.strerror}", flush=True)
     print(f"ignored {n_ignored} files ({config.IGNORE.name}); removed {len(drop)} ignored files from the index",
           flush=True)
     if not rows:
@@ -203,15 +259,25 @@ def main():
             or known[r["path"]]["duration"] is None]
     print(f"{len(rows)} audio files, probing {len(todo)}", flush=True)
     with ThreadPoolExecutor(12) as ex:
-        for r, pr in zip(todo, ex.map(lambda r: probe(r["path"]), todo)):
+        for n, (r, pr) in enumerate(zip(todo, ex.map(lambda r: probe(r["path"]), todo)), 1):
             r.update(pr)
+            progress(n, len(todo))
+    if not config.AUDIO_ROOT.is_dir():      # unplugged meanwhile: what the walk didn't see isn't gone
+        sys.exit(gone_msg)
+    probed = ("duration", "sample_rate", "channels", "codec", "bits")
     for r in rows:
         if r["path"] in known and "duration" not in r:
-            r.update({k: known[r["path"]][k] for k in ("duration", "sample_rate", "channels", "codec", "bits")})
+            r.update({k: known[r["path"]][k] for k in probed})
+        for k in probed:         # every row needs every column, also a file ffprobe can't read
+            r.setdefault(k, None)
+    unread = sum(1 for r in rows if r["codec"] is None)
+    if unread:
+        print(f"{unread} files can't be read as audio, so they're left out", flush=True)
+    mark_stems(rows)
     # wav/mp3 twins: same folder and stem, keep the wav as the original
     by_stem = {}
     for r in rows:
-        by_stem.setdefault((r["folder"], r["stem"].lower()), []).append(r)
+        by_stem.setdefault((os.path.dirname(r["rel"]), r["stem"].lower()), []).append(r)
     for group in by_stem.values():
         if len(group) > 1:
             group.sort(key=lambda r: (r["ext"] != "wav", r["ext"]))

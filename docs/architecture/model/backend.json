@@ -66,7 +66,7 @@
    "evidence": [
     {
      "file": "bounce/config.py",
-     "anchor": "AUDIO_ROOT = Path(os.environ.get(\"BOUNCE_AUDIO_ROOT\""
+     "anchor": "LIBRARY, AUDIO_ROOT, _dir = _current()"
     }
    ],
    "checks": [
@@ -119,20 +119,20 @@
    ],
    "kind": "process",
    "label": "run.sh",
-   "detail": "{m:runsh.stages} steps in order, each only does new files · migrate, scan, analyze stop the start on failure; fingerprint and embed don't · no {m:t7.volume}: scan exits, so the server never starts",
+   "detail": "runs {m:runsh.stages} modules in order, and the server last · scan, analyze, fingerprint and embed run only when a folder is chosen and there, and each only does new files · the server starts either way",
    "evidence": [
     {
      "file": "run.sh",
-     "anchor": "exec uv run python -m bounce.server"
+     "anchor": "if uv run python -m bounce.library; then"
     },
     {
-     "file": "bounce/scan.py",
-     "anchor": "sys.exit(f\"{config.AUDIO_ROOT} is not mounted\")"
+     "file": "run.sh",
+     "anchor": "exec uv run python -m bounce.server"
     }
    ],
    "checks": [
     "be:runsh.stages",
-    "be:rt.scan-needs-t7",
+    "be:lib.always-starts",
     "be:rt.startup-steps"
    ],
    "group": "grp:context.repo"
@@ -186,20 +186,42 @@
     "backend"
    ],
    "kind": "external",
-   "label": "{m:t7.volume}: bounced audio (the originals)",
-   "detail": "BOUNCE_AUDIO_ROOT · read-only · {m:t7.files_checked} files unchanged by a full sandbox session",
+   "label": "The audio folder (the originals)",
+   "detail": "chosen in the app, or set by BOUNCE_AUDIO_ROOT · here it's on the {m:t7.volume} · only read: {m:t7.files_checked} files unchanged by a full sandbox session",
    "evidence": [
     {
      "file": "bounce/config.py",
-     "anchor": "AUDIO_ROOT = Path(os.environ.get(\"BOUNCE_AUDIO_ROOT\""
+     "anchor": "LIBRARY, AUDIO_ROOT, _dir = _current()"
     }
    ],
    "checks": [
     "be:config.paths",
     "be:inv.t7-unchanged",
-    "be:inv.no-t7-write-sites"
+    "be:inv.no-t7-write-sites",
+    "be:lib.folder-read-only"
    ],
    "group": "grp:context.t7"
+  },
+  {
+   "id": "ext:folder-window",
+   "pages": [
+    "context",
+    "backend"
+   ],
+   "kind": "external",
+   "label": "The Mac's folder window",
+   "detail": "osascript, as a child process: one window at a time, closed by cancel · the checks use a stub, so none has opened it for real",
+   "evidence": [
+    {
+     "file": "bounce/library.py",
+     "anchor": "subprocess.Popen([\"osascript\""
+    }
+   ],
+   "checks": [
+    "be:subprocess.calls",
+    "be:lib.choose"
+   ],
+   "group": "grp:context.mac"
   },
   {
    "id": "ext:t7-ableton",
@@ -328,7 +350,11 @@
    "evidence": [
     {
      "file": "bounce/config.py",
-     "anchor": "DATA = Path(os.environ.get(\"BOUNCE_DATA\", ROOT / \"data\"))"
+     "anchor": "BASE = Path(os.environ.get(\"BOUNCE_DATA\", ROOT / \"data\"))"
+    },
+    {
+     "file": "bounce/config.py",
+     "anchor": "DATA = BASE / (_dir or \"libraries/none\")"
     }
    ],
    "checks": [
@@ -348,7 +374,7 @@
    "evidence": [
     {
      "file": "bounce/config.py",
-     "anchor": "# Everything the app writes lives under DATA (git-ignored)."
+     "anchor": "# Everything the app writes lives under BASE (git-ignored)."
     }
    ],
    "checks": [
@@ -368,7 +394,7 @@
    "evidence": [
     {
      "file": "bounce/config.py",
-     "anchor": "HF_HOME = ROOT / \"models/hf\""
+     "anchor": "HF_HOME = Path(os.environ.get(\"BOUNCE_HF_HOME\", ROOT / \"models/hf\"))"
     }
    ],
    "checks": [
@@ -513,7 +539,7 @@
    "kind": "store",
    "label": "decisions.json",
    "group": "grp:data.data",
-   "detail": "her decisions: links, stars, titles, adopted, rules · {m:size.decisions_kb} kB · written whole (tmp + replace)",
+   "detail": "the user's decisions: links, stars, titles, adopted, rules · {m:size.decisions_kb} kB · written whole (tmp + replace)",
    "evidence": [
     {
      "file": "bounce/config.py",
@@ -549,6 +575,48 @@
    ]
   },
   {
+   "id": "store:data/settings.json",
+   "pages": [
+    "backend",
+    "data"
+   ],
+   "kind": "store",
+   "label": "settings.json",
+   "group": "grp:data.data",
+   "detail": "which folder is in use, and each folder's library · written whole, under a lock",
+   "evidence": [
+    {
+     "file": "bounce/config.py",
+     "anchor": "SETTINGS = BASE / \"settings.json\""
+    }
+   ],
+   "checks": [
+    "be:config.paths",
+    "be:lib.archive-survives",
+    "be:lib.switch-keeps-writes"
+   ]
+  },
+  {
+   "id": "note:data.libraries",
+   "pages": [
+    "data"
+   ],
+   "kind": "note",
+   "label": "One library per folder",
+   "group": "grp:data.data",
+   "detail": "the index, caches, decisions and state drawn here belong to the first folder used; every other folder has a set of its own in libraries/<id>/",
+   "evidence": [
+    {
+     "file": "bounce/library.py",
+     "anchor": "dir=f\"libraries/{i}\""
+    }
+   ],
+   "checks": [
+    "be:lib.archive-survives",
+    "be:lib.other-library"
+   ]
+  },
+  {
    "id": "note:data.other-files",
    "pages": [
     "data"
@@ -560,7 +628,7 @@
    "evidence": [
     {
      "file": "bounce/config.py",
-     "anchor": "# Everything the app writes lives under DATA (git-ignored)."
+     "anchor": "# Everything the app writes lives under BASE (git-ignored)."
     }
    ],
    "checks": [
@@ -682,7 +750,7 @@
     "backend"
    ],
    "kind": "group",
-   "label": "Startup steps (run.sh, one process each)",
+   "label": "Startup steps (one process each; run by run.sh, or by library.py for a newly chosen folder)",
    "evidence": [
     {
      "file": "run.sh",
@@ -690,7 +758,8 @@
     }
    ],
    "checks": [
-    "be:runsh.stages"
+    "be:runsh.stages",
+    "be:subprocess.calls"
    ]
   },
   {
@@ -753,7 +822,7 @@
    "kind": "module",
    "label": "migrate.py",
    "group": "grp:backend.startup",
-   "detail": "moves prototype-era folders into place, once (safe to re-run)",
+   "detail": "moves prototype-era folders into place and writes the first settings.json, once (safe to re-run)",
    "evidence": [
     {
      "file": "bounce/migrate.py",
@@ -762,7 +831,8 @@
    ],
    "checks": [
     "be:modules.complete",
-    "be:io.writes"
+    "be:io.writes",
+    "be:lib.archive-survives"
    ]
   },
   {
@@ -774,7 +844,7 @@
    "kind": "module",
    "label": "scan.py",
    "group": "grp:backend.startup",
-   "detail": "read-only walk + ffprobe into files · applies ignore.txt · matches Ableton projects · {m:files.indexed} files indexed",
+   "detail": "read-only walk + ffprobe into files · applies ignore.txt · tells stems folders from ordinary ones · matches Ableton projects · {m:files.indexed} files indexed",
    "evidence": [
     {
      "file": "bounce/scan.py",
@@ -784,7 +854,8 @@
    "checks": [
     "be:modules.complete",
     "be:io.reads",
-    "be:rt.startup-steps"
+    "be:rt.startup-steps",
+    "be:lib.stem-folders"
    ]
   },
   {
@@ -842,7 +913,7 @@
    "evidence": [
     {
      "file": "bounce/embed.py",
-     "anchor": "def build(rows):"
+     "anchor": "def build(rows, n_new, t):"
     }
    ],
    "checks": [
@@ -882,7 +953,7 @@
    "kind": "module",
    "label": "families.py",
    "group": "grp:backend.server",
-   "detail": "links + her decisions into families on every call, never stored · maybe links from {m:const.maybe_min}, up to {m:const.maybe_shown} shown · the same-song queue · join, split, star, title, rules",
+   "detail": "links + the user's decisions into families on every call, never stored · maybe links from {m:const.maybe_min}, up to {m:const.maybe_shown} shown · the same-song queue · join, split, star, title, rules",
    "evidence": [
     {
      "file": "bounce/families.py",
@@ -939,6 +1010,29 @@
    ]
   },
   {
+   "id": "py:library",
+   "pages": [
+    "backend",
+    "data"
+   ],
+   "kind": "module",
+   "label": "library.py",
+   "group": "grp:backend.server",
+   "detail": "which audio folder is in use · checks one, runs the {m:library.steps} steps for it as a job, then makes it current and has the server start again in place",
+   "evidence": [
+    {
+     "file": "bounce/library.py",
+     "anchor": "def open_folder(text):"
+    }
+   ],
+   "checks": [
+    "be:modules.complete",
+    "be:lib.cancel-retry",
+    "be:lib.restart",
+    "be:lib.refuses"
+   ]
+  },
+  {
    "id": "py:vault",
    "pages": [
     "backend"
@@ -983,21 +1077,44 @@
   {
    "id": "py:config",
    "pages": [
-    "backend"
+    "backend",
+    "data"
    ],
    "kind": "module",
    "label": "config.py",
    "group": "grp:backend.shared",
-   "detail": "every path and the port; each path can be moved by a BOUNCE_* variable",
+   "detail": "every path and the port; works out which library this process is for, from settings.json or BOUNCE_*",
    "evidence": [
     {
      "file": "bounce/config.py",
-     "anchor": "\"\"\"Paths. Override with environment variables"
+     "anchor": "def _current():"
     }
    ],
    "checks": [
     "be:modules.complete",
-    "be:config.paths"
+    "be:config.paths",
+    "be:lib.locked"
+   ]
+  },
+  {
+   "id": "py:steps",
+   "pages": [
+    "backend"
+   ],
+   "kind": "module",
+   "label": "steps.py",
+   "group": "grp:backend.shared",
+   "detail": "what the steps share: progress lines, files written whole, a map for a handful of files",
+   "evidence": [
+    {
+     "file": "bounce/steps.py",
+     "anchor": "def place(X, **tsne):"
+    }
+   ],
+   "checks": [
+    "be:modules.complete",
+    "be:lib.small-folders",
+    "be:lib.cancel-retry"
    ]
   },
   {
@@ -1025,12 +1142,12 @@
     "backend"
    ],
    "kind": "note",
-   "label": "config.py is imported by every module but analyze, names and clap_helper",
+   "label": "config.py is imported by every module but analyze, names, steps and clap_helper; steps.py by the steps and library",
    "group": "grp:backend.shared",
    "evidence": [
     {
      "file": "bounce/config.py",
-     "anchor": "\"\"\"Paths. Override with environment variables"
+     "anchor": "\"\"\"Paths and settings. Override with environment variables"
     }
    ],
    "checks": [
@@ -1062,6 +1179,24 @@
    ],
    "kind": "group",
    "label": "Shoeboxes: vault.py",
+   "group": "grp:backend.server",
+   "evidence": [
+    {
+     "file": "bounce/server.py",
+     "anchor": "def api(self, method, path, query):"
+    }
+   ],
+   "checks": [
+    "be:routes.handlers"
+   ]
+  },
+  {
+   "id": "grp:backend.routes-library",
+   "pages": [
+    "backend"
+   ],
+   "kind": "group",
+   "label": "The audio folder: library.py",
    "group": "grp:backend.server",
    "evidence": [
     {
@@ -1412,6 +1547,127 @@
    ]
   },
   {
+   "id": "api:GET /api/library",
+   "pages": [
+    "backend",
+    "frontend"
+   ],
+   "kind": "endpoint",
+   "label": "GET /api/library",
+   "group": "grp:backend.routes-library",
+   "detail": "the folder in use, the ones used before, the job, and what's missing",
+   "evidence": [
+    {
+     "file": "bounce/library.py",
+     "anchor": "if method == \"GET\" and path == \"library\":"
+    }
+   ],
+   "checks": [
+    "be:routes.complete",
+    "be:routes.handlers",
+    "be:rt.routes-answered",
+    "be:lib.first-run",
+    "be:lib.folder-missing"
+   ]
+  },
+  {
+   "id": "api:POST /api/library/choose",
+   "pages": [
+    "backend",
+    "frontend"
+   ],
+   "kind": "endpoint",
+   "label": "POST /api/library/choose",
+   "group": "grp:backend.routes-library",
+   "detail": "opens the Mac's folder window and waits for it",
+   "evidence": [
+    {
+     "file": "bounce/library.py",
+     "anchor": "if method == \"POST\" and path == \"library/choose\":"
+    }
+   ],
+   "checks": [
+    "be:routes.complete",
+    "be:routes.handlers",
+    "be:rt.routes-answered",
+    "be:lib.choose",
+    "be:lib.local-only"
+   ]
+  },
+  {
+   "id": "api:POST /api/library/check",
+   "pages": [
+    "backend",
+    "frontend"
+   ],
+   "kind": "endpoint",
+   "label": "POST /api/library/check",
+   "group": "grp:backend.routes-library",
+   "detail": "can this folder be used, and how many audio files does it hold?",
+   "evidence": [
+    {
+     "file": "bounce/library.py",
+     "anchor": "if method == \"POST\" and path == \"library/check\":"
+    }
+   ],
+   "checks": [
+    "be:routes.complete",
+    "be:routes.handlers",
+    "be:rt.routes-answered",
+    "be:lib.refuses",
+    "be:lib.local-only"
+   ]
+  },
+  {
+   "id": "api:POST /api/library/open",
+   "pages": [
+    "backend",
+    "frontend"
+   ],
+   "kind": "endpoint",
+   "label": "POST /api/library/open",
+   "group": "grp:backend.routes-library",
+   "detail": "starts the job for a folder; one at a time",
+   "evidence": [
+    {
+     "file": "bounce/library.py",
+     "anchor": "if method == \"POST\" and path == \"library/open\":"
+    }
+   ],
+   "checks": [
+    "be:routes.complete",
+    "be:routes.handlers",
+    "be:rt.routes-answered",
+    "be:lib.cancel-retry",
+    "be:lib.small-folders",
+    "be:lib.local-only"
+   ]
+  },
+  {
+   "id": "api:POST /api/library/cancel",
+   "pages": [
+    "backend",
+    "frontend"
+   ],
+   "kind": "endpoint",
+   "label": "POST /api/library/cancel",
+   "group": "grp:backend.routes-library",
+   "detail": "stops the job or closes the window; the folder in use stays",
+   "evidence": [
+    {
+     "file": "bounce/library.py",
+     "anchor": "if method == \"POST\" and path == \"library/cancel\":"
+    }
+   ],
+   "checks": [
+    "be:routes.complete",
+    "be:routes.handlers",
+    "be:rt.routes-answered",
+    "be:lib.cancel-retry",
+    "be:lib.local-only"
+   ]
+  },
+  {
    "id": "api:GET /api/families",
    "pages": [
     "backend",
@@ -1466,7 +1722,7 @@
    "kind": "endpoint",
    "label": "GET /api/rules",
    "group": "grp:backend.routes-families",
-   "detail": "her title rules and how many files each joins",
+   "detail": "the title rules and how many files each joins",
    "evidence": [
     {
      "file": "bounce/families.py",
@@ -1581,7 +1837,7 @@
    "kind": "endpoint",
    "label": "POST /api/title",
    "group": "grp:backend.routes-families",
-   "detail": "her title for a family (empty: back to the file's)",
+   "detail": "the user's title for a family (empty: back to the file's)",
    "evidence": [
     {
      "file": "bounce/families.py",
@@ -1859,7 +2115,7 @@
    "evidence": [
     {
      "file": "bounce/config.py",
-     "anchor": "# Everything the app writes lives under DATA (git-ignored)."
+     "anchor": "# Everything the app writes lives under BASE (git-ignored)."
     }
    ],
    "checks": [
@@ -2041,7 +2297,7 @@
    "from": "proc:server",
    "to": "store:data/",
    "kind": "write",
-   "label": "decisions, state, text cache, WAV cache",
+   "label": "decisions, state, caches, settings; a newly chosen folder's index and maps",
    "evidence": [
     {
      "file": "bounce/families.py",
@@ -2062,7 +2318,7 @@
    "from": "proc:server",
    "to": "ext:t7-bounces",
    "kind": "read",
-   "label": "streams audio (HTTP Range)",
+   "label": "streams audio (HTTP Range); checks and indexes a chosen folder",
    "evidence": [
     {
      "file": "bounce/server.py",
@@ -2072,6 +2328,7 @@
    "checks": [
     "be:context.lifted",
     "be:rt.api.audio",
+    "be:lib.refuses",
     "be:inv.t7-unchanged"
    ]
   },
@@ -2083,7 +2340,7 @@
    "from": "proc:server",
    "to": "ext:t7-ableton",
    "kind": "read",
-   "label": "adopt-preview lists a project's sets",
+   "label": "lists a project's sets; matches a chosen folder's files",
    "evidence": [
     {
      "file": "bounce/links.py",
@@ -2145,7 +2402,7 @@
    "from": "proc:server",
    "to": "ext:ffmpeg",
    "kind": "exec",
-   "label": "AIFF to WAV, once per file",
+   "label": "AIFF to WAV, once per file; decodes a chosen folder",
    "evidence": [
     {
      "file": "bounce/server.py",
@@ -2175,6 +2432,26 @@
    "checks": [
     "be:context.lifted",
     "be:rt.api.reveal-open"
+   ]
+  },
+  {
+   "id": "edge:proc:server->ext:folder-window",
+   "pages": [
+    "context"
+   ],
+   "from": "proc:server",
+   "to": "ext:folder-window",
+   "kind": "exec",
+   "label": "choose a folder",
+   "evidence": [
+    {
+     "file": "bounce/library.py",
+     "anchor": "subprocess.Popen([\"osascript\""
+    }
+   ],
+   "checks": [
+    "be:context.lifted",
+    "be:lib.choose"
    ]
   },
   {
@@ -2244,7 +2521,7 @@
    "from": "proc:server",
    "to": "store:models/hf/",
    "kind": "read",
-   "label": "are the weights there?",
+   "label": "are the weights there? embeds a chosen folder",
    "evidence": [
     {
      "file": "bounce/clap.py",
@@ -2342,11 +2619,30 @@
    "from": "proc:run.sh",
    "to": "py:migrate",
    "kind": "exec",
-   "label": "{m:runsh.order.migrate} · migrate (stops the start on failure)",
+   "label": "{m:runsh.order.migrate} · migrate (stops the start if it fails)",
    "evidence": [
     {
      "file": "run.sh",
      "anchor": "uv run python -m bounce.migrate || exit 1"
+    }
+   ],
+   "checks": [
+    "be:runsh.stages"
+   ]
+  },
+  {
+   "id": "edge:proc:run.sh->py:library",
+   "pages": [
+    "backend"
+   ],
+   "from": "proc:run.sh",
+   "to": "py:library",
+   "kind": "exec",
+   "label": "{m:runsh.order.library} · library: is there a folder to index?",
+   "evidence": [
+    {
+     "file": "run.sh",
+     "anchor": "if uv run python -m bounce.library; then"
     }
    ],
    "checks": [
@@ -2361,11 +2657,11 @@
    "from": "proc:run.sh",
    "to": "py:scan",
    "kind": "exec",
-   "label": "{m:runsh.order.scan} · scan (stops the start on failure)",
+   "label": "{m:runsh.order.scan} · scan",
    "evidence": [
     {
      "file": "run.sh",
-     "anchor": "uv run python -m bounce.scan || exit 1"
+     "anchor": "uv run python -m bounce.scan && uv"
     }
    ],
    "checks": [
@@ -2380,11 +2676,11 @@
    "from": "proc:run.sh",
    "to": "py:analyze",
    "kind": "exec",
-   "label": "{m:runsh.order.analyze} · analyze (stops the start on failure)",
+   "label": "{m:runsh.order.analyze} · analyze",
    "evidence": [
     {
      "file": "run.sh",
-     "anchor": "uv run python -m bounce.analyze || exit 1"
+     "anchor": "uv run python -m bounce.analyze && {"
     }
    ],
    "checks": [
@@ -2403,7 +2699,7 @@
    "evidence": [
     {
      "file": "run.sh",
-     "anchor": "uv run python -m bounce.fingerprint\n"
+     "anchor": "uv run python -m bounce.fingerprint"
     }
    ],
    "checks": [
@@ -2422,7 +2718,7 @@
    "evidence": [
     {
      "file": "run.sh",
-     "anchor": "uv run python -m bounce.embed\n"
+     "anchor": "uv run python -m bounce.embed"
     }
    ],
    "checks": [
@@ -2460,7 +2756,7 @@
    "evidence": [
     {
      "file": "bounce/server.py",
-     "anchor": "from . import clap, config, families, vault"
+     "anchor": "from . import clap, config, families, library, scan, vault"
     }
    ],
    "checks": [
@@ -2479,7 +2775,140 @@
    "evidence": [
     {
      "file": "bounce/server.py",
-     "anchor": "from . import clap, config, families, vault"
+     "anchor": "from . import clap, config, families, library, scan, vault"
+    }
+   ],
+   "checks": [
+    "be:imports.py"
+   ]
+  },
+  {
+   "id": "edge:py:server->py:library",
+   "pages": [
+    "backend"
+   ],
+   "from": "py:server",
+   "to": "py:library",
+   "kind": "import",
+   "label": "handle(), cancel()",
+   "evidence": [
+    {
+     "file": "bounce/server.py",
+     "anchor": "from . import clap, config, families, library, scan, vault"
+    }
+   ],
+   "checks": [
+    "be:imports.py"
+   ]
+  },
+  {
+   "id": "edge:py:server->py:scan",
+   "pages": [
+    "backend"
+   ],
+   "from": "py:server",
+   "to": "py:scan",
+   "kind": "import",
+   "label": "SCHEMA",
+   "evidence": [
+    {
+     "file": "bounce/server.py",
+     "anchor": "from . import clap, config, families, library, scan, vault"
+    }
+   ],
+   "checks": [
+    "be:imports.py"
+   ]
+  },
+  {
+   "id": "edge:py:library->py:scan",
+   "pages": [
+    "backend"
+   ],
+   "from": "py:library",
+   "to": "py:scan",
+   "kind": "import",
+   "label": "walk(), is_ignored(), ignore_patterns()",
+   "evidence": [
+    {
+     "file": "bounce/library.py",
+     "anchor": "from . import clap, config, scan, vault"
+    }
+   ],
+   "checks": [
+    "be:imports.py"
+   ]
+  },
+  {
+   "id": "edge:py:library->py:clap",
+   "pages": [
+    "backend"
+   ],
+   "from": "py:library",
+   "to": "py:clap",
+   "kind": "import",
+   "label": "WEIGHTS",
+   "evidence": [
+    {
+     "file": "bounce/library.py",
+     "anchor": "from . import clap, config, scan, vault"
+    }
+   ],
+   "checks": [
+    "be:imports.py"
+   ]
+  },
+  {
+   "id": "edge:py:library->py:vault",
+   "pages": [
+    "backend"
+   ],
+   "from": "py:library",
+   "to": "py:vault",
+   "kind": "import",
+   "label": "there()",
+   "evidence": [
+    {
+     "file": "bounce/library.py",
+     "anchor": "from . import clap, config, scan, vault"
+    }
+   ],
+   "checks": [
+    "be:imports.py"
+   ]
+  },
+  {
+   "id": "edge:py:migrate->py:library",
+   "pages": [
+    "backend"
+   ],
+   "from": "py:migrate",
+   "to": "py:library",
+   "kind": "import",
+   "label": "save_settings()",
+   "evidence": [
+    {
+     "file": "bounce/migrate.py",
+     "anchor": "from . import config, library"
+    }
+   ],
+   "checks": [
+    "be:imports.py"
+   ]
+  },
+  {
+   "id": "edge:py:embed->py:clap",
+   "pages": [
+    "backend"
+   ],
+   "from": "py:embed",
+   "to": "py:clap",
+   "kind": "import",
+   "label": "WEIGHTS, NO_WEIGHTS",
+   "evidence": [
+    {
+     "file": "bounce/embed.py",
+     "anchor": "from . import clap, config"
     }
    ],
    "checks": [
@@ -2498,7 +2927,7 @@
    "evidence": [
     {
      "file": "bounce/server.py",
-     "anchor": "from . import clap, config, families, vault"
+     "anchor": "from . import clap, config, families, library, scan, vault"
     }
    ],
    "checks": [
@@ -2639,6 +3068,25 @@
    ]
   },
   {
+   "id": "edge:grp:backend.routes-library->py:library",
+   "pages": [
+    "backend"
+   ],
+   "from": "grp:backend.routes-library",
+   "to": "py:library",
+   "kind": "call",
+   "label": "library.handle(method, path, body)",
+   "evidence": [
+    {
+     "file": "bounce/server.py",
+     "anchor": "return self.reply(library.handle(method, path, body))"
+    }
+   ],
+   "checks": [
+    "be:routes.handlers"
+   ]
+  },
+  {
    "id": "edge:grp:backend.routes-families->py:families",
    "pages": [
     "backend"
@@ -2737,6 +3185,86 @@
    ]
   },
   {
+   "id": "edge:py:library->py:scan#2",
+   "pages": [
+    "backend"
+   ],
+   "from": "py:library",
+   "to": "py:scan",
+   "kind": "spawn",
+   "label": "the job, for the chosen folder's library (BOUNCE_LIBRARY)",
+   "evidence": [
+    {
+     "file": "bounce/library.py",
+     "anchor": "subprocess.Popen([sys.executable, \"-m\", f\"bounce.{module}\"]"
+    }
+   ],
+   "checks": [
+    "be:subprocess.calls",
+    "be:lib.cancel-retry"
+   ]
+  },
+  {
+   "id": "edge:py:library->py:analyze",
+   "pages": [
+    "backend"
+   ],
+   "from": "py:library",
+   "to": "py:analyze",
+   "kind": "spawn",
+   "label": "the job, for the chosen folder's library (BOUNCE_LIBRARY)",
+   "evidence": [
+    {
+     "file": "bounce/library.py",
+     "anchor": "subprocess.Popen([sys.executable, \"-m\", f\"bounce.{module}\"]"
+    }
+   ],
+   "checks": [
+    "be:subprocess.calls",
+    "be:lib.cancel-retry"
+   ]
+  },
+  {
+   "id": "edge:py:library->py:fingerprint",
+   "pages": [
+    "backend"
+   ],
+   "from": "py:library",
+   "to": "py:fingerprint",
+   "kind": "spawn",
+   "label": "the job, for the chosen folder's library (BOUNCE_LIBRARY)",
+   "evidence": [
+    {
+     "file": "bounce/library.py",
+     "anchor": "subprocess.Popen([sys.executable, \"-m\", f\"bounce.{module}\"]"
+    }
+   ],
+   "checks": [
+    "be:subprocess.calls",
+    "be:lib.cancel-retry"
+   ]
+  },
+  {
+   "id": "edge:py:library->py:embed",
+   "pages": [
+    "backend"
+   ],
+   "from": "py:library",
+   "to": "py:embed",
+   "kind": "spawn",
+   "label": "the job, for the chosen folder's library (BOUNCE_LIBRARY)",
+   "evidence": [
+    {
+     "file": "bounce/library.py",
+     "anchor": "subprocess.Popen([sys.executable, \"-m\", f\"bounce.{module}\"]"
+    }
+   ],
+   "checks": [
+    "be:subprocess.calls",
+    "be:lib.cancel-retry"
+   ]
+  },
+  {
    "id": "edge:py:scan->ext:ffmpeg",
    "pages": [
     "backend"
@@ -2832,6 +3360,25 @@
    ]
   },
   {
+   "id": "edge:py:library->ext:folder-window",
+   "pages": [
+    "backend"
+   ],
+   "from": "py:library",
+   "to": "ext:folder-window",
+   "kind": "exec",
+   "label": "choose folder; the path comes back on stdout",
+   "evidence": [
+    {
+     "file": "bounce/library.py",
+     "anchor": "subprocess.Popen([\"osascript\""
+    }
+   ],
+   "checks": [
+    "be:subprocess.calls"
+   ]
+  },
+  {
    "id": "edge:py:server->ext:macos-open",
    "pages": [
     "backend"
@@ -2919,7 +3466,7 @@
    "evidence": [
     {
      "file": "bounce/fingerprint.py",
-     "anchor": "rows = c.execute(\"SELECT id, path FROM files WHERE missing=0 ORDER BY id\").fetchall()"
+     "anchor": "rows = c.execute(\"SELECT id, path FROM files WHERE missing=0 AND codec IS NOT NULL ORDER BY id\").fetchall()"
     }
    ],
    "checks": [
@@ -2938,7 +3485,7 @@
    "evidence": [
     {
      "file": "bounce/embed.py",
-     "anchor": "c.execute(\"SELECT id, path, duration FROM files WHERE missing=0 ORDER BY date, name\")"
+     "anchor": "c.execute(\"SELECT id, path, duration FROM files WHERE missing=0 AND codec IS NOT NULL ORDER BY date, name\")"
     }
    ],
    "checks": [
@@ -2957,7 +3504,7 @@
    "evidence": [
     {
      "file": "bounce/server.py",
-     "anchor": "c = sqlite3.connect(config.DB, timeout=30)"
+     "anchor": "c = sqlite3.connect(config.DB if there else \":memory:\", timeout=30)"
     }
    ],
    "checks": [
@@ -2977,7 +3524,7 @@
    "evidence": [
     {
      "file": "bounce/fingerprint.py",
-     "anchor": "np.savez_compressed(out, h=h, t=t)"
+     "anchor": "np.savez_compressed(f, h=h, t=t)"
     }
    ],
    "checks": [
@@ -2997,7 +3544,7 @@
    "evidence": [
     {
      "file": "bounce/embed.py",
-     "anchor": "np.save(OUT / \"windows.npy\", W)"
+     "anchor": "np.save(f, W)"
     }
    ],
    "checks": [
@@ -3116,7 +3663,7 @@
    "evidence": [
     {
      "file": "bounce/migrate.py",
-     "anchor": "config.CLAP_DIR),"
+     "anchor": "config.BASE / \"clap\"),"
     }
    ],
    "checks": [
@@ -3136,7 +3683,7 @@
    "evidence": [
     {
      "file": "bounce/migrate.py",
-     "anchor": "config.FP_DIR),"
+     "anchor": "config.BASE / \"fingerprints\"),"
     }
    ],
    "checks": [
@@ -3156,7 +3703,7 @@
    "evidence": [
     {
      "file": "bounce/migrate.py",
-     "anchor": "config.DECISIONS),"
+     "anchor": "config.BASE / \"decisions.json\"),"
     }
    ],
    "checks": [
@@ -3176,11 +3723,168 @@
    "evidence": [
     {
      "file": "bounce/migrate.py",
-     "anchor": "config.STATE_FILE),"
+     "anchor": "config.BASE / \"state.json\"),"
     }
    ],
    "checks": [
     "be:io.writes"
+   ]
+  },
+  {
+   "id": "edge:py:library->store:data/settings.json",
+   "pages": [
+    "backend",
+    "data"
+   ],
+   "from": "py:library",
+   "to": "store:data/settings.json",
+   "kind": "write",
+   "label": "the folder in use, and each library",
+   "evidence": [
+    {
+     "file": "bounce/library.py",
+     "anchor": "with whole(config.SETTINGS) as tmp:"
+    }
+   ],
+   "checks": [
+    "be:io.writes"
+   ]
+  },
+  {
+   "id": "edge:py:config->store:data/settings.json",
+   "pages": [
+    "backend",
+    "data"
+   ],
+   "from": "py:config",
+   "to": "store:data/settings.json",
+   "kind": "read",
+   "label": "which library is this process for?",
+   "evidence": [
+    {
+     "file": "bounce/config.py",
+     "anchor": "return json.loads(SETTINGS.read_text())"
+    }
+   ],
+   "checks": [
+    "be:io.reads"
+   ]
+  },
+  {
+   "id": "edge:py:migrate->store:data/settings.json",
+   "pages": [
+    "backend",
+    "data"
+   ],
+   "from": "py:migrate",
+   "to": "store:data/settings.json",
+   "kind": "read",
+   "label": "has a folder been chosen yet?",
+   "evidence": [
+    {
+     "file": "bounce/migrate.py",
+     "anchor": "if not config.SETTINGS.exists():"
+    }
+   ],
+   "checks": [
+    "be:io.reads"
+   ]
+  },
+  {
+   "id": "edge:py:config->store:data/archive.sqlite",
+   "pages": [
+    "backend"
+   ],
+   "from": "py:config",
+   "to": "store:data/archive.sqlite",
+   "kind": "read",
+   "label": "an index from before folders: whose is it?",
+   "evidence": [
+    {
+     "file": "bounce/config.py",
+     "anchor": "read_index(BASE / \"archive.sqlite\", \"SELECT path, rel FROM files\")"
+    }
+   ],
+   "checks": [
+    "be:io.reads"
+   ]
+  },
+  {
+   "id": "edge:py:library->store:data/archive.sqlite",
+   "pages": [
+    "backend"
+   ],
+   "from": "py:library",
+   "to": "store:data/archive.sqlite",
+   "kind": "read",
+   "label": "how many files each library has",
+   "evidence": [
+    {
+     "file": "bounce/library.py",
+     "anchor": "if not config.DB.exists():"
+    }
+   ],
+   "checks": [
+    "be:io.reads"
+   ]
+  },
+  {
+   "id": "edge:py:library->store:data/clap/",
+   "pages": [
+    "backend",
+    "data"
+   ],
+   "from": "py:library",
+   "to": "store:data/clap/",
+   "kind": "read",
+   "label": "is there a sound map?",
+   "evidence": [
+    {
+     "file": "bounce/library.py",
+     "anchor": "if not (config.CLAP_DIR / \"clap_map.json\").exists():"
+    }
+   ],
+   "checks": [
+    "be:io.reads"
+   ]
+  },
+  {
+   "id": "edge:py:library->store:models/hf/",
+   "pages": [
+    "backend",
+    "data"
+   ],
+   "from": "py:library",
+   "to": "store:models/hf/",
+   "kind": "read",
+   "label": "are the weights there?",
+   "evidence": [
+    {
+     "file": "bounce/library.py",
+     "anchor": "if clap.WEIGHTS.exists() else"
+    }
+   ],
+   "checks": [
+    "be:io.reads"
+   ]
+  },
+  {
+   "id": "edge:py:library->ext:t7-bounces",
+   "pages": [
+    "backend"
+   ],
+   "from": "py:library",
+   "to": "ext:t7-bounces",
+   "kind": "read",
+   "label": "is the folder there, and what's in it?",
+   "evidence": [
+    {
+     "file": "bounce/library.py",
+     "anchor": "os.listdir(folder)"
+    }
+   ],
+   "checks": [
+    "be:io.reads"
    ]
   },
   {
@@ -3618,7 +4322,7 @@
    "evidence": [
     {
      "file": "bounce/analyze.py",
-     "anchor": "q = \"SELECT f.id, f.path FROM files f LEFT JOIN features x ON x.file_id=f.id WHERE f.missing=0\""
+     "anchor": "q = \"SELECT f.id, f.path FROM files f LEFT JOIN features x ON x.file_id=f.id WHERE f.missing=0 AND f.codec IS NOT NULL\""
     }
    ],
    "checks": [
@@ -3637,7 +4341,7 @@
    "evidence": [
     {
      "file": "bounce/fingerprint.py",
-     "anchor": "rows = c.execute(\"SELECT id, path FROM files WHERE missing=0 ORDER BY id\").fetchall()"
+     "anchor": "rows = c.execute(\"SELECT id, path FROM files WHERE missing=0 AND codec IS NOT NULL ORDER BY id\").fetchall()"
     }
    ],
    "checks": [
@@ -3656,7 +4360,64 @@
    "evidence": [
     {
      "file": "bounce/embed.py",
-     "anchor": "c.execute(\"SELECT id, path, duration FROM files WHERE missing=0 ORDER BY date, name\")"
+     "anchor": "c.execute(\"SELECT id, path, duration FROM files WHERE missing=0 AND codec IS NOT NULL ORDER BY date, name\")"
+    }
+   ],
+   "checks": [
+    "be:sql.access"
+   ]
+  },
+  {
+   "id": "edge:py:config->table:files",
+   "pages": [
+    "data"
+   ],
+   "from": "py:config",
+   "to": "table:files",
+   "kind": "read",
+   "label": "path, rel",
+   "evidence": [
+    {
+     "file": "bounce/config.py",
+     "anchor": "read_index(BASE / \"archive.sqlite\", \"SELECT path, rel FROM files\")"
+    }
+   ],
+   "checks": [
+    "be:sql.access"
+   ]
+  },
+  {
+   "id": "edge:py:library->table:files",
+   "pages": [
+    "data"
+   ],
+   "from": "py:library",
+   "to": "table:files",
+   "kind": "read",
+   "label": "how many, how many unreadable",
+   "evidence": [
+    {
+     "file": "bounce/library.py",
+     "anchor": "\"SELECT count(*) FROM files WHERE missing=0 AND codec IS NOT NULL\""
+    }
+   ],
+   "checks": [
+    "be:sql.access"
+   ]
+  },
+  {
+   "id": "edge:py:library->table:features",
+   "pages": [
+    "data"
+   ],
+   "from": "py:library",
+   "to": "table:features",
+   "kind": "read",
+   "label": "which files haven't been listened to",
+   "evidence": [
+    {
+     "file": "bounce/library.py",
+     "anchor": "id NOT IN (SELECT file_id FROM features)"
     }
    ],
    "checks": [
@@ -3747,8 +4508,8 @@
    "pages": [
     "invariants"
    ],
-   "label": "Originals on the {m:t7.volume} are never written",
-   "detail": "no write site in bounce/ resolves to the {m:t7.volume}, and ffmpeg only ever takes a bounce as -i input · {m:t7.files_checked} files: size and mtime identical after every run.sh step and every route ran in the sandbox",
+   "label": "The audio folder is never written",
+   "detail": "no write site in bounce/ resolves to it, and ffmpeg only ever takes a bounce as -i input · {m:t7.files_checked} files: size and mtime identical after every run.sh step and every route ran in the sandbox",
    "evidence": [
     {
      "file": "bounce/scan.py",
@@ -3757,7 +4518,8 @@
    ],
    "checks": [
     "be:inv.no-t7-write-sites",
-    "be:inv.t7-unchanged"
+    "be:inv.t7-unchanged",
+    "be:lib.folder-read-only"
    ]
   },
   {
@@ -3881,7 +4643,7 @@
    "evidence": [
     {
      "file": "bounce/config.py",
-     "anchor": "HF_HOME = ROOT / \"models/hf\""
+     "anchor": "HF_HOME = Path(os.environ.get(\"BOUNCE_HF_HOME\", ROOT / \"models/hf\"))"
     }
    ],
    "checks": [
@@ -3894,7 +4656,7 @@
    "pages": [
     "invariants"
    ],
-   "label": "Her decisions are written whole",
+   "label": "The user's decisions are written whole",
    "detail": "decisions.json: tmp file then replace, under a lock · state.json and the text cache: tmp then replace with one shared tmp name and no lock, so {m:state.concurrent_put_errors} of {m:state.concurrent_puts} simultaneous state PUTs failed (the file stayed valid) · no fsync",
    "evidence": [
     {
@@ -3924,6 +4686,78 @@
    "checks": [
     "be:io.writes",
     "be:rt.api.decide"
+   ]
+  },
+  {
+   "id": "inv:starts-without-folder",
+   "pages": [
+    "invariants"
+   ],
+   "label": "The app starts without the audio folder",
+   "detail": "with no folder chosen, or one that isn't there, run.sh skips the steps and the server still answers · when the folder in use went missing, the files, map and search stayed as they were and only playing was off",
+   "evidence": [
+    {
+     "file": "run.sh",
+     "anchor": "if uv run python -m bounce.library; then"
+    }
+   ],
+   "checks": [
+    "be:lib.always-starts",
+    "be:lib.folder-missing"
+   ]
+  },
+  {
+   "id": "inv:folders-kept-apart",
+   "pages": [
+    "invariants"
+   ],
+   "label": "Each folder keeps its own songs, decisions and state",
+   "detail": "on a copy of the archive, switching away and back left ids, songs, decisions.json and state.json the same · a page still showing the folder from before is refused, and the last save made during a switch is in the old folder's file",
+   "evidence": [
+    {
+     "file": "bounce/server.py",
+     "anchor": "theirs = self.headers.get(\"X-Mnemosyne-Library\")"
+    }
+   ],
+   "checks": [
+    "be:lib.archive-survives",
+    "be:lib.other-library",
+    "be:lib.switch-keeps-writes"
+   ]
+  },
+  {
+   "id": "inv:switch-when-ready",
+   "pages": [
+    "invariants"
+   ],
+   "label": "The folder in use stays until the new one is ready",
+   "detail": "cancelling the job, or losing the folder midway, left the folder in use as it was and no process running · opening it again then worked",
+   "evidence": [
+    {
+     "file": "bounce/library.py",
+     "anchor": "_remember(i, current=True"
+    }
+   ],
+   "checks": [
+    "be:lib.cancel-retry",
+    "be:lib.job-fails"
+   ]
+  },
+  {
+   "id": "inv:folder-choice-is-local",
+   "pages": [
+    "invariants"
+   ],
+   "label": "Only the app's own page can change the folder",
+   "detail": "the POST routes under /api/library refuse any Host or Origin but this server's own",
+   "evidence": [
+    {
+     "file": "bounce/server.py",
+     "anchor": "def from_this_app(self):"
+    }
+   ],
+   "checks": [
+    "be:lib.local-only"
    ]
   }
  ],
@@ -4012,7 +4846,7 @@
    ],
    "area": "vault",
    "label": "A vault write is accepted whatever Origin and Host the request names",
-   "detail": "a text/plain POST carrying another site's Origin and Host appended a line to the fixture box · server side only: what a browser would let another site send was not tested",
+   "detail": "a text/plain POST carrying another site's Origin and Host appended a line to the fixture box · only the folder routes check them · the page's own writes carry the folder's id, but one without it is taken too · server side only: what a browser would let another site send was not tested",
    "evidence": [
     {
      "file": "bounce/server.py",
@@ -4021,28 +4855,6 @@
    ],
    "checks": [
     "be:finding.no-origin-check"
-   ]
-  },
-  {
-   "id": "finding:no-t7-no-app",
-   "pages": [
-    "findings"
-   ],
-   "area": "backend",
-   "label": "Without the {m:t7.volume}, run.sh stops at scan and the server never starts",
-   "detail": "simulated with BOUNCE_AUDIO_ROOT naming a missing folder: run.sh exits with {m:runsh.no_t7_exit}, later steps don't run and nothing listens on the port",
-   "evidence": [
-    {
-     "file": "run.sh",
-     "anchor": "uv run python -m bounce.scan || exit 1"
-    },
-    {
-     "file": "bounce/scan.py",
-     "anchor": "sys.exit(f\"{config.AUDIO_ROOT} is not mounted\")"
-    }
-   ],
-   "checks": [
-    "be:finding.no-t7-no-app"
    ]
   },
   {
@@ -4137,7 +4949,7 @@
    "evidence": [
     {
      "file": "bounce/config.py",
-     "anchor": "# Everything the app writes lives under DATA (git-ignored)."
+     "anchor": "# Everything the app writes lives under BASE (git-ignored)."
     }
    ],
    "checks": [
@@ -4166,7 +4978,14 @@
  "omitted": [
   {
    "what": "edge:py:*->py:config",
-   "reason": "every module but analyze, names and clap_helper imports config for its paths; drawn as a note instead of an arrow from each",
+   "reason": "every module but analyze, names, steps and clap_helper imports config for its paths; drawn as a note instead of an arrow from each",
+   "checks": [
+    "be:imports.py"
+   ]
+  },
+  {
+   "what": "edge:py:*->py:steps",
+   "reason": "scan, analyze, fingerprint, embed and library import its helpers; said in the same note",
    "checks": [
     "be:imports.py"
    ]
@@ -4186,8 +5005,8 @@
    ]
   },
   {
-   "what": "edge:py:scan->store:data/",
-   "reason": "scan makes the data/ folder before it opens the index",
+   "what": "edge:py:scan|py:library->store:data/",
+   "reason": "scan and library make the data folder before they write in it",
    "checks": [
     "be:io.writes"
    ],

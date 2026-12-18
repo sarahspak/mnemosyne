@@ -5,6 +5,7 @@ import { api, audioUrl, drawPeaks, fmtDur, fmtDate, bpmOf, keyOf } from "./lib.j
 import { store, emit, esc, label, select, focusFile, toast } from "./store.js";
 import * as map from "./map.js";
 import * as search from "./search.js";
+import * as library from "./library.js";
 
 const $ = (s) => document.querySelector(s);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -56,7 +57,7 @@ function load(p, id, start) {
       try { p.a.currentTime = Math.max(0, Math.min(start, (p.a.duration || start + 1) - 0.5)); } catch { /* not seekable yet */ }
       res();
     };
-    const bad = () => { p.a.removeEventListener("loadedmetadata", ok); rej(new Error(`couldn't load ${id}`)); };
+    const bad = () => { p.a.removeEventListener("loadedmetadata", ok); rej(new Error(`Couldn't play ${label(store.byId.get(id)) || "that file"}`)); };
     p.a.addEventListener("loadedmetadata", ok, { once: true });
     p.a.addEventListener("error", bad, { once: true });
     p.a.src = audioUrl(id);
@@ -91,21 +92,24 @@ const tell = () => emit("playing", current());
 
 export async function play(id, at) {
   const f = store.byId.get(id);
-  if (!f) return;
+  if (!f || library.cantPlay()) return;
   stopLine();
   resume();
   show(f, null);
   try { await xfadeTo(id, at ?? f.busiest ?? 0, 0.12); }
-  catch (e) { if (e.message !== "superseded") toast(e.message, true); return; }
+  catch (e) { if (e.message !== "superseded") failed(e); return; }
   if (deck.id === id) { paint(); tell(); }
 }
+
+// a file didn't load: if that's because the folder has gone, say that instead
+const failed = async (e) => { if (!(await library.recheck()) || !library.cantPlay()) toast(e.message, true); };
 
 export function toggle() {
   if (!deck.id || !ctx) return;
   const p = players[cur];
   resume();
   if (p.a.paused) {
-    p.a.play().catch(() => {});
+    p.a.play().catch((e) => { if (e.name !== "AbortError") failed(e); });
     if (p.g.gain.value < 0.01) ramp(p, levelFix(deck.f) * 0.9, 0.05);
     if (deck.line) schedule(deck.line);
   } else {
@@ -135,6 +139,7 @@ function stopLine() {
 
 // items [{id, at}]: each plays `clip` seconds from `at` (default: its busiest part), crossfaded into the next
 export function playLine(items, opts = {}) {
+  if (library.cantPlay()) return { stop() {} };
   const clip = opts.clip ?? 15, fade = opts.fade ?? 1.5;
   stopLine();
   resume();
@@ -163,6 +168,7 @@ async function advance(line) {
   try { await xfadeTo(it.id, start, line.i ? line.fade : 0.15); }
   catch (e) {
     if (e.message === "superseded" || deck.line !== line) return;
+    if (await library.recheck()) { library.cantPlay(); return stop(); }
     return advance(line); // a file that won't load: skip it
   }
   if (deck.line !== line) return;
@@ -204,7 +210,7 @@ function show(f, line) {
       <div class="m-title" title="${esc(f.name)}">${esc(f.name)}</div>
       <span class="mono dim" id="m-dTime"></span>
       <button id="m-dLike" title="search for bounces that sound like this one">more like this</button>
-      <select id="m-dBox" title="drop into a shoebox"><option value="">drop in box…</option>${store.boxes.map((b) =>
+      <select id="m-dBox" title="drop into a shoebox"${store.boxes.length ? "" : " hidden"}><option value="">drop in box…</option>${store.boxes.map((b) =>
         `<option value="${esc(b.name)}">${esc(b.title)}${f.boxes?.includes(b.name) ? " ✓" : ""}</option>`).join("")}</select>
       <button id="m-dReveal" title="show in Finder">Finder</button>
       <button id="m-dClose" title="Esc">close</button>

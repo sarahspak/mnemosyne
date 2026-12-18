@@ -4,8 +4,8 @@
 cosine 0.999 between "solo piano" and "drum beat", so text search was useless. htsat-unfused works.)
 
 Setup: nothing extra. torch and transformers are in the repo's uv environment (pyproject.toml), and the
-weights (~0.6 GB) live in models/hf in the repo (git-ignored). If models/hf is ever deleted, run this
-once with HF_HUB_OFFLINE=0 and the weights download again from Hugging Face (free, no account needed).
+weights (~0.6 GB) live in models/hf in the repo (git-ignored). If they aren't there, this step says how to fetch
+them (clap.NO_WEIGHTS; free, no account needed) and leaves the rest of the app working without them.
 
 Run (run.sh does this):
 
@@ -36,7 +36,8 @@ from pathlib import Path
 
 import numpy as np
 
-from . import config
+from . import clap, config
+from .steps import place, progress, sweep, whole
 
 OUT = config.CLAP_DIR
 os.environ.setdefault("HF_HOME", str(config.HF_HOME))
@@ -62,13 +63,15 @@ def window_starts(dur):
 
 
 def decode(path, start):
-    """10 s of mono 48 kHz float32 starting at `start` (zero-padded if the file ends early)."""
+    """10 s of mono 48 kHz float32 starting at `start` (zero-padded if the file ends early); None if nothing decodes."""
     r = subprocess.run(
         ["ffmpeg", "-v", "error", "-nostdin", "-ss", f"{start:.3f}", "-t", f"{WIN}", "-i", path,
          "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
         capture_output=True)
     x = np.frombuffer(r.stdout, dtype=np.float32)
     n = int(SR * WIN)
+    if not len(x):
+        return None
     if len(x) < n:
         x = np.pad(x, (0, n - len(x)))
     return x[:n].copy()
@@ -77,7 +80,7 @@ def decode(path, start):
 def files_to_do():
     c = sqlite3.connect(config.DB)
     c.row_factory = sqlite3.Row
-    rows = [dict(r) for r in c.execute("SELECT id, path, duration FROM files WHERE missing=0 ORDER BY date, name")]
+    rows = [dict(r) for r in c.execute("SELECT id, path, duration FROM files WHERE missing=0 AND codec IS NOT NULL ORDER BY date, name")]
     return rows
 
 
@@ -102,10 +105,17 @@ def embed_all(rows):
     log(f"{len(rows)} files, {len(todo)} to embed")
     if not todo:
         return 0
+    if not clap.WEIGHTS.exists():
+        log(clap.NO_WEIGHTS)
+        return 0
     dev = "mps" if torch.backends.mps.is_available() else "cpu"
     t0 = time.time()
-    model = ClapModel.from_pretrained(MODEL).eval().to(dev)
-    proc = ClapProcessor.from_pretrained(MODEL)
+    try:
+        model = ClapModel.from_pretrained(MODEL).eval().to(dev)
+        proc = ClapProcessor.from_pretrained(MODEL)
+    except OSError:      # the folder is there but some of it isn't
+        log(clap.NO_WEIGHTS)
+        return 0
     log(f"model on {dev} in {time.time() - t0:.1f}s")
 
     pool = ThreadPoolExecutor(8)
@@ -113,7 +123,9 @@ def embed_all(rows):
     def load(r):
         starts = window_starts(r["duration"])
         audio = list(pool.map(lambda s: decode(r["path"], s), starts))
-        return r, starts, audio
+        if all(a is None for a in audio):      # not readable: leave it off the map rather than place its silence
+            return r, starts, []
+        return r, starts, [np.zeros(int(SR * WIN), np.float32) if a is None else a for a in audio]
 
     t1 = time.time()
     # decode the next file while the GPU works on this one
@@ -125,6 +137,11 @@ def embed_all(rows):
             if nxt < len(todo):
                 futs.append(pre.submit(load, todo[nxt]))
                 nxt += 1
+            progress(i + 1, len(todo))
+            futs[i] = None
+            if not audio:
+                log(f"skipped {Path(r['path']).name[:60]}: can't be read")
+                continue
             embs = []
             for b in range(0, len(audio), BATCH):
                 inp = proc(audio=audio[b:b + BATCH], sampling_rate=SR, return_tensors="pt")
@@ -133,9 +150,8 @@ def embed_all(rows):
                     e = as_tensor(model.get_audio_features(**inp))
                 embs.append(e.float().cpu().numpy())
             e = np.concatenate(embs)
-            np.savez(EMB / f"{r['id']}.npz", starts=np.array(starts, np.float32), emb=e.astype(np.float32),
-                     model=np.array(MODEL))
-            futs[i] = None
+            with whole(EMB / f"{r['id']}.npz") as tmp, open(tmp, "wb") as f:
+                np.savez(f, starts=np.array(starts, np.float32), emb=e.astype(np.float32), model=np.array(MODEL))
             if i % 10 == 0 or i == len(todo) - 1:
                 el = time.time() - t1
                 log(f"[{i + 1}/{len(todo)}] {Path(r['path']).name[:60]}  {len(starts)} win  "
@@ -144,9 +160,9 @@ def embed_all(rows):
     return len(todo)
 
 
-def build(rows):
-    from sklearn.manifold import TSNE
-
+def build(rows, n_new, t):
+    """The combined arrays, map and neighbours. All are written beside the old ones first and then put in place
+    together, so stopping midway leaves the old set."""
     ids, means, W, widx = [], [], [], []
     for r in rows:
         p = EMB / f"{r['id']}.npz"
@@ -159,40 +175,43 @@ def build(rows):
         means.append(m / np.linalg.norm(m))
         W.append(e)
         widx += [[r["id"], round(float(s), 2)] for s in z["starts"]]
+    if not ids:
+        return log("nothing embedded: no CLAP map for this folder")
     F = np.stack(means).astype(np.float32)
     W = np.concatenate(W).astype(np.float32)
-    np.save(OUT / "files.npy", F)
-    (OUT / "files.json").write_text(json.dumps(ids))
-    np.save(OUT / "windows.npy", W)
-    (OUT / "windows.json").write_text(json.dumps(widx))
-
-    xy = TSNE(n_components=2, metric="cosine", perplexity=min(30, len(ids) - 1), init="pca",
-              random_state=7).fit_transform(F)
-    xy = (xy - xy.min(0)) / (xy.max(0) - xy.min(0))
-    xy = 0.04 + 0.92 * xy
-    (OUT / "clap_map.json").write_text(json.dumps({i: [round(float(a), 5), round(float(b), 5)]
-                                                    for i, (a, b) in zip(ids, xy)}))
+    xy = 0.04 + 0.92 * place(F, metric="cosine", perplexity=min(30, len(ids) - 1))
     S = F @ F.T
     np.fill_diagonal(S, -1)
     nb = {}
     for k, i in enumerate(ids):
-        top = np.argsort(-S[k])[:12]
+        top = [j for j in np.argsort(-S[k])[:12] if j != k]
         nb[i] = [[ids[j], round(float(S[k, j]), 4)] for j in top]
-    (OUT / "clap_neighbors.json").write_text(json.dumps(nb))
-    return len(ids), len(widx)
+    man = {"model": MODEL, "window_s": WIN, "max_windows": MAX_WINDOWS, "files": len(ids), "windows": len(widx),
+           "embedded_this_run": n_new, "seconds": round(time.time() - t, 1),
+           "built": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    with whole(OUT / "manifest.json") as m, whole(OUT / "clap_neighbors.json") as n, whole(OUT / "clap_map.json") as c, \
+            whole(OUT / "windows.json") as wj, whole(OUT / "windows.npy") as w, whole(OUT / "files.json") as fj, \
+            whole(OUT / "files.npy") as fn:
+        with open(fn, "wb") as f:
+            np.save(f, F)
+        with open(w, "wb") as f:
+            np.save(f, W)
+        fj.write_text(json.dumps(ids))
+        wj.write_text(json.dumps(widx))
+        c.write_text(json.dumps({i: [round(float(a), 5), round(float(b), 5)] for i, (a, b) in zip(ids, xy)}))
+        n.write_text(json.dumps(nb))
+        m.write_text(json.dumps(man, indent=1))      # put in place last: clap.py reloads when it changes
+    log(json.dumps(man))
 
 
 def main():
     EMB.mkdir(parents=True, exist_ok=True)
+    sweep(OUT)
+    sweep(EMB)
     t = time.time()
     rows = files_to_do()
     n_new = embed_all(rows)
-    n_files, n_win = build(rows)
-    man = {"model": MODEL, "window_s": WIN, "max_windows": MAX_WINDOWS, "files": n_files, "windows": n_win,
-           "embedded_this_run": n_new, "seconds": round(time.time() - t, 1),
-           "built": time.strftime("%Y-%m-%dT%H:%M:%S")}
-    (OUT / "manifest.json").write_text(json.dumps(man, indent=1))
-    log(json.dumps(man))
+    build(rows, n_new, t)
 
 
 if __name__ == "__main__":

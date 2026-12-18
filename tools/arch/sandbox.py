@@ -1,6 +1,7 @@
 """A throwaway Mnemosyne server for architecture checks: copies of data/, a synthetic vault, a stub `open`.
 
-    uv run python tools/arch/sandbox.py up [--work DIR]
+    uv run python tools/arch/sandbox.py up [--work DIR] [--fresh]
+        --fresh: no data at all, as on a first run
         prints ONE JSON line: {"url", "port", "pid", "work", "data", "vault", "open_log", "t7_before", ...}
         and returns at once; the server keeps running in the background (its own session).
     uv run python tools/arch/sandbox.py down --work DIR [--keep]
@@ -8,14 +9,18 @@
         {"t7_unchanged": true, "files_checked": n, "changed": [], ...}; removes DIR unless --keep.
 
 What `up` does (docs/architecture/CONTRACT.md, "The sandbox"):
-  - copies data/ to DIR/data (the real data/ is only read);
-  - writes a synthetic vault DIR/vault (Shoeboxes/<one fake box>, LOG.md, AGENTS.md; nothing from her vault);
+  - copies data/ to DIR/data (the real data/ is only read). If there's an index at its top (the first folder used),
+    that library is the sandbox's current one, whatever is in use in the app; then runs bounce.migrate on the copy;
+  - puts a stub `osascript` on PATH, so POST /api/library/choose never opens a window: it logs to DIR/choose.log, waits
+    while DIR/choose-wait exists, then answers the path in DIR/choose.txt, or "User canceled" if there is none;
+  - makes small folders of synthetic audio in DIR/audio (see AUDIO) to choose from;
+  - writes a synthetic vault DIR/vault (Shoeboxes/<one fake box>, LOG.md, AGENTS.md; nothing from a real vault);
   - puts a stub `open` first on PATH (DIR/bin/open) that appends its arguments to DIR/open.log;
   - points SHOEBOX_STATE at DIR/shoebox-state;
   - reads the `shoebox` CLI's source (ast) and uses the real CLI only if every write `shoebox new` can make
     lands under SHOEBOX_VAULT or SHOEBOX_STATE; otherwise a stub CLI through BOUNCE_SHOEBOX_CLI;
   - picks a free loopback port that is never 8417;
-  - snapshots /Volumes/T7/01_bounced_audio (relative path, size, mtime_ns) to DIR/t7-before.json;
+  - snapshots the archive's audio folder (relative path, size, mtime_ns) to DIR/t7-before.json;
   - starts `python -m bounce.server` (the repo venv's python) and waits until /api/files answers.
 
 verify_backend.py imports this module (prepare/start/stop/down and the ast helpers below).
@@ -39,9 +44,25 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 REAL_DATA = ROOT / "data"
-T7_AUDIO = Path("/Volumes/T7/01_bounced_audio")
+
+
+
+def archive_folder():
+    """The audio folder the index at the top of data/ belongs to (read-only look), or None without one."""
+    import sqlite3
+    db = REAL_DATA / "archive.sqlite"
+    if not db.exists():
+        return None
+    c = sqlite3.connect(f"file:{urllib.parse.quote(str(db))}?mode=ro", uri=True)
+    r = c.execute("SELECT path, rel FROM files LIMIT 1").fetchone()
+    c.close()
+    return Path(r[0][:-len(r[1]) - 1]) if r else None
+
+
+T7_AUDIO = archive_folder()          # the originals every sandbox session must leave alone
 SHOEBOX_CLI = Path.home() / ".local/bin/shoebox"
 USER_PORT = 8417
+AUDIO = {"one": 1, "two": 2, "three": 3, "five": 5, "other": 3, "bad": 2, "empty": 0}   # folder: readable files in it
 MARKER = ".mnemosyne-sandbox"
 FIXTURE_BOX = "20260101 fixture box"
 CLI_ENV = {"vault": "SHOEBOX_VAULT", "state": "SHOEBOX_STATE"}
@@ -180,7 +201,7 @@ class Scope:
 
     PATH_METHODS = {"with_suffix", "with_name", "resolve", "expanduser", "absolute", "joinpath", "relative_to"}
     PATH_FUNCS = {"Path", "str", "os.path.join", "os.fspath", "pathlib.Path", "urllib.parse.quote", "os.walk",
-                  "sorted", "list", "reversed", "next"}
+                  "sorted", "list", "reversed", "next", "open", "whole"}      # whole: bounce/steps.py
 
     def roots(self, expr, fn=None, depth=0, seen=None):
         """Markers for what the path `expr` is built on. `a / b` follows a only (b is a name inside it);
@@ -375,6 +396,8 @@ def file_id(rel):
 def snapshot(root):
     """{rel: [size, mtime_ns]} for every file under root (hidden ones too), and the folders."""
     files, dirs = {}, []
+    if root is None:
+        return {"root": None, "mounted": True, "files": {}, "dirs": []}
     root = Path(root)
     if not root.is_dir():
         return {"root": str(root), "mounted": False, "files": {}, "dirs": []}
@@ -466,6 +489,15 @@ printf '\\n' >> "{log}"
 exit 0
 """
 
+STUB_OSASCRIPT = """#!/bin/sh
+# sandbox stub for `osascript`: stands in for the Mac's folder window, opens nothing
+echo open >> "{work}/choose.log"
+while [ -e "{work}/choose-wait" ]; do sleep 0.1; done
+if [ -s "{work}/choose.txt" ]; then cat "{work}/choose.txt"; exit 0; fi
+echo "execution error: User canceled. (-128)" >&2
+exit 1
+"""
+
 STUB_SHOEBOX = '''#!/usr/bin/python3
 """sandbox stub for `shoebox new`: makes a lid in $SHOEBOX_VAULT/Shoeboxes and prints its path."""
 import datetime as dt, os, re, sys
@@ -481,6 +513,34 @@ now = f"{dt.datetime.now():%Y-%m-%d %H:%M}"
 (d / f"{name}.md").write_text(f"---\\ntype: shoebox\\nstage: seed\\ncreated: {now}\\nupdated: {now}\\nableton: []\\n---\\n\\n# {title}\\n\\n## The feeling\\n\\n## In the box\\n\\n## Production\\n\\n## Threads\\n")
 print(d / f"{name}.md")
 '''
+
+
+def write_wav(path, seed, seconds=3.0, rate=22050):
+    """A short synthetic sound, different for each seed: a chord with a pulse and some noise."""
+    import wave
+    import numpy as np
+    rng = np.random.default_rng(seed)
+    x = np.arange(int(rate * seconds)) / rate
+    y = sum(np.sin(2 * np.pi * f * x) for f in rng.uniform(80, 1800, 4)) / 4
+    y = y * (0.4 + 0.6 * (np.sin(2 * np.pi * rng.uniform(1, 5) * x) > 0)) + rng.normal(0, rng.uniform(0.01, 0.15), len(x))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes((np.clip(y * 0.5, -1, 1) * 32767).astype("<i2").tobytes())
+
+
+def make_audio(root):
+    """The folders in AUDIO, under root. "bad" also holds a file that isn't audio at all, and a note."""
+    seed = 1
+    for name, n in AUDIO.items():
+        (root / name).mkdir(parents=True)
+        for i in range(n):
+            write_wav(root / name / f"2026010{i + 1}_{name}tune{'abcde'[i]}.wav", seed, 2.5 + 0.37 * seed)
+            seed += 1
+    (root / "bad" / "20260103_broken.wav").write_bytes(b"this is not audio")
+    (root / "bad" / "notes.txt").write_text("not audio either")
 
 
 # ---------------------------------------------------------------- processes
@@ -538,8 +598,9 @@ def alive(pid):
 
 # ---------------------------------------------------------------- up / down
 
-def prepare(work=None):
-    """Copy data, make the fixture vault and the stubs, snapshot the T7. Returns the info dict (no server yet)."""
+def prepare(work=None, fresh=False):
+    """Copy data (not when fresh), make the fixture vault, audio and stubs, snapshot the T7. Returns the info dict
+    (no server yet)."""
     if work is None:
         work = Path(tempfile.mkdtemp(prefix="mnemosyne-sandbox-", dir=os.environ.get("TMPDIR")))
     work = Path(work).resolve()
@@ -550,13 +611,23 @@ def prepare(work=None):
     work.mkdir(parents=True, exist_ok=True)
     (work / MARKER).write_text("made by tools/arch/sandbox.py; `down` may delete this folder\n")
     t0 = time.time()
-    shutil.copytree(REAL_DATA, work / "data", symlinks=True)
+    if fresh or not REAL_DATA.exists():
+        (work / "data").mkdir()
+    else:
+        shutil.copytree(REAL_DATA, work / "data", symlinks=True)
+        if (work / "data/archive.sqlite").exists():
+            (work / "data/settings.json").unlink(missing_ok=True)
+    make_audio(work / "audio")
     make_fixture_vault(work / "vault", work / "data/archive.sqlite")
     (work / "bin").mkdir()
     stub = work / "bin/open"
     stub.write_text(STUB_OPEN.format(log=work / "open.log"))
     stub.chmod(0o755)
     (work / "open.log").write_text("")
+    stub = work / "bin/osascript"
+    stub.write_text(STUB_OSASCRIPT.format(work=work))
+    stub.chmod(0o755)
+    (work / "choose.log").write_text("")
     (work / "shoebox-state").mkdir()
     iso = shoebox_cli_isolation()
     cli = {"mode": "real" if iso["isolated"] else "stub", "reason": iso["reason"], "path": str(SHOEBOX_CLI)}
@@ -568,11 +639,13 @@ def prepare(work=None):
     snap = snapshot(T7_AUDIO)
     (work / "t7-before.json").write_text(json.dumps(snap))
     info = {"work": str(work), "data": str(work / "data"), "vault": str(work / "vault"),
-            "open_log": str(work / "open.log"), "t7_before": str(work / "t7-before.json"),
+            "open_log": str(work / "open.log"), "audio": str(work / "audio"), "t7_before": str(work / "t7-before.json"),
             "shoebox_state": str(work / "shoebox-state"), "shoebox_cli": cli["mode"],
             "shoebox_cli_reason": cli["reason"], "shoebox_cli_path": cli["path"],
             "t7_files": len(snap["files"]), "prepare_s": round(time.time() - t0, 2)}
     (work / "sandbox.json").write_text(json.dumps(info, indent=1))
+    subprocess.run([sys.executable, "-m", "bounce.migrate"], cwd=str(ROOT), env=server_env(work), check=True,
+                   stdout=subprocess.DEVNULL)
     return info
 
 
@@ -685,8 +758,8 @@ def down(work, keep=False):
     return out
 
 
-def up(work=None, extra_env=None):
-    info = prepare(work)
+def up(work=None, extra_env=None, fresh=False):
+    info = prepare(work, fresh)
     info.update(start(info["work"], extra_env))
     return info
 
@@ -696,14 +769,15 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     u = sub.add_parser("up")
     u.add_argument("--work")
+    u.add_argument("--fresh", action="store_true", help="no data: a first run")
     d = sub.add_parser("down")
     d.add_argument("--work", required=True)
     d.add_argument("--keep", action="store_true")
     sub.add_parser("cli-check", help="print whether the real shoebox CLI is isolated (JSON)")
     a = ap.parse_args()
     if a.cmd == "up":
-        info = up(a.work)
-        emit({k: info[k] for k in ("url", "port", "pid", "work", "data", "vault", "open_log", "t7_before",
+        info = up(a.work, fresh=a.fresh)
+        emit({k: info[k] for k in ("url", "port", "pid", "work", "data", "vault", "audio", "open_log", "t7_before",
                                    "shoebox_state", "shoebox_cli")})
     elif a.cmd == "down":
         emit(down(a.work, a.keep))

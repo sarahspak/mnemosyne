@@ -21,6 +21,7 @@ import numpy as np
 from scipy.ndimage import maximum_filter
 
 from . import config
+from .steps import progress, sweep, whole
 
 OUT = config.FP_DIR
 FP = OUT / "fp"
@@ -77,12 +78,15 @@ def work(item):
         h, t = fingerprint(decode(path))
     except Exception as e:  # noqa: BLE001
         return fid, f"error {e}"
-    np.savez_compressed(out, h=h, t=t)
+    with whole(out) as tmp, open(tmp, "wb") as f:
+        np.savez_compressed(f, h=h, t=t)
     return fid, len(h)
 
 
 def match(ids):
     """For each file, histogram offsets against every other file; keep pairs with a clear peak."""
+    if len(ids) < 2:
+        return []
     H, T, F = [], [], []
     for i, fid in enumerate(ids):
         z = np.load(FP / f"{fid}.npz")
@@ -151,8 +155,9 @@ def match(ids):
 
 def main():
     FP.mkdir(parents=True, exist_ok=True)
+    sweep(FP)
     c = sqlite3.connect(config.DB)
-    rows = c.execute("SELECT id, path FROM files WHERE missing=0 ORDER BY id").fetchall()
+    rows = c.execute("SELECT id, path FROM files WHERE missing=0 AND codec IS NOT NULL ORDER BY id").fetchall()
     t0 = time.time()
     todo = [r for r in rows if not (FP / f"{r[0]}.npz").exists()]
     print(f"{len(rows)} files, {len(todo)} to fingerprint", flush=True)
@@ -160,10 +165,11 @@ def main():
         for k, (fid, res) in enumerate(ex.map(work, todo, chunksize=2)):
             if k % 20 == 0 or str(res).startswith("error"):
                 print(f"  {k}/{len(todo)} {fid} {res}  {time.time() - t0:.0f}s", flush=True)
+            progress(k + 1, len(todo))
     ids = [r[0] for r in rows if (FP / f"{r[0]}.npz").exists()]
     matches = match(ids)
-    (OUT / "matches.json").write_text(json.dumps({"made": time.strftime("%Y-%m-%d %H:%M"),
-                                                  "fps": FPS, "pairs": matches}, indent=0))
+    with whole(OUT / "matches.json") as tmp:
+        tmp.write_text(json.dumps({"made": time.strftime("%Y-%m-%d %H:%M"), "fps": FPS, "pairs": matches}, indent=0))
     print(f"{len(matches)} matching pairs → {OUT / 'matches.json'}  ({time.time() - t0:.0f}s)", flush=True)
 
 

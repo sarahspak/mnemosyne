@@ -1,12 +1,15 @@
 #!/bin/sh
 # Start Mnemosyne on http://localhost:8417.
-# First moves any prototype-era data into place (once), then picks up new bounces: the index (minus
-# ignore.txt), audio features, fingerprints and CLAP embeddings (weights in models/hf). Each step only
-# does new files; the maps and neighbour lists are rebuilt every time.
+# First the data's layout is brought up to date (once). Then, if an audio folder has been chosen and is there, new
+# files are picked up: the index (minus ignore.txt), audio features, fingerprints and CLAP embeddings (weights in
+# models/hf). Each step only does new files; the maps and neighbour lists are rebuilt every time.
+# The app starts either way: with no folder it asks for one, without the drive it shows what it already knows.
 cd "$(dirname "$0")"
 uv run python -m bounce.migrate || exit 1
-uv run python -m bounce.scan || exit 1
-uv run python -m bounce.analyze || exit 1
-uv run python -m bounce.fingerprint
-uv run python -m bounce.embed
+if uv run python -m bounce.library; then
+  uv run python -m bounce.scan && uv run python -m bounce.analyze && {
+    uv run python -m bounce.fingerprint
+    uv run python -m bounce.embed
+  }
+fi
 exec uv run python -m bounce.server

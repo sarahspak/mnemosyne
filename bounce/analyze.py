@@ -13,6 +13,7 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 import numpy as np
 
 from .scan import connect
+from .steps import place, progress
 
 SR = 22050
 MAX_SECONDS = 600
@@ -94,16 +95,14 @@ def analyze(file_id, path):
 
 def build_map(db):
     from sklearn.decomposition import PCA
-    from sklearn.manifold import TSNE
     rows = db.execute("SELECT file_id, vec FROM features WHERE vec IS NOT NULL").fetchall()
-    if len(rows) < 5:
+    if not rows:
         return
     ids = [r["file_id"] for r in rows]
-    X = np.array([json.loads(r["vec"]) for r in rows])
+    X = np.nan_to_num(np.array([json.loads(r["vec"]) for r in rows]))
     X = (X - X.mean(0)) / (X.std(0) + 1e-9)
-    Z = PCA(n_components=min(16, X.shape[1], len(X) - 1)).fit_transform(X)
-    xy = TSNE(n_components=2, perplexity=min(30, len(X) // 4), init="pca", random_state=7).fit_transform(Z)
-    xy = (xy - xy.min(0)) / (xy.max(0) - xy.min(0))
+    Z = PCA(n_components=min(16, X.shape[1], len(X) - 1)).fit_transform(X) if len(X) > 1 else X
+    xy = place(Z, perplexity=min(30, max(1, len(X) // 4)))
     db.executemany("UPDATE features SET map_x=?, map_y=? WHERE file_id=?",
                    [(float(x), float(y), i) for (x, y), i in zip(xy, ids)])
     U = Z / (np.linalg.norm(Z, axis=1, keepdims=True) + 1e-9)
@@ -127,13 +126,13 @@ def build_map(db):
 def main():
     force = "--force" in sys.argv
     db = connect()
-    q = "SELECT f.id, f.path FROM files f LEFT JOIN features x ON x.file_id=f.id WHERE f.missing=0"
+    q = "SELECT f.id, f.path FROM files f LEFT JOIN features x ON x.file_id=f.id WHERE f.missing=0 AND f.codec IS NOT NULL"
     if not force:
         q += " AND x.file_id IS NULL"
     todo = db.execute(q).fetchall()
     print(f"analyzing {len(todo)} files", flush=True)
     now = dt.datetime.now().isoformat(timespec="seconds")
-    done = 0
+    done = skipped = 0
     with ProcessPoolExecutor(10) as ex:
         futs = [ex.submit(analyze, r["id"], r["path"]) for r in todo]
         for fut in as_completed(futs):
@@ -141,8 +140,10 @@ def main():
                 fid, feats, peaks = fut.result()
             except Exception as e:  # one bad file shouldn't stop the run
                 print("failed:", e, flush=True)
-                continue
+                fid, feats, peaks = None, None, None
             done += 1
+            skipped += not feats
+            progress(done, len(todo))
             if feats:
                 cols = list(feats)
                 db.execute(f"INSERT OR REPLACE INTO features (file_id,{','.join(cols)},analyzed_at) "
@@ -151,6 +152,8 @@ def main():
                 db.commit()
             if done % 25 == 0:
                 print(f"  {done}/{len(todo)}", flush=True)
+    if skipped:
+        print(f"{skipped} files skipped: unreadable, or under a second long", flush=True)
     build_map(db)
     print("map and neighbours built")
 

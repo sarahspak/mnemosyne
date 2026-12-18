@@ -2,7 +2,7 @@
 // pulled together into tight clusters joined by a line oldest → newest. Hover hears the nearest 2–3, click plays,
 // drag drops into a shoebox / joins two songs / splits a version off, shift-drag draws an island.
 import { api, audioUrl, bpmOf, keyOf } from "./lib.js";
-import { store, on, select, focusFile, reloadFamilies, reloadBoxes, YEARS, yearCol, esc, label, toast, inField, modalOpen, compare } from "./store.js";
+import { store, on, select, focusFile, reloadFamilies, reloadBoxes, YEARS, yearCol, esc, label, toast, inField, modalOpen, compare, folderMissing } from "./store.js";
 import * as player from "./player.js";
 import * as islands from "./islands.js";
 import * as search from "./search.js";
@@ -61,7 +61,7 @@ const centroid = (fs, by) => [d3.mean(fs, (f) => soundPos(f, by)[0]), d3.mean(fs
 const nodePos = (n, by) => (n.kind === "set" ? centroid(n.set, by) : soundPos(n.f, by));
 
 // ---------- dots and families ----------
-// One dot per rung (its main file; mp3/wav twins share it). Stems are never drawn (Sarah, 2026-12-17): a version
+// One dot per rung (its main file; mp3/wav twins share it). Stems are never drawn (the user, 2026-12-17): a version
 // with stems gets small ticks around its dot, and a song that is only stems (no mix) is one hollow dot at its
 // stems' centroid that plays the stem nearest that centroid. dotOf still maps every stem to the dot it lives
 // on, so search lighting, islands and the playing highlight find them.
@@ -444,7 +444,7 @@ function drawLabels(voiced, playing, pc) {
 }
 
 function drawListening(now) {
-  if (!voices || player.current()?.playing || store.ui.view !== "map") return;
+  if (!voices || player.current()?.playing || folderMissing() || store.ui.view !== "map") return;
   const lp = listenPoint();
   if (!lp || drag || lasso) return;
   g.strokeStyle = "rgba(92,242,200,0.35)"; g.lineWidth = 1; g.setLineDash([3, 5]);
@@ -511,10 +511,10 @@ function drawGestures() {
 
 // the year colours, and what the hands can do (the deck covers the second line while it's open)
 function drawLegend() {
-  let x = stage.x0 + 10;
-  const y = stage.y0 + 14;
+  let x = stage.x0 + 10, y = stage.y0 + 14;
   g.font = `11px ${MONO}`;
   for (const [yr, col] of Object.entries(YEARS)) {
+    if (x + 52 > stage.x1) { x = stage.x0 + 10; y += 17; }   // many years: carry on in the next line
     g.fillStyle = col; g.globalAlpha = 0.9;
     g.beginPath(); g.arc(x + 4, y - 4, 3.5, 0, Math.PI * 2); g.fill();
     g.fillStyle = "#7c9ba5"; g.fillText(yr, x + 11, y);
@@ -610,7 +610,7 @@ function updateVoices(now) {
   if (!voices) return;
   const lp = listenPoint();
   let cands = [];
-  const quiet = player.current()?.playing || store.ui.view !== "map" || drag || lasso || modalOpen() || !player.soundOn();
+  const quiet = player.current()?.playing || store.ui.view !== "map" || drag || lasso || modalOpen() || folderMissing() || !player.soundOn();
   if (lp && !quiet) {
     for (const n of nodes) {
       if (n.a < 0.1) continue;
@@ -908,7 +908,7 @@ function sheets() {
     <div id="m-drop" class="modal"><div class="card">
       <h2 id="m-dmTitle"></h2>
       <div class="dim">This line will be appended under <b>In the box</b> in the lid note. Nothing else in the box changes;
-        the audio stays on the T7 and is only linked.</div>
+        the audio stays where it is and is only linked.</div>
       <pre id="m-dmLine"></pre>
       <div class="lbl" style="margin-bottom:4px">why it's here (optional)</div>
       <input id="m-dmWhy" class="m-wide" placeholder="">

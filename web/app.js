@@ -1,5 +1,6 @@
 // Wiring (lead). Loads everything, starts each builder's module, owns T / G / C / Esc and the tabs.
 import { store, on, loadAll, select, setView, setLayout, setMapBy, inField, modalOpen, toast } from "./store.js";
+import * as library from "./library.js";
 import * as player from "./player.js";
 import * as map from "./map.js";
 import * as search from "./search.js";
@@ -60,7 +61,12 @@ async function boot() {
     return;
   }
   hud();
-  for (const [name, m] of Object.entries({ player, map, search, islands, list, panel, queue, timeline, rules })) {
+  addEventListener("other-library", () => {
+    setTimeout(() => toast("This page was showing another folder. Opening the one in use.", true));   // after the caller's own message
+    setTimeout(() => location.reload(), 1200);
+  });
+  if (store.library && !store.library.folder) return library.init();   // nothing to show yet: it asks for a folder
+  for (const [name, m] of Object.entries({ library, player, map, search, islands, list, panel, queue, timeline, rules })) {
     try { await m.init?.(); } catch (e) { console.error(`init ${name}`, e); toast(`${name} failed to start: ${e.message}`, true); }
   }
 }

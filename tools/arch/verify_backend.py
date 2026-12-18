@@ -46,18 +46,18 @@ FE_MODEL = ROOT / "docs/architecture/model/frontend.json"
 # what validate.py writes itself doesn't make the checked code "uncommitted"
 GENERATED = [":!docs/architecture/results", ":!docs/architecture/mnemosyne.drawio", ":!docs/architecture/VALIDATION.md"]
 RESULTS = ROOT / "docs/architecture/results/backend.json"
-SCRATCH = Path("/private/tmp/claude-501/s/041599549766/scratchpad/arch/be")
 
 CONFIG_NODE = {
     "DB": "store:data/archive.sqlite", "CACHE": "store:data/cache/", "CLAP_DIR": "store:data/clap/",
     "FP_DIR": "store:data/fingerprints/", "DECISIONS": "store:data/decisions.json",
-    "STATE_FILE": "store:data/state.json", "DATA": "store:data/", "HF_HOME": "store:models/hf/",
+    "STATE_FILE": "store:data/state.json", "DATA": "store:data/", "BASE": "store:data/",
+    "SETTINGS": "store:data/settings.json", "HF_HOME": "store:models/hf/",
     "IGNORE": "store:ignore.txt", "WEB": "store:web/", "VAULT": "ext:vault", "BOXES": "ext:vault",
     "AUDIO_ROOT": "ext:t7-bounces", "ABLETON_ROOT": "ext:t7-ableton", "SHOEBOX_CLI": "ext:shoebox-cli",
 }
 ROW_KEY_NODE = {"path": "ext:t7-bounces", "ableton_als": "ext:t7-ableton"}
 EXEC_NODE = {"ffmpeg": "ext:ffmpeg", "ffprobe": "ext:ffmpeg", "open": "ext:macos-open",
-             "/usr/bin/python3": "ext:shoebox-cli", "sys.executable": "py:clap_helper"}
+             "/usr/bin/python3": "ext:shoebox-cli", "sys.executable": "py:clap_helper", "osascript": "ext:folder-window"}
 DATA_STORES = {v for k, v in CONFIG_NODE.items() if v.startswith("store:data/")}
 
 
@@ -276,7 +276,7 @@ def _handler_modules(stmts, srv):
             if isinstance(n, ast.Call):
                 d = dotted(n.func) or ""
                 head = d.split(".")[0]
-                if head in ("clap", "families", "vault"):
+                if head in ("clap", "families", "vault", "library"):
                     mods.add(head)
                 if d == "self.shoeboxes":
                     mods.add("vault")
@@ -300,7 +300,14 @@ def enumerate_routes():
                        "any_method": any_method})
 
     for st in meth["api"].body:
-        if not isinstance(st, ast.If) or not _returns(st.body):
+        if not isinstance(st, ast.If) or not _returns(st.body) or "self.refusal(" in ast.unparse(st.test):
+            continue
+        if ast.unparse(st.test) == "head == 'library'":      # library.handle tests method and path itself
+            h = next(f for f, _, _ in MODS["library"].scope.funcs["handle"])
+            for sub in h.body:
+                if isinstance(sub, ast.If):
+                    for a2 in _cond(sub.test):
+                        add(a2["method"], a2["path"], "library", st.lineno)
             continue
         for alt in _cond(st.test):
             handler = sorted(_handler_modules(st.body, srv))[0]
@@ -391,9 +398,11 @@ def _local_value_exprs(mod, fn, name, depth=0):
     return out
 
 
-def nodes_of(roots):
+def nodes_of(roots, mod=None):
     out = set()
     for r in roots:
+        if mod is not None and mod.name == "config" and r.startswith("mod:"):      # in config.py itself: DB, not config.DB
+            r = "config." + r[4:]
         if r.startswith("config.") and r[7:] in CONFIG_NODE:
             out.add(CONFIG_NODE[r[7:]])
         elif r.startswith("key:") and r[4:] in ROW_KEY_NODE:
@@ -414,7 +423,16 @@ ANNOTATIONS = {
         "ffmpeg -i path: path is r[1] of `SELECT id, path FROM files`, passed through ex.map(work, todo)"),
     ("links", "adopt_preview", "glob"): ("ext:t7-ableton",
         "globs *.als in the request's `projects`: the Ableton project folders the front end sends (files.ableton_project)"),
+    ("config", "read_index", "exists"): ("store:data/archive.sqlite", "read_index(db): every caller passes an archive.sqlite"),
+    ("config", "read_index", "sqlite3.connect"): ("store:data/archive.sqlite", "the same file, opened with mode=ro"),
+    ("library", "status", "is_dir"): ("ext:t7-bounces", "a library's `folder` in settings.json: the chosen audio folder"),
+    ("library", "check", "exists"): ("ext:t7-bounces", "the folder the user gave: is it there?"),
+    ("library", "check", "is_dir"): ("ext:t7-bounces", "the folder the user gave: is it a folder?"),
+    ("library", "_work", "is_dir"): ("ext:t7-bounces", "the folder being opened: is it still there after each step?"),
 }
+ANNOTATIONS[("scan", "build_row", "stat")] = ("ext:t7-bounces", "the paths main() gets from walk(config.AUDIO_ROOT)")
+# Shared helpers whose path is whatever the caller passes: their call sites are counted instead (see io_table).
+HELPERS = {("steps", "whole"), ("steps", "sweep")}
 
 
 def io_table():
@@ -427,9 +445,38 @@ def io_table():
                      "line": s["line"], **extra})
 
     for mod in MODS.values():
+        for fn_name, defs in mod.scope.funcs.items():
+            for fn, _, _ in defs:
+                for n in ast.walk(fn):
+                    if isinstance(n, ast.Call) and dotted(n.func) in ("whole", "sweep") and (mod.name, fn_name) not in HELPERS:
+                        s = {"kind": dotted(n.func), "fn": fn_name, "line": n.lineno}
+                        nodes = most_specific(nodes_of(_resolve_params(mod, mod.scope.roots(n.args[0], fn), fn_name), mod))
+                        for node in nodes:
+                            add(mod, "write", node, s)
+                        if not nodes:
+                            unresolved.append(f"{mod.name}.{fn_name}:{n.lineno} {s['kind']}")
         for s in sb.io_sites(mod.scope):
+            if (mod.name, s["fn"]) in HELPERS:
+                continue
             roots = _resolve_params(mod, s["roots"], s["fn"])
-            nodes = most_specific(nodes_of(roots))
+            nodes = most_specific(nodes_of(roots, mod))
+            d = dotted(s["target"]) if isinstance(s["target"], ast.Attribute) else None
+            if d and d.count(".") == 1 and d.split(".")[0] in MODS and d.split(".")[1] in MODS[d.split(".")[0]].scope.module:
+                other = MODS[d.split(".")[0]]             # clap.WEIGHTS seen from another module
+                nodes |= nodes_of(r for v in other.scope.module[d.split(".")[1]] for r in other.scope.roots(v))
+            if (mod.name, s["fn"], s["kind"]) in ANNOTATIONS and s["op"] != "exec":
+                nodes = set()                             # the annotation says it better than what was traced
+            if mod.name == "migrate" and nodes == {"store:data/"}:      # BASE / "clap": the names are in MOVES
+                names_ = {ast.literal_eval(e.elts[1].right) for e in mod.scope.module["MOVES"][0].elts}
+                nodes = {n for n in DATA_STORES if n.removeprefix("store:data/").rstrip("/") in names_}
+            if s["op"] == "exec" and "bounce.{module}" in ast.unparse(s["call"]):      # the job: one child per step in STEPS
+                for step, _ in const_value(mod, "STEPS"):
+                    add(mod, "exec", f"py:{step}", s, argv0="sys.executable")
+                continue
+            if s["op"] == "exec" and s["kind"] == "os.execv":                           # the server starts itself again
+                if ast.unparse(s["call"]) != "os.execv(sys.executable, [sys.executable, '-m', 'bounce.server'])":
+                    unresolved.append(f"{mod.name}.{s['fn']}:{s['line']} execv")
+                continue
             if s["op"] == "exec":
                 for a in _argv0(mod, s):
                     if a in EXEC_NODE:
@@ -455,7 +502,8 @@ def io_table():
                         unresolved.append(f"{mod.name}.{s['fn']}:{s['line']} ffmpeg input")
                 continue
             if s["op"] == "db":
-                for node in nodes:
+                key = (mod.name, s["fn"], s["kind"])
+                for node in nodes or ({ANNOTATIONS[key][0]} if key in ANNOTATIONS else ()):
                     add(mod, "db", node, s)
                 continue
             if not nodes:
@@ -464,13 +512,16 @@ def io_table():
                     add(mod, s["op"], ANNOTATIONS[key][0], s, note=ANNOTATIONS[key][1])
                 else:
                     unresolved.append(f"{mod.name}.{s['fn']}:{s['line']} {s['op']} {s['kind']} roots={sorted(roots)}")
+            if "ext:shoebox-cli" in nodes and s["kind"] == "is_file":     # "can it be run?" is part of running it
+                continue
             for node in nodes:
                 add(mod, s["op"], node, s)
         # model loads: from_pretrained reads HF_HOME (set to config.HF_HOME by embed.py, and by clap.py for the helper)
-        for n in ast.walk(mod.tree):
-            if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "from_pretrained":
-                rows.append({"module": mod.name, "op": "read", "node": "store:models/hf/", "kind": "from_pretrained",
-                             "fn": "", "line": n.lineno})
+        for fn_name, defs in mod.scope.funcs.items():
+            for n in (n for fn, _, _ in defs for n in ast.walk(fn)):
+                if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "from_pretrained":
+                    rows.append({"module": mod.name, "op": "read", "node": "store:models/hf/", "kind": "from_pretrained",
+                                 "fn": fn_name, "line": n.lineno})
     return rows, unresolved
 
 
@@ -513,12 +564,15 @@ def _strings(tree):
     return out
 
 
-def sql_access(tables):
-    """{(module, table, op)} from SQL text in every module; f-string table names resolved to the tables named in
+def sql_access(tables, by_function=False):
+    """{(module, table, op)}, or with by_function {(module, function, table, op)}, from SQL text in every module; f-string table names resolved to the tables named in
     the same function."""
     out = set()
     for mod in MODS.values():
-        for fn, text in _strings(mod.tree):
+        texts = _strings(mod.tree)
+        if by_function:
+            texts = [(fn, x) for fn, x in texts if isinstance(fn, ast.FunctionDef)]
+        for fn, text in texts:
             if not re.search(r"\b(SELECT|INSERT|UPDATE|DELETE|CREATE TABLE)\b", text):
                 continue
             here = {t for t in tables if isinstance(fn, ast.FunctionDef)
@@ -528,10 +582,10 @@ def sql_access(tables):
                 for m in rx.finditer(scan_text):
                     t = m[1]
                     if t in tables:
-                        out.add((mod.name, t, op))
+                        out.add((mod.name, *([fn.name] if by_function else []), t, op))
                 for m in re.finditer(r"(?:INTO|UPDATE|FROM)\s+\{\}", text) if op == "write" else []:
                     for t in here:
-                        out.add((mod.name, t, "write"))
+                        out.add((mod.name, *([fn.name] if by_function else []), t, "write"))
     return out
 
 
@@ -553,20 +607,49 @@ def schema_tables():
 
 
 def run_sh_stages():
-    """[(module, stops_on_failure, is_exec)] in the order run.sh runs them."""
+    """[(module, stops run.sh if it fails, is the final exec)] in the order run.sh runs them."""
     out = []
     for line in (ROOT / "run.sh").read_text().splitlines():
-        m = re.match(r"^(exec\s+)?uv run python -m bounce\.(\w+)(\s*\|\|\s*exit 1)?\s*$", line.strip())
-        if m:
+        if line.lstrip().startswith("#"):
+            continue
+        for m in re.finditer(r"(exec\s+)?uv run python -m bounce\.(\w+)(\s*\|\|\s*exit 1)?", line):
             out.append((m[2], bool(m[3]), bool(m[1])))
     return out
+
+
+def reach(entries):
+    """{(module, function)} a process can get to from these (module, function) entries: every function named in a
+    reached one (called, or handed to a pool or a thread), across modules; naming a class reaches its methods."""
+    seen, todo = set(), list(entries)
+    while todo:
+        key = todo.pop()
+        mod = MODS.get(key[0])
+        if key in seen or mod is None or key[1] not in mod.scope.funcs:
+            continue
+        seen.add(key)
+        alias = {a: m for m, a in bounce_imports(mod) if a}
+        came = {n: m for m in MODS for n in names_from(mod, m)}
+        classes = {c.name: [f.name for f in c.body if isinstance(f, ast.FunctionDef)] for c in mod.tree.body if isinstance(c, ast.ClassDef)}
+        for fn, _, _ in mod.scope.funcs[key[1]]:
+            for n in ast.walk(fn):
+                if isinstance(n, ast.Name):
+                    todo += [(mod.name, f) for f in classes.get(n.id, [n.id])]
+                    if n.id in came:
+                        todo.append((came[n.id], n.id))
+                elif isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name):
+                    if n.value.id == "self":
+                        todo.append((mod.name, n.attr))
+                    elif n.value.id in alias:
+                        todo.append((alias[n.value.id], n.attr))
+    return seen
 
 
 # ================================================================ the model
 
 OMIT_CONFIG_IMPORTS = "edge:py:*->py:config"
+OMIT_STEPS_IMPORTS = "edge:py:*->py:steps"
 OMIT_READ_IF_WRITE = "edge:*->store:*|table:*"          # rule: a read is left out when the same source writes it
-OMIT_DATA_MKDIR = "edge:py:scan->store:data/"
+OMIT_DATA_MKDIR = "edge:py:scan|py:library->store:data/"
 OMIT_CONFIG_ROOT = "config.ROOT"
 OMIT_CONTEXT_INREPO = "edge:proc:*->store:ignore.txt|store:web/"
 
@@ -612,8 +695,12 @@ def groups_of(n):
 
 
 def default_paths():
-    """{NAME: path} for every Path in config.py, with no BOUNCE_* set."""
+    """{NAME: path} for every Path in config.py, with no BOUNCE_* set but the library: the one at the top of data/,
+    which is the one the sandbox copies and the diagram describes, whichever is in use now."""
     env = {k: v for k, v in os.environ.items() if not k.startswith("BOUNCE_")} | {"PYTHONDONTWRITEBYTECODE": "1"}
+    settings = sb.REAL_DATA / "settings.json"
+    if settings.exists():
+        env |= {"BOUNCE_LIBRARY": i for i, lib in json.loads(settings.read_text())["libraries"].items() if lib["dir"] == "."}
     out = subprocess.run([sys.executable, "-c", "import json, pathlib, bounce.config as c; print(json.dumps("
                           "{k: str(v) for k, v in vars(c).items() if k.isupper() and isinstance(v, pathlib.PurePath)}))"],
                          cwd=ROOT, env=env, capture_output=True, text=True, check=True).stdout
@@ -648,7 +735,7 @@ def static_checks(M):
     def imports():
         obs = {(f"py:{a}", "import", f"py:{b}") for a, b in import_graph()}
         drawn = M.edge_set("py:", ("py:",), {"import"})
-        omitted = {t for t in obs if t[2] == "py:config"} if OMIT_CONFIG_IMPORTS in M.omitted else set()
+        omitted = {t for t in obs for what in (OMIT_CONFIG_IMPORTS, OMIT_STEPS_IMPORTS) if what in M.omitted and t[2] == what.split("->")[1]}
         bad_labels = []
         for e in M.edges:
             if e["kind"] != "import":
@@ -707,14 +794,14 @@ def static_checks(M):
         covered, missing = {}, []
         for attr in paths:
             hits = [nid for nid, n in M.nodes.items() if nid.startswith(("store:", "ext:")) and any(
-                ev["file"] == "bounce/config.py" and ev["anchor"].startswith(f"{attr} = ") for ev in n.get("evidence", []))]
+                ev["file"] == "bounce/config.py" and re.match(rf"(?:\w+, )*{attr}(?:, \w+)* = ", ev["anchor"]) for ev in n.get("evidence", []))]
             if hits:
                 covered[attr] = hits
             elif not (attr == "ROOT" and OMIT_CONFIG_ROOT in M.omitted):
                 missing.append(attr)
         wrong = [f"{a}: {h}" for a, h in covered.items() if CONFIG_NODE.get(a) not in h]
         R.measure("m:config.paths", len(paths), "paths", "Path-valued UPPERCASE names in bounce/config.py")
-        R.measure("m:t7.volume", Path(paths["AUDIO_ROOT"]).parts[2], "volume", "the volume name in config.AUDIO_ROOT's default")
+        R.measure("m:t7.volume", Path(paths["AUDIO_ROOT"]).parts[2], "volume", "the volume holding the archive's audio folder (first 3 parts of its path)")
         return (not missing and not wrong, "every Path in config.py is a store:/ext: node (evidence on its line)",
                 {"paths": sorted(paths), "missing": missing, "wrong_node": wrong,
                  "env_overrides": {k: v for k, v in envs.items() if v}})
@@ -733,7 +820,7 @@ def static_checks(M):
         at = {"proc:run.sh": [ROOT / "run.sh"], "proc:server": [MODS["server"].path], "proc:clap-helper": [MODS["clap_helper"].path],
               "store:data/": [P["DATA"]], "store:models/hf/": [P["HF_HOME"]], "ext:vault": [P["VAULT"], P["BOXES"]],
               "ext:shoebox-cli": [P["SHOEBOX_CLI"]], "ext:ffmpeg": [shutil.which("ffmpeg"), shutil.which("ffprobe")],
-              "ext:macos-open": [shutil.which("open")], "ext:t7-bounces": [P["AUDIO_ROOT"]], "ext:t7-ableton": [P["ABLETON_ROOT"]]}
+              "ext:macos-open": [shutil.which("open")], "ext:folder-window": [shutil.which("osascript")], "ext:t7-bounces": [P["AUDIO_ROOT"]], "ext:t7-ableton": [P["ABLETON_ROOT"]]}
         found = {i: sorted({where(p) for p in ps}) for i, ps in at.items()}
         found["ext:browser"] = ["mac"]        # no path: the server only answers this Mac (be:rt.bind-loopback)
         drawn = {n["id"]: [g.removeprefix("grp:context.") for g in groups_of(n) if g.startswith("grp:context.")]
@@ -776,15 +863,14 @@ def static_checks(M):
         drawn = sorted((e["to"][3:], e.get("label", "")) for e in M.edges if e["from"] == "proc:run.sh" and e["to"].startswith("py:"))
         bad = [f"{m}: {lbl}" for m, lbl in drawn if f"{{m:runsh.order.{m}}}" not in lbl]
         stops = sorted(m for m, s, _ in st if s)
-        scan_exits = any(isinstance(n, ast.If) and "AUDIO_ROOT.exists()" in ast.unparse(n.test)
-                         and any(dotted(c.func) == "sys.exit" for c in ast.walk(n) if isinstance(c, ast.Call))
-                         for n in ast.walk(MODS["scan"].tree))
-        ok = (order == ["migrate", "scan", "analyze", "fingerprint", "embed", "server"] and st[-1][2]
-              and {m for m, _ in drawn} == set(order) and not bad and scan_exits)
-        return ok, "migrate, scan, analyze, fingerprint, embed, then exec server", {
-            "order": order, "stop_on_failure": stops, "exec_last": st[-1][2] if st else None,
-            "scan_exits_without_t7": scan_exits, "bad_labels": bad}
-    R.guard("be:runsh.stages", "static", "regex over run.sh lines; ast: scan.main exits when AUDIO_ROOT is missing", runsh)
+        text = re.sub(r"\s+", " ", (ROOT / "run.sh").read_text())
+        guarded = ("if uv run python -m bounce.library; then uv run python -m bounce.scan && uv run python -m bounce.analyze && { "
+                   "uv run python -m bounce.fingerprint uv run python -m bounce.embed } fi exec uv run") in text
+        ok = (order == ["migrate", "library", "scan", "analyze", "fingerprint", "embed", "server"] and st[-1][2]
+              and {m for m, _ in drawn} == set(order) and not bad and stops == ["migrate"] and guarded)
+        return ok, "migrate; the steps only if bounce.library says there's a folder; exec server either way", {
+            "order": order, "stop_on_failure": stops, "exec_last": st[-1][2] if st else None, "steps_behind_the_if": guarded, "bad_labels": bad}
+    R.guard("be:runsh.stages", "static", "run.sh read as text: the order, the if around the steps, what stops it", runsh)
 
     # ---- CLAP helper: spawn + protocol
     def helper():
@@ -850,7 +936,7 @@ def static_checks(M):
 
     obs_ops = module_ops()
     drawn_ops = M.edge_set("py:", ("store:", "ext:"), {"read", "write"})
-    mkdir_omit = {("py:scan", "write", "store:data/")} if OMIT_DATA_MKDIR in M.omitted else set()
+    mkdir_omit = {(m, "write", "store:data/") for m in ("py:scan", "py:library")} if OMIT_DATA_MKDIR in M.omitted else set()
 
     def writes():
         obs = {t for t in obs_ops if t[1] == "write"} - mkdir_omit
@@ -873,17 +959,19 @@ def static_checks(M):
             "SQL SELECT, ffmpeg -i <path>) followed back to config.* or row['path']", reads)
 
     def context():
-        procs = {"proc:run.sh": set().union(*(closure(m) for m, _, ex in run_sh_stages() if not ex)),
-                 "proc:server": closure("server"), "proc:clap-helper": {"clap_helper"}}
+        startup = {("config", f) for f in ("_current", "read_settings", "read_index", "find_library", "library_id")}    # at import
+        procs = {"proc:run.sh": reach([(m, "main") for m, _, ex in run_sh_stages() if not ex]) | startup,
+                 "proc:server": reach([("server", "main")]) | startup, "proc:clap-helper": reach([("clap_helper", "main")])}
+        steps_too = reach([(m, "main") for m, _ in const_value(MODS["library"], "STEPS")])      # the server's job runs them
+        procs["proc:server"] |= steps_too
+        sites = {(r["module"], r["fn"], r["op"], r["node"]) for r in rows if r["op"] in ("read", "write", "exec")}
+        sites |= {(m, f, op, "store:data/archive.sqlite") for m, f, _, op in sql_access(set(tables), by_function=True)}
         lift = set()
-        for a, op, b in obs_ops | {(f"py:{r['module']}", "exec", r["node"]) for r in rows if r["op"] == "exec"}:
-            for p, mods in procs.items():
-                if a[3:] in mods:
+        for m, f, op, b in sites:
+            for p, fns in procs.items():
+                if (m, f) in fns and not (op == "exec" and b.startswith("py:") and b != "py:clap_helper"):
                     b2 = "store:data/" if b.startswith("store:data/") else b
-                    if b2 == "py:clap_helper":
-                        lift.add((p, "spawn", "proc:clap-helper"))
-                    else:
-                        lift.add((p, op, b2))
+                    lift.add((p, "spawn", "proc:clap-helper") if b2 == "py:clap_helper" else (p, op, b2))
         if OMIT_CONTEXT_INREPO in M.omitted:
             lift = {t for t in lift if t[2] not in ("store:ignore.txt", "store:web/")}
         drawn = {(e["from"], e["kind"], e["to"]) for e in M.edges if e["from"].startswith("proc:")
@@ -893,9 +981,9 @@ def static_checks(M):
         missing = _cover_reads(lift, drawn_nonstage, OMIT_READ_IF_WRITE in M.omitted)
         extra = drawn_nonstage - lift
         return (not missing and not extra, "process-level edges = module edges lifted to the process that runs them", {
-            "processes": {k: sorted(v) for k, v in procs.items()}, "missing": sorted(missing), "extra": sorted(extra)})
-    R.guard("be:context.lifted", "static", "module read/write/exec edges grouped by process (run.sh steps, server import "
-            "closure, helper); data/* collapsed to data/", context)
+            "functions_reached": {k: len(v) for k, v in procs.items()}, "missing": sorted(missing), "extra": sorted(extra)})
+    R.guard("be:context.lifted", "static", "read/write/exec sites grouped by the process that can reach their function "
+            "(from each main(); the server also runs the steps as a job); data/* collapsed to data/", context)
 
     def sql_schema():
         drawn = {i[6:] for i in M.nodes if i.startswith("table:")}
@@ -1027,7 +1115,7 @@ def static_checks(M):
         html = (ROOT / "web/index.html").read_text()
         remote = re.findall(r"""(?:src|href)\s*=\s*["']https?://""", html)
         js_remote = [p.name for p in (ROOT / "web").glob("*.js") if re.search(r"""from\s+["']https?://|import\(\s*["']https?://""", p.read_text())]
-        ok = (cfg_hf == 'ROOT / "models/hf"'.replace('"', "'") or cfg_hf == "ROOT / 'models/hf'") and weights.is_dir() \
+        ok = "ROOT / 'models/hf'" in cfg_hf and weights.is_dir() \
             and venv.exists() and 'name = "torch"' in lock and 'name = "transformers"' in lock and "torch" in pyproj \
             and vendor and not remote and not js_remote
         return ok, "weights in models/hf, packages in the repo's .venv/uv.lock, d3 vendored, no remote script/link", {
@@ -1063,7 +1151,7 @@ def static_checks(M):
             "m:const.same_project": (consts_on_line(lk, "both matched to")[0], "conf", "links.build_links: same Ableton project"),
             "m:const.cli_timeout_s": (consts_on_line(vt, "timeout=")[0], "s", "vault.new_box: subprocess timeout"),
         }
-        emb_k = consts_on_line(emb, "top = np.argsort(-S[k])[:")[0]
+        emb_k = consts_on_line(emb, "np.argsort(-S[k])[:")[0]
         for k, (v, u, how) in c.items():
             R.measure(k, v, u, f"ast: {how}")
         return emb_k == c["m:const.neighbors_k"][0], "analyze and embed keep the same number of neighbours", {
@@ -1230,10 +1318,10 @@ def runtime(M, routes, work, keep):
             except SystemExit as e:
                 session["down"] = {"t7_unchanged": False, "error": str(e), "files_checked": 0, "changed": [], "orphans": []}
     d = session["down"]
-    R.measure("m:t7.files_checked", d.get("files_checked"), "files", "files under /Volumes/T7/01_bounced_audio compared "
+    R.measure("m:t7.files_checked", d.get("files_checked"), "files", "files in the archive's audio folder compared "
               "(size, mtime_ns) before the step runs and after sandbox down")
     R.check("be:inv.t7-unchanged", d.get("t7_unchanged") is True, "runtime",
-            "sandbox.py down: snapshot of /Volumes/T7/01_bounced_audio before (prepare) vs after (all run.sh steps, every route)",
+            "sandbox.py down: snapshot of the archive's audio folder before (prepare) vs after (all run.sh steps, every route)",
             {"t7_unchanged": True, "changed": []}, {"t7_unchanged": d.get("t7_unchanged"), "files_checked": d.get("files_checked"),
                                                     "changed": d.get("changed")})
     pids = session.get("pids", {})
@@ -1270,10 +1358,11 @@ def _runtime_session(M, routes, info, work, data, trap, session):
               "kB", "size of data/decisions.json (copy)")
     R.measure("m:size.models_hf_mb", du_mb(ROOT / "models/hf"), "MB", "sum of file sizes under models/hf (stat only)")
     named = {ast.literal_eval(n.value.right) for n in MODS["config"].tree.body if isinstance(n, ast.Assign)
-             and isinstance(n.value, ast.BinOp) and dotted(n.value.left) == "DATA"}
+             and isinstance(n.value, ast.BinOp) and dotted(n.value.left) in ("DATA", "BASE")
+             and isinstance(n.value.right, ast.Constant)} | {"libraries"}
     others = sorted(p.name for p in data.iterdir() if p.name not in named and not p.name.startswith("."))
     session["others"] = {n: (data / n).stat().st_mtime_ns for n in others}
-    R.measure("m:data.other_files", len(others), "files", "entries in data/ that no `X = DATA / name` in config.py names")
+    R.measure("m:data.other_files", len(others), "files", "entries in data/ that no `X = DATA / name` or `X = BASE / name` in config.py names")
     R.measure("m:data.other_names", ", ".join(others) or None, "names", "their names (searched for bounce names by be:model.privacy)")
     sizes = {k: R.meas[k]["value"] for k in ("m:size.data_mb", "m:size.archive_mb", "m:size.clap_mb", "m:size.fingerprints_mb",
                                              "m:size.models_hf_mb")}
@@ -1282,7 +1371,7 @@ def _runtime_session(M, routes, info, work, data, trap, session):
 
     # ---- run.sh steps on the copy, timed
     env = sb.server_env(work, None, {**trap.env(), "UV_OFFLINE": "1"})
-    stages = [m for m, _, ex in run_sh_stages() if not ex]
+    stages = [m for m, _, ex in run_sh_stages() if not ex and m != "library"]      # bounce.library only answers yes or no
     times, codes = {}, {}
     for m in stages:
         rc, secs = run_timed(["uv", "run", "python", "-m", f"bounce.{m}"], env, work / f"step-{m}.log", 1800)
@@ -1291,48 +1380,6 @@ def _runtime_session(M, routes, info, work, data, trap, session):
     R.check("be:rt.startup-steps", all(c == 0 for c in codes.values()), "runtime",
             "each run.sh step re-run in order on the copy (uv run python -m bounce.<step>, BOUNCE_DATA=copy, proxy trap set)",
             {m: 0 for m in stages}, {"exit_codes": codes, "seconds": times})
-
-    # ---- no T7 → scan exits (so run.sh stops before the server)
-    empty = work / "no-t7-data"
-    rc, _ = run_timed([sys.executable, "-m", "bounce.scan"], {**env, "BOUNCE_AUDIO_ROOT": str(work / "no-such-volume"),
-                                                              "BOUNCE_DATA": str(empty)}, work / "step-scan-not7.log", 120)
-    msg = (work / "step-scan-not7.log").read_text()
-    R.check("be:rt.scan-needs-t7", rc not in (0, None) and "is not mounted" in msg, "runtime",
-            "bounce.scan with BOUNCE_AUDIO_ROOT pointing nowhere (BOUNCE_DATA empty scratch): exit code and message",
-            "non-zero, 'is not mounted'", {"exit_code": rc, "says_not_mounted": "is not mounted" in msg})
-
-    def runsh_no_t7():
-        port = sb.free_port()
-        log = work / "runsh-no-t7.log"
-        e = {**env, "BOUNCE_AUDIO_ROOT": str(work / "no-such-volume"), "BOUNCE_DATA": str(work / "runsh-data"), "BOUNCE_PORT": str(port)}
-        with open(log, "wb") as f:
-            p = subprocess.Popen(["/bin/sh", str(ROOT / "run.sh")], cwd=work, env=e, stdout=f, stderr=subprocess.STDOUT,
-                                 stdin=subprocess.DEVNULL, start_new_session=True)
-            try:
-                rc = p.wait(timeout=120)
-            except subprocess.TimeoutExpired:
-                rc = None
-            try:
-                os.killpg(p.pid, 9)          # anything run.sh left behind (nothing, if the finding holds)
-                left = True
-            except (ProcessLookupError, PermissionError):
-                left = False
-            p.wait()
-        out = log.read_text()
-        try:
-            socket.create_connection(("127.0.0.1", port), timeout=1).close()
-            listening = True
-        except OSError:
-            listening = False
-        R.measure("m:runsh.no_t7_exit", rc, "exit code", "run.sh with BOUNCE_AUDIO_ROOT naming a missing folder")
-        seen = {"migrate": "migrate:" in out, "scan_says_not_mounted": "is not mounted" in out, "analyze": "analyzing" in out,
-                "server": "Mnemosyne on" in out}
-        ok = rc not in (0, None) and seen == {"migrate": True, "scan_says_not_mounted": True, "analyze": False, "server": False} \
-            and not listening and not left
-        return ok, "run.sh exits non-zero after scan; no analyze, no server", {"exit_code": rc, **seen, "port_listening": listening,
-                                                                              "processes_left": left}
-    R.guard("be:finding.no-t7-no-app", "runtime", "the real run.sh with BOUNCE_AUDIO_ROOT naming a missing folder, an empty scratch "
-            "BOUNCE_DATA and a free BOUNCE_PORT (simulates the drive being unplugged)", runsh_no_t7)
 
     # ---- counts on the copy
     db = sqlite3.connect(f"file:{data / 'archive.sqlite'}?mode=ro", uri=True)
@@ -2015,6 +2062,21 @@ def _runtime_session(M, routes, info, work, data, trap, session):
             "cwd": cwd, "helper_parent_is_server": parent == pid}
     R.guard("be:rt.context-processes", "runtime", "lsof cwd of the server and helper pids; ps ppid of the helper", local_processes)
 
+    def library_routes():
+        f = {"folder": str(work / "audio/one")}
+        s1, lib, _ = H.json("GET", "/api/library")
+        s2, c, _ = H.json("POST", "/api/library/check", f)
+        s3, w, _ = H.json("POST", "/api/library/choose", {})
+        s4, _, _ = H.json("POST", "/api/library/open", {"folder": str(work / "audio/not-there")})
+        s5, _, _ = H.json("POST", "/api/library/cancel", {})
+        R.measure("m:library.steps", len(const_value(MODS["library"], "STEPS")), "steps", "library.STEPS (ast)")
+        ok = (s1, s2, s3, s4, s5) == (200, 200, 200, 400, 200) and lib["files"] == R.meas["m:files.indexed"]["value"] and c["files"] == 1 \
+            and c["known"] is False and w == {"cancelled": True} and lib["job"] is None and not lib["locked"] and lib["has_vault"] is True
+        return ok, "the folder in use and its count; a folder checked; the window cancelled; a missing folder refused", {
+            "status": [s1, s2, s3, s4, s5], "files": lib["files"], "checked": c.get("files"), "libraries": len(lib["libraries"]), "has_vault": lib["has_vault"]}
+    R.guard("be:rt.api.library", "runtime", "each /api/library route once on the archive copy (stub folder window); the job itself is in be:lib.*",
+            library_routes)
+
     def unknown():
         s1, b1, _ = H.json("GET", "/api/no-such-thing")
         s2, b2, _ = H.json("POST", "/api/no-such-thing", {"x": 1})
@@ -2195,6 +2257,12 @@ def main():
             import traceback
             traceback.print_exc()
             R.check("be:rt.session", False, "runtime", "the runtime session ran to the end", "no exception", f"{type(e).__name__}: {e}"[:300])
+        import library_checks
+        for name in library_checks.SESSIONS:
+            try:
+                library_checks.run(R, [name])
+            except Exception as e:  # noqa: BLE001
+                R.check(f"be:lib.session-{name}", False, "runtime", "the session ran to the end", "no exception", f"{type(e).__name__}: {e}"[:300])
         # privacy needs a copy of the index; the sandbox is gone unless --keep, so use a fresh read-only copy
     import tempfile
     tmpd = Path(tempfile.mkdtemp(prefix="mnemosyne-privacy-", dir=os.environ.get("TMPDIR")))

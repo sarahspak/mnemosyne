@@ -1,4 +1,4 @@
-// Title rules (backend builder): "htd = hands tied down". Files whose core title matches either side are one
+// Title rules (backend builder): "lf = lantern ferry". Files whose core title matches either side are one
 // song, including bounces that don't exist yet. Listed with how many files each catches; × deletes.
 import { api } from "./lib.js";
 import { on, esc, toast, reloadFamilies } from "./store.js";
@@ -10,9 +10,9 @@ export async function init() {
   const el = $("#tab-rules");
   el.innerHTML = `
     <form id="b-ruleform" class="b-ruleform" autocomplete="off">
-      <input id="b-from" placeholder="htd" aria-label="this title">
+      <input id="b-from" placeholder="lf" aria-label="this title">
       <span class="b-eq">=</span>
-      <input id="b-to" placeholder="hands tied down" aria-label="is the same song as">
+      <input id="b-to" placeholder="lantern ferry" aria-label="is the same song as">
       <button type="submit" title="add the rule">add</button>
     </form>
     <p class="hint">Files whose core title (version marks, dates, bpm and key taken out) matches either side
@@ -55,7 +55,7 @@ function render() {
 
 async function add() {
   const from = $("#b-from").value.trim(), to = $("#b-to").value.trim();
-  if (!from || !to) return toast("A rule needs both sides: htd = hands tied down", true);
+  if (!from || !to) return toast("A rule needs both sides: lf = lantern ferry", true);
   let res;
   try {
     res = await api.post("rules", { from, to });

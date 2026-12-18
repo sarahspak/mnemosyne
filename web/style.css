@@ -44,7 +44,7 @@ body:has(#deck:not(:empty)) #timeline { bottom: 172px; }
 #hud .sub { margin: 6px 0 4px; color: var(--dim); font-size: 12.5px; }
 #readout { min-height: 1.3em; }
 
-#left { left: var(--gap); top: 172px; bottom: 12px; width: var(--left-w); display: flex; flex-direction: column; }
+#left { left: var(--gap); top: calc(22px + var(--hud-h, 150px)); bottom: 12px; width: var(--left-w); display: flex; flex-direction: column; }
 #tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 10px 12px 8px; border-bottom: 1px solid var(--line); }
 #tabs button { padding: 2px 7px; font-size: 12.5px; }
 #tabs b { font: 11px var(--mono); }
