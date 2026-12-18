@@ -1,0 +1,5119 @@
+{
+ "owner": "frontend",
+ "tool": "tools/arch/verify_frontend.mjs",
+ "commit": "ea285c7",
+ "dirty": false,
+ "ran_at": "2026-12-17T22:04:55-05:00",
+ "checks": [
+  {
+   "id": "fe:model.loaded",
+   "ok": true,
+   "method": "static",
+   "how": "parse docs/architecture/model/frontend.json",
+   "expected": "frontend",
+   "observed": "frontend"
+  },
+  {
+   "id": "fe:model.ids-unique",
+   "ok": true,
+   "method": "static",
+   "how": "every id in frontend.json once, none also defined in backend.json",
+   "expected": [],
+   "observed": []
+  },
+  {
+   "id": "fe:model.ids-known",
+   "ok": true,
+   "method": "static",
+   "how": "every id the model refers to (groups, edge ends, lanes, steps, requests) is a node in frontend.json or backend.json",
+   "expected": [],
+   "observed": []
+  },
+  {
+   "id": "fe:model.edge-ids",
+   "ok": true,
+   "method": "static",
+   "how": "every edge id is edge:<from>-><to> (plus #n for a second edge on the same pair)",
+   "expected": [],
+   "observed": []
+  },
+  {
+   "id": "fe:model.js-nodes",
+   "ok": true,
+   "method": "static",
+   "how": "ls web/*.js vs the js: nodes in the model (both directions)",
+   "expected": [
+    "js:app",
+    "js:islands",
+    "js:lib",
+    "js:list",
+    "js:map",
+    "js:panel",
+    "js:player",
+    "js:queue",
+    "js:rules",
+    "js:search",
+    "js:store",
+    "js:timeline"
+   ],
+   "observed": [
+    "js:app",
+    "js:islands",
+    "js:lib",
+    "js:list",
+    "js:map",
+    "js:panel",
+    "js:player",
+    "js:queue",
+    "js:rules",
+    "js:search",
+    "js:store",
+    "js:timeline"
+   ]
+  },
+  {
+   "id": "fe:modules.roles",
+   "ok": true,
+   "method": "static",
+   "how": "each js: node's detail is quoted from its module's own header comment",
+   "expected": [],
+   "observed": []
+  },
+  {
+   "id": "fe:app.boot",
+   "ok": true,
+   "method": "static",
+   "how": "app.js boot(): loadAll(), then init() of exactly the modules it imports with `import * as`, in this order",
+   "expected": [
+    "player",
+    "map",
+    "search",
+    "islands",
+    "list",
+    "panel",
+    "queue",
+    "timeline",
+    "rules"
+   ],
+   "observed": [
+    "player",
+    "map",
+    "search",
+    "islands",
+    "list",
+    "panel",
+    "queue",
+    "timeline",
+    "rules"
+   ]
+  },
+  {
+   "id": "fe:html.tags",
+   "ok": true,
+   "method": "static",
+   "how": "index.html: <link> stylesheets vs web/*.css, the classic <script> (vendored d3), the one module script, and their edges in the model",
+   "expected": {
+    "css": [
+     "map.css",
+     "panels.css",
+     "style.css",
+     "timeline.css"
+    ],
+    "classic": [
+     "/vendor/d3-7.9.0.min.js"
+    ],
+    "module": [
+     "app.js"
+    ],
+    "edges": [
+     "web:index.html->js:app",
+     "web:index.html->web:css",
+     "web:index.html->web:vendor/d3"
+    ]
+   },
+   "observed": {
+    "css": [
+     "map.css",
+     "panels.css",
+     "style.css",
+     "timeline.css"
+    ],
+    "classic": [
+     "/vendor/d3-7.9.0.min.js"
+    ],
+    "module": [
+     "app.js"
+    ],
+    "edges": [
+     "web:index.html->js:app",
+     "web:index.html->web:css",
+     "web:index.html->web:vendor/d3"
+    ]
+   }
+  },
+  {
+   "id": "fe:imports.static",
+   "ok": true,
+   "method": "static",
+   "how": "every `import … from \"./x.js\"` in web/*.js is an import edge or covered by an omitted entry; every import edge is a real import",
+   "expected": {
+    "uncovered": [],
+    "not_real": []
+   },
+   "observed": {
+    "uncovered": [],
+    "not_real": []
+   }
+  },
+  {
+   "id": "fe:imports.no-dynamic",
+   "ok": true,
+   "method": "static",
+   "how": "no import() outside comments in web/*.js",
+   "expected": [],
+   "observed": []
+  },
+  {
+   "id": "fe:imports.hubs",
+   "ok": true,
+   "method": "static",
+   "how": "the hub notes list exactly the modules that import store.js / lib.js, and name each one",
+   "expected": {
+    "store": {
+     "importers": [
+      "js:app",
+      "js:islands",
+      "js:list",
+      "js:map",
+      "js:panel",
+      "js:player",
+      "js:queue",
+      "js:rules",
+      "js:search",
+      "js:timeline"
+     ],
+     "named": true
+    },
+    "lib": {
+     "importers": [
+      "js:map",
+      "js:panel",
+      "js:player",
+      "js:queue",
+      "js:rules",
+      "js:search",
+      "js:store"
+     ],
+     "named": true
+    }
+   },
+   "observed": {
+    "store": {
+     "importers": [
+      "js:app",
+      "js:islands",
+      "js:list",
+      "js:map",
+      "js:panel",
+      "js:player",
+      "js:queue",
+      "js:rules",
+      "js:search",
+      "js:timeline"
+     ],
+     "named": true
+    },
+    "lib": {
+     "importers": [
+      "js:map",
+      "js:panel",
+      "js:player",
+      "js:queue",
+      "js:rules",
+      "js:search",
+      "js:store"
+     ],
+     "named": true
+    }
+   }
+  },
+  {
+   "id": "fe:imports.cycles",
+   "ok": true,
+   "method": "static",
+   "how": "strongly connected components of the import graph (Tarjan) vs the cycle note",
+   "expected": [
+    [
+     "js:islands",
+     "js:map",
+     "js:player",
+     "js:search"
+    ]
+   ],
+   "observed": [
+    [
+     "js:islands",
+     "js:map",
+     "js:player",
+     "js:search"
+    ]
+   ]
+  },
+  {
+   "id": "fe:endpoints.static",
+   "ok": true,
+   "method": "static",
+   "how": "module → endpoint pairs found in web/*.js (api.get/post/put, lib.js's named helpers, audioUrl(), panel.js's post()) vs the model's http edges, both directions",
+   "expected": [
+    "edge:js:map->api:GET /api/audio/<id>",
+    "edge:js:map->api:POST /api/join",
+    "edge:js:map->api:POST /api/shoeboxes/<box>/drop",
+    "edge:js:map->api:POST /api/split",
+    "edge:js:panel->api:GET /api/peaks/<id>",
+    "edge:js:panel->api:POST /api/adopt-preview",
+    "edge:js:panel->api:POST /api/adopted",
+    "edge:js:panel->api:POST /api/decide",
+    "edge:js:panel->api:POST /api/shoeboxes/<box>/append",
+    "edge:js:panel->api:POST /api/shoeboxes/new",
+    "edge:js:panel->api:POST /api/split",
+    "edge:js:panel->api:POST /api/star",
+    "edge:js:panel->api:POST /api/title",
+    "edge:js:player->api:GET /api/audio/<id>",
+    "edge:js:player->api:GET /api/peaks/<id>",
+    "edge:js:player->api:POST /api/reveal/<id>",
+    "edge:js:queue->api:GET /api/queue",
+    "edge:js:queue->api:POST /api/decide",
+    "edge:js:queue->api:POST /api/rules",
+    "edge:js:rules->api:GET /api/rules",
+    "edge:js:rules->api:POST /api/rules",
+    "edge:js:rules->api:POST /api/rules/delete",
+    "edge:js:search->api:GET /api/search/status",
+    "edge:js:search->api:POST /api/search",
+    "edge:js:store->api:GET /api/families",
+    "edge:js:store->api:GET /api/files",
+    "edge:js:store->api:GET /api/map",
+    "edge:js:store->api:GET /api/shoeboxes",
+    "edge:js:store->api:GET /api/state",
+    "edge:js:store->api:PUT /api/state"
+   ],
+   "observed": [
+    "edge:js:map->api:GET /api/audio/<id>",
+    "edge:js:map->api:POST /api/join",
+    "edge:js:map->api:POST /api/shoeboxes/<box>/drop",
+    "edge:js:map->api:POST /api/split",
+    "edge:js:panel->api:GET /api/peaks/<id>",
+    "edge:js:panel->api:POST /api/adopt-preview",
+    "edge:js:panel->api:POST /api/adopted",
+    "edge:js:panel->api:POST /api/decide",
+    "edge:js:panel->api:POST /api/shoeboxes/<box>/append",
+    "edge:js:panel->api:POST /api/shoeboxes/new",
+    "edge:js:panel->api:POST /api/split",
+    "edge:js:panel->api:POST /api/star",
+    "edge:js:panel->api:POST /api/title",
+    "edge:js:player->api:GET /api/audio/<id>",
+    "edge:js:player->api:GET /api/peaks/<id>",
+    "edge:js:player->api:POST /api/reveal/<id>",
+    "edge:js:queue->api:GET /api/queue",
+    "edge:js:queue->api:POST /api/decide",
+    "edge:js:queue->api:POST /api/rules",
+    "edge:js:rules->api:GET /api/rules",
+    "edge:js:rules->api:POST /api/rules",
+    "edge:js:rules->api:POST /api/rules/delete",
+    "edge:js:search->api:GET /api/search/status",
+    "edge:js:search->api:POST /api/search",
+    "edge:js:store->api:GET /api/families",
+    "edge:js:store->api:GET /api/files",
+    "edge:js:store->api:GET /api/map",
+    "edge:js:store->api:GET /api/shoeboxes",
+    "edge:js:store->api:GET /api/state",
+    "edge:js:store->api:PUT /api/state"
+   ]
+  },
+  {
+   "id": "fe:endpoints.labels",
+   "ok": true,
+   "method": "static",
+   "how": "each http edge's label names the helpers the module calls it through",
+   "expected": {
+    "js:map->api:POST /api/shoeboxes/<box>/drop": "api.drop",
+    "js:map->api:POST /api/join": "api.post",
+    "js:map->api:POST /api/split": "api.post",
+    "js:map->api:GET /api/audio/<id>": "audioUrl",
+    "js:panel->api:GET /api/peaks/<id>": "api.peaks",
+    "js:panel->api:POST /api/adopt-preview": "api.post",
+    "js:panel->api:POST /api/shoeboxes/new": "api.newBox",
+    "js:panel->api:POST /api/shoeboxes/<box>/append": "api.append",
+    "js:panel->api:POST /api/adopted": "api.post",
+    "js:panel->api:POST /api/title": "api.post · panel.post",
+    "js:panel->api:POST /api/star": "panel.post",
+    "js:panel->api:POST /api/split": "panel.post",
+    "js:panel->api:POST /api/decide": "panel.post",
+    "js:player->api:POST /api/reveal/<id>": "api.reveal",
+    "js:player->api:GET /api/peaks/<id>": "api.peaks",
+    "js:player->api:GET /api/audio/<id>": "audioUrl",
+    "js:queue->api:GET /api/queue": "api.get",
+    "js:queue->api:POST /api/decide": "panel.post",
+    "js:queue->api:POST /api/rules": "panel.post",
+    "js:rules->api:GET /api/rules": "api.get",
+    "js:rules->api:POST /api/rules": "api.post",
+    "js:rules->api:POST /api/rules/delete": "api.post",
+    "js:search->api:GET /api/search/status": "api.get",
+    "js:search->api:POST /api/search": "api.post",
+    "js:store->api:GET /api/files": "api.files",
+    "js:store->api:GET /api/families": "api.get",
+    "js:store->api:GET /api/shoeboxes": "api.boxes",
+    "js:store->api:GET /api/state": "api.get",
+    "js:store->api:GET /api/map": "api.get",
+    "js:store->api:PUT /api/state": "api.put"
+   },
+   "observed": {
+    "js:store->api:GET /api/files": "api.files",
+    "js:store->api:GET /api/families": "api.get",
+    "js:store->api:GET /api/shoeboxes": "api.boxes",
+    "js:store->api:GET /api/state": "api.get",
+    "js:store->api:GET /api/map": "api.get",
+    "js:store->api:PUT /api/state": "api.put",
+    "js:queue->api:GET /api/queue": "api.get",
+    "js:queue->api:POST /api/decide": "panel.post",
+    "js:queue->api:POST /api/rules": "panel.post",
+    "js:rules->api:GET /api/rules": "api.get",
+    "js:rules->api:POST /api/rules": "api.post",
+    "js:rules->api:POST /api/rules/delete": "api.post",
+    "js:search->api:GET /api/search/status": "api.get",
+    "js:search->api:POST /api/search": "api.post",
+    "js:player->api:GET /api/peaks/<id>": "api.peaks",
+    "js:player->api:GET /api/audio/<id>": "audioUrl",
+    "js:player->api:POST /api/reveal/<id>": "api.reveal",
+    "js:map->api:GET /api/audio/<id>": "audioUrl",
+    "js:map->api:POST /api/join": "api.post",
+    "js:map->api:POST /api/split": "api.post",
+    "js:map->api:POST /api/shoeboxes/<box>/drop": "api.drop",
+    "js:panel->api:GET /api/peaks/<id>": "api.peaks",
+    "js:panel->api:POST /api/adopt-preview": "api.post",
+    "js:panel->api:POST /api/shoeboxes/new": "api.newBox",
+    "js:panel->api:POST /api/shoeboxes/<box>/append": "api.append",
+    "js:panel->api:POST /api/adopted": "api.post",
+    "js:panel->api:POST /api/title": "api.post · panel.post",
+    "js:panel->api:POST /api/star": "panel.post",
+    "js:panel->api:POST /api/split": "panel.post",
+    "js:panel->api:POST /api/decide": "panel.post"
+   }
+  },
+  {
+   "id": "fe:endpoints.backend",
+   "ok": true,
+   "method": "static",
+   "how": "every endpoint the front end calls is an api: node in backend.json",
+   "expected": {
+    "backend_model": true,
+    "missing": []
+   },
+   "observed": {
+    "backend_model": true,
+    "missing": []
+   }
+  },
+  {
+   "id": "fe:endpoints.coverage",
+   "ok": true,
+   "method": "static",
+   "how": "every api: node in backend.json is called by some js: module or listed in omitted",
+   "expected": {
+    "backend_model": true,
+    "uncovered": []
+   },
+   "observed": {
+    "backend_model": true,
+    "uncovered": []
+   }
+  },
+  {
+   "id": "fe:endpoints.unused",
+   "ok": true,
+   "method": "static",
+   "how": "helpers lib.js defines that no module calls, vs the omitted api: entries that say so",
+   "expected": [
+    "api:GET /api/files/<id>",
+    "api:GET /api/vault-file",
+    "api:POST /api/open-als/<id>"
+   ],
+   "observed": [
+    "api:GET /api/files/<id>",
+    "api:GET /api/vault-file",
+    "api:POST /api/open-als/<id>"
+   ]
+  },
+  {
+   "id": "fe:lib.helpers",
+   "ok": true,
+   "method": "static",
+   "how": "fetch() only in lib.js; every helper path goes through j(`/api/${path}`)",
+   "expected": {
+    "fetch_in": [
+     "lib"
+    ],
+    "prefix": true
+   },
+   "observed": {
+    "fetch_in": [
+     "lib"
+    ],
+    "prefix": true
+   }
+  },
+  {
+   "id": "fe:events.complete",
+   "ok": true,
+   "method": "static",
+   "how": "events emitted or listened to in web/*.js vs the event notes in the bus group",
+   "expected": [
+    "boxes",
+    "compare",
+    "families",
+    "focus",
+    "layout",
+    "mapBy",
+    "playing",
+    "search",
+    "select",
+    "state",
+    "view"
+   ],
+   "observed": [
+    "boxes",
+    "compare",
+    "families",
+    "focus",
+    "layout",
+    "mapBy",
+    "playing",
+    "search",
+    "select",
+    "state",
+    "view"
+   ]
+  },
+  {
+   "id": "fe:events.boxes",
+   "ok": true,
+   "method": "static",
+   "how": "who emits \"boxes\" (emit() or a store.js wrapper that emits it, called from the module) and who calls on(\"boxes\"), vs the note",
+   "expected": {
+    "emitted_by": [
+     "js:map",
+     "js:panel"
+    ],
+    "heard_by": [
+     "js:map"
+    ],
+    "via": [
+     "reloadBoxes()"
+    ],
+    "named": true
+   },
+   "observed": {
+    "emitted_by": [
+     "js:map",
+     "js:panel"
+    ],
+    "heard_by": [
+     "js:map"
+    ],
+    "via": [
+     "reloadBoxes()"
+    ],
+    "named": true
+   }
+  },
+  {
+   "id": "fe:events.compare",
+   "ok": true,
+   "method": "static",
+   "how": "who emits \"compare\" (emit() or a store.js wrapper that emits it, called from the module) and who calls on(\"compare\"), vs the note",
+   "expected": {
+    "emitted_by": [
+     "js:map",
+     "js:queue"
+    ],
+    "heard_by": [
+     "js:map"
+    ],
+    "via": [
+     "compare()"
+    ],
+    "named": true
+   },
+   "observed": {
+    "emitted_by": [
+     "js:map",
+     "js:queue"
+    ],
+    "heard_by": [
+     "js:map"
+    ],
+    "via": [
+     "compare()"
+    ],
+    "named": true
+   }
+  },
+  {
+   "id": "fe:events.families",
+   "ok": true,
+   "method": "static",
+   "how": "who emits \"families\" (emit() or a store.js wrapper that emits it, called from the module) and who calls on(\"families\"), vs the note",
+   "expected": {
+    "emitted_by": [
+     "js:map",
+     "js:panel",
+     "js:queue",
+     "js:rules"
+    ],
+    "heard_by": [
+     "js:app",
+     "js:list",
+     "js:map",
+     "js:panel",
+     "js:queue",
+     "js:rules",
+     "js:search",
+     "js:timeline"
+    ],
+    "via": [
+     "reloadFamilies()"
+    ],
+    "named": true
+   },
+   "observed": {
+    "emitted_by": [
+     "js:map",
+     "js:panel",
+     "js:queue",
+     "js:rules"
+    ],
+    "heard_by": [
+     "js:app",
+     "js:list",
+     "js:map",
+     "js:panel",
+     "js:queue",
+     "js:rules",
+     "js:search",
+     "js:timeline"
+    ],
+    "via": [
+     "reloadFamilies()"
+    ],
+    "named": true
+   }
+  },
+  {
+   "id": "fe:events.focus",
+   "ok": true,
+   "method": "static",
+   "how": "who emits \"focus\" (emit() or a store.js wrapper that emits it, called from the module) and who calls on(\"focus\"), vs the note",
+   "expected": {
+    "emitted_by": [
+     "js:map",
+     "js:panel",
+     "js:player",
+     "js:search",
+     "js:timeline"
+    ],
+    "heard_by": [
+     "js:map",
+     "js:panel",
+     "js:timeline"
+    ],
+    "via": [
+     "focusFile()"
+    ],
+    "named": true
+   },
+   "observed": {
+    "emitted_by": [
+     "js:map",
+     "js:panel",
+     "js:player",
+     "js:search",
+     "js:timeline"
+    ],
+    "heard_by": [
+     "js:map",
+     "js:panel",
+     "js:timeline"
+    ],
+    "via": [
+     "focusFile()"
+    ],
+    "named": true
+   }
+  },
+  {
+   "id": "fe:events.layout",
+   "ok": true,
+   "method": "static",
+   "how": "who emits \"layout\" (emit() or a store.js wrapper that emits it, called from the module) and who calls on(\"layout\"), vs the note",
+   "expected": {
+    "emitted_by": [
+     "js:app"
+    ],
+    "heard_by": [
+     "js:app",
+     "js:map"
+    ],
+    "via": [
+     "setLayout()"
+    ],
+    "named": true
+   },
+   "observed": {
+    "emitted_by": [
+     "js:app"
+    ],
+    "heard_by": [
+     "js:app",
+     "js:map"
+    ],
+    "via": [
+     "setLayout()"
+    ],
+    "named": true
+   }
+  },
+  {
+   "id": "fe:events.mapBy",
+   "ok": true,
+   "method": "static",
+   "how": "who emits \"mapBy\" (emit() or a store.js wrapper that emits it, called from the module) and who calls on(\"mapBy\"), vs the note",
+   "expected": {
+    "emitted_by": [
+     "js:app"
+    ],
+    "heard_by": [
+     "js:app",
+     "js:map"
+    ],
+    "via": [
+     "setMapBy()"
+    ],
+    "named": true
+   },
+   "observed": {
+    "emitted_by": [
+     "js:app"
+    ],
+    "heard_by": [
+     "js:app",
+     "js:map"
+    ],
+    "via": [
+     "setMapBy()"
+    ],
+    "named": true
+   }
+  },
+  {
+   "id": "fe:events.playing",
+   "ok": true,
+   "method": "static",
+   "how": "who emits \"playing\" (emit() or a store.js wrapper that emits it, called from the module) and who calls on(\"playing\"), vs the note",
+   "expected": {
+    "emitted_by": [
+     "js:player"
+    ],
+    "heard_by": [
+     "js:panel",
+     "js:queue",
+     "js:timeline"
+    ],
+    "via": [
+     "emit()"
+    ],
+    "named": true
+   },
+   "observed": {
+    "emitted_by": [
+     "js:player"
+    ],
+    "heard_by": [
+     "js:panel",
+     "js:queue",
+     "js:timeline"
+    ],
+    "via": [
+     "emit()"
+    ],
+    "named": true
+   }
+  },
+  {
+   "id": "fe:events.search",
+   "ok": true,
+   "method": "static",
+   "how": "who emits \"search\" (emit() or a store.js wrapper that emits it, called from the module) and who calls on(\"search\"), vs the note",
+   "expected": {
+    "emitted_by": [
+     "js:search"
+    ],
+    "heard_by": [
+     "js:list",
+     "js:map",
+     "js:search"
+    ],
+    "via": [
+     "setSearch()"
+    ],
+    "named": true
+   },
+   "observed": {
+    "emitted_by": [
+     "js:search"
+    ],
+    "heard_by": [
+     "js:list",
+     "js:map",
+     "js:search"
+    ],
+    "via": [
+     "setSearch()"
+    ],
+    "named": true
+   }
+  },
+  {
+   "id": "fe:events.select",
+   "ok": true,
+   "method": "static",
+   "how": "who emits \"select\" (emit() or a store.js wrapper that emits it, called from the module) and who calls on(\"select\"), vs the note",
+   "expected": {
+    "emitted_by": [
+     "js:app",
+     "js:list",
+     "js:map",
+     "js:panel",
+     "js:player",
+     "js:queue",
+     "js:rules",
+     "js:search",
+     "js:timeline"
+    ],
+    "heard_by": [
+     "js:list",
+     "js:map",
+     "js:panel",
+     "js:queue",
+     "js:timeline"
+    ],
+    "via": [
+     "reloadFamilies()",
+     "select()"
+    ],
+    "named": true
+   },
+   "observed": {
+    "emitted_by": [
+     "js:app",
+     "js:list",
+     "js:map",
+     "js:panel",
+     "js:player",
+     "js:queue",
+     "js:rules",
+     "js:search",
+     "js:timeline"
+    ],
+    "heard_by": [
+     "js:list",
+     "js:map",
+     "js:panel",
+     "js:queue",
+     "js:timeline"
+    ],
+    "via": [
+     "reloadFamilies()",
+     "select()"
+    ],
+    "named": true
+   }
+  },
+  {
+   "id": "fe:events.state",
+   "ok": true,
+   "method": "static",
+   "how": "who emits \"state\" (emit() or a store.js wrapper that emits it, called from the module) and who calls on(\"state\"), vs the note",
+   "expected": {
+    "emitted_by": [
+     "js:islands",
+     "js:search"
+    ],
+    "heard_by": [
+     "js:islands",
+     "js:search"
+    ],
+    "via": [
+     "saveState()"
+    ],
+    "named": true
+   },
+   "observed": {
+    "emitted_by": [
+     "js:islands",
+     "js:search"
+    ],
+    "heard_by": [
+     "js:islands",
+     "js:search"
+    ],
+    "via": [
+     "saveState()"
+    ],
+    "named": true
+   }
+  },
+  {
+   "id": "fe:events.view",
+   "ok": true,
+   "method": "static",
+   "how": "who emits \"view\" (emit() or a store.js wrapper that emits it, called from the module) and who calls on(\"view\"), vs the note",
+   "expected": {
+    "emitted_by": [
+     "js:app"
+    ],
+    "heard_by": [
+     "js:app",
+     "js:map",
+     "js:timeline"
+    ],
+    "via": [
+     "setView()"
+    ],
+    "named": true
+   },
+   "observed": {
+    "emitted_by": [
+     "js:app"
+    ],
+    "heard_by": [
+     "js:app",
+     "js:map",
+     "js:timeline"
+    ],
+    "via": [
+     "setView()"
+    ],
+    "named": true
+   }
+  },
+  {
+   "id": "fe:storage.local",
+   "ok": true,
+   "method": "static",
+   "how": "localStorage keys and the modules using them vs the localStorage node and its edges; no other browser storage",
+   "expected": {
+    "keys": [
+     "list"
+    ],
+    "modules": [
+     "js:list"
+    ],
+    "other": []
+   },
+   "observed": {
+    "keys": [
+     "list"
+    ],
+    "modules": [
+     "js:list"
+    ],
+    "other": []
+   }
+  },
+  {
+   "id": "fe:globals.window",
+   "ok": true,
+   "method": "static",
+   "how": "window.<name> = set in one module and called elsewhere, vs the call edges labelled with it",
+   "expected": [
+    "js:queue->js:app:window.showTab()",
+    "js:search->js:app:window.showTab()"
+   ],
+   "observed": [
+    "js:queue->js:app:window.showTab()",
+    "js:search->js:app:window.showTab()"
+   ]
+  },
+  {
+   "id": "fe:globals.d3",
+   "ok": true,
+   "method": "static",
+   "how": "modules that use the global d3 (from the classic <script>) vs edges to web:vendor/d3",
+   "expected": [
+    "js:map"
+   ],
+   "observed": [
+    "js:map"
+   ]
+  },
+  {
+   "id": "fe:audio.static",
+   "ok": true,
+   "method": "static",
+   "how": "Web Audio in web/*.js: one AudioContext (player.js), compressor, gain ramps, a media source per element in player.js and map.js, stereo panner on the hover voices, hover bus shared through player.audio(); edges from those modules",
+   "expected": {
+    "contexts": [
+     "player"
+    ],
+    "compressor": true,
+    "ramps": true,
+    "panner": true,
+    "hover_bus_from_player": true,
+    "media_sources": [
+     "map",
+     "player"
+    ],
+    "src_fragment": {
+     "map": true,
+     "player": false
+    },
+    "edges": [
+     "js:map",
+     "js:player"
+    ]
+   },
+   "observed": {
+    "contexts": [
+     "player"
+    ],
+    "compressor": true,
+    "ramps": true,
+    "panner": true,
+    "hover_bus_from_player": true,
+    "media_sources": [
+     "map",
+     "player"
+    ],
+    "src_fragment": {
+     "map": true,
+     "player": false
+    },
+    "edges": [
+     "js:map",
+     "js:player"
+    ]
+   }
+  },
+  {
+   "id": "fe:store.save-debounce",
+   "ok": true,
+   "method": "static",
+   "how": "saveState() in store.js: PUT /api/state from a timer, debounced",
+   "expected": true,
+   "observed": true
+  },
+  {
+   "id": "fe:evidence.anchors",
+   "ok": true,
+   "method": "static",
+   "how": "every evidence anchor in frontend.json occurs exactly once in its file",
+   "expected": [],
+   "observed": []
+  },
+  {
+   "id": "fe:evidence.present",
+   "ok": true,
+   "method": "static",
+   "how": "every node (except groups and notes), edge and finding has evidence",
+   "expected": [],
+   "observed": []
+  },
+  {
+   "id": "fe:model.findings-schema",
+   "ok": true,
+   "method": "static",
+   "how": "every finding is finding:<name>, on the findings page only, with an area the contract names",
+   "expected": [],
+   "observed": []
+  },
+  {
+   "id": "fe:sandbox.up",
+   "ok": true,
+   "method": "runtime",
+   "how": "tools/arch/sandbox.py up: a loopback server on its own port, on copies of data/ and a fixture vault inside its work folder",
+   "expected": {
+    "host": "127.0.0.1",
+    "not_user_port": true,
+    "data_in_work": true,
+    "vault_in_work": true,
+    "not_real_data": true
+   },
+   "observed": {
+    "host": "127.0.0.1",
+    "not_user_port": true,
+    "data_in_work": true,
+    "vault_in_work": true,
+    "not_real_data": true
+   }
+  },
+  {
+   "id": "fe:flow.load.document",
+   "ok": true,
+   "method": "runtime",
+   "how": "first request of the load: GET / → index.html",
+   "expected": {
+    "target": "web:index.html",
+    "status": 200,
+    "mime": "text/html"
+   },
+   "observed": {
+    "target": "web:index.html",
+    "status": 200,
+    "mime": "text/html"
+   }
+  },
+  {
+   "id": "fe:flow.load.static",
+   "ok": true,
+   "method": "runtime",
+   "how": "requests the HTML parser makes: the stylesheets, vendored d3 and app.js, all 200",
+   "expected": {
+    "targets": [
+     "js:app",
+     "web:css",
+     "web:vendor/d3"
+    ],
+    "css": [
+     "map.css",
+     "panels.css",
+     "style.css",
+     "timeline.css"
+    ],
+    "ok": true
+   },
+   "observed": {
+    "targets": [
+     "js:app",
+     "web:css",
+     "web:vendor/d3"
+    ],
+    "css": [
+     "map.css",
+     "panels.css",
+     "style.css",
+     "timeline.css"
+    ],
+    "ok": true
+   }
+  },
+  {
+   "id": "fe:flow.load.modules",
+   "ok": true,
+   "method": "runtime",
+   "how": "every web/*.js fetched exactly once (200), each by a module that statically imports it",
+   "expected": {
+    "modules": [
+     "js:app",
+     "js:islands",
+     "js:lib",
+     "js:list",
+     "js:map",
+     "js:panel",
+     "js:player",
+     "js:queue",
+     "js:rules",
+     "js:search",
+     "js:store",
+     "js:timeline"
+    ],
+    "once": true,
+    "ok": true,
+    "wrong_importer": []
+   },
+   "observed": {
+    "modules": [
+     "js:app",
+     "js:islands",
+     "js:lib",
+     "js:list",
+     "js:map",
+     "js:panel",
+     "js:player",
+     "js:queue",
+     "js:rules",
+     "js:search",
+     "js:store",
+     "js:timeline"
+    ],
+    "once": true,
+    "ok": true,
+    "wrong_importer": []
+   }
+  },
+  {
+   "id": "fe:flow.load.order",
+   "ok": true,
+   "method": "runtime",
+   "how": "the whole module graph is loaded before the first API call is sent",
+   "expected": true,
+   "observed": true
+  },
+  {
+   "id": "fe:flow.load.api",
+   "ok": true,
+   "method": "runtime",
+   "how": "API calls of the load and the module that made each (initiator stack): loadAll() in store.js, then queue.js's and rules.js's init()",
+   "expected": {
+    "store": [
+     "api:GET /api/families",
+     "api:GET /api/files",
+     "api:GET /api/map",
+     "api:GET /api/shoeboxes",
+     "api:GET /api/state"
+    ],
+    "queue": [
+     "api:GET /api/queue"
+    ],
+    "rules": [
+     "api:GET /api/rules"
+    ],
+    "all_200": true
+   },
+   "observed": {
+    "store": [
+     "api:GET /api/families",
+     "api:GET /api/files",
+     "api:GET /api/map",
+     "api:GET /api/shoeboxes",
+     "api:GET /api/state"
+    ],
+    "queue": [
+     "api:GET /api/queue"
+    ],
+    "rules": [
+     "api:GET /api/rules"
+    ],
+    "all_200": true
+   }
+  },
+  {
+   "id": "fe:flow.load.no-writes",
+   "ok": true,
+   "method": "runtime",
+   "how": "the load sends no POST/PUT and leaves decisions.json and state.json byte-identical",
+   "expected": {
+    "writes": 0,
+    "decisions": "b6748dd13af05f45460ce53cbba3c769feb1597e8828641a4643c35071eeac16",
+    "state": null
+   },
+   "observed": {
+    "writes": 0,
+    "decisions": "b6748dd13af05f45460ce53cbba3c769feb1597e8828641a4643c35071eeac16",
+    "state": null
+   }
+  },
+  {
+   "id": "fe:flow.play.click",
+   "ok": true,
+   "method": "runtime",
+   "how": "a click on a dot selects its family and focuses the file (store.ui)",
+   "expected": {
+    "selected": "669c3aa64b",
+    "focus": "029551f65a"
+   },
+   "observed": {
+    "selected": "669c3aa64b",
+    "focus": "029551f65a"
+   }
+  },
+  {
+   "id": "fe:flow.play.peaks",
+   "ok": true,
+   "method": "runtime",
+   "how": "GET /api/peaks/<id> for the clicked file from player.js (map.js → player.play → show), and the panel's own peaks for the family's versions from panel.js",
+   "expected": {
+    "player": [
+     "029551f65a"
+    ],
+    "panel_subset_of_family": true,
+    "panel_has_clicked": true,
+    "all_200": true
+   },
+   "observed": {
+    "player": [
+     "029551f65a"
+    ],
+    "panel_subset_of_family": true,
+    "panel_has_clicked": true,
+    "all_200": true
+   }
+  },
+  {
+   "id": "fe:flow.play.audio-range",
+   "ok": true,
+   "method": "runtime",
+   "how": "the <audio> element's requests for /api/audio/<id>: ranged (Range header), answered 206 with Content-Range; the first from byte 0, then a seek to the busiest point",
+   "expected": {
+    "media": true,
+    "all_206": true,
+    "content_range": true,
+    "first_from_0": true,
+    "then_seek": true,
+    "file": "029551f65a"
+   },
+   "observed": {
+    "media": true,
+    "all_206": true,
+    "content_range": true,
+    "first_from_0": true,
+    "then_seek": true,
+    "file": "029551f65a"
+   }
+  },
+  {
+   "id": "fe:flow.play.t7-file",
+   "ok": true,
+   "method": "runtime",
+   "how": "the 206's Content-Range total equals the size of the bounce on the T7 (stat only): the server streams the original",
+   "expected": 18473936,
+   "observed": 18473936
+  },
+  {
+   "id": "fe:flow.play.playing",
+   "ok": true,
+   "method": "runtime",
+   "how": "player.current() after the click: this file, playing, position advancing",
+   "expected": {
+    "id": "029551f65a",
+    "playing": true,
+    "advancing": true
+   },
+   "observed": {
+    "id": "029551f65a",
+    "playing": true,
+    "advancing": true
+   }
+  },
+  {
+   "id": "fe:flow.play.webaudio",
+   "ok": true,
+   "method": "runtime",
+   "how": "player.debug(): AudioContext running, the deck's audio elements, the playing one's src is /api/audio/<id> and its gain is up",
+   "expected": {
+    "ctx": "running",
+    "elements": 2,
+    "src": true,
+    "gain_up": true
+   },
+   "observed": {
+    "ctx": "running",
+    "elements": 2,
+    "src": true,
+    "gain_up": true
+   }
+  },
+  {
+   "id": "fe:finding.peaks-twice",
+   "ok": true,
+   "method": "runtime",
+   "how": "recorded traffic of one click on a dot: every GET /api/peaks/<id> for the clicked bounce, and the module that sent each",
+   "expected": {
+    "from": [
+     "js:panel",
+     "js:player"
+    ],
+    "requests": 2
+   },
+   "observed": {
+    "from": [
+     "js:panel",
+     "js:player"
+    ],
+    "requests": 2
+   }
+  },
+  {
+   "id": "fe:flow.play.crossfade",
+   "ok": true,
+   "method": "runtime",
+   "how": "player.debug() sampled every ~15 ms after ▶ on another version: both audio elements play at once while the old gain ramps down, then the old one pauses",
+   "expected": {
+    "overlap": true,
+    "old_ramped": true,
+    "end": {
+     "old": {
+      "paused": true,
+      "gain0": true
+     },
+     "new": {
+      "playing": true,
+      "gain_up": true
+     }
+    }
+   },
+   "observed": {
+    "overlap": true,
+    "old_ramped": true,
+    "end": {
+     "old": {
+      "paused": true,
+      "gain0": true
+     },
+     "new": {
+      "playing": true,
+      "gain_up": true
+     }
+    }
+   }
+  },
+  {
+   "id": "fe:flow.search.status",
+   "ok": true,
+   "method": "runtime",
+   "how": "each search: one GET /api/search/status from search.js, sent before the POST",
+   "expected": [
+    {
+     "status_calls": 1,
+     "from_search": true,
+     "before_post": true
+    },
+    {
+     "status_calls": 1,
+     "from_search": true,
+     "before_post": true
+    },
+    {
+     "status_calls": 1,
+     "from_search": true,
+     "before_post": true
+    }
+   ],
+   "observed": [
+    {
+     "status_calls": 1,
+     "from_search": true,
+     "before_post": true
+    },
+    {
+     "status_calls": 1,
+     "from_search": true,
+     "before_post": true
+    },
+    {
+     "status_calls": 1,
+     "from_search": true,
+     "before_post": true
+    }
+   ]
+  },
+  {
+   "id": "fe:flow.search.no-polling",
+   "ok": true,
+   "method": "runtime",
+   "how": "while a search runs the page does not poll: no request in the segment besides status, the search and its results' follow-ups",
+   "expected": [],
+   "observed": []
+  },
+  {
+   "id": "fe:flow.search.post",
+   "ok": true,
+   "method": "runtime",
+   "how": "POST /api/search from search.js: body {q, pins, unpins, k}, q as typed, k fixed; answered 200",
+   "expected": {
+    "keys": [
+     "k",
+     "pins",
+     "q",
+     "unpins"
+    ],
+    "q": true,
+    "k": 40,
+    "from_search": true,
+    "status": [
+     200,
+     200,
+     200
+    ]
+   },
+   "observed": {
+    "keys": [
+     "k",
+     "pins",
+     "q",
+     "unpins"
+    ],
+    "q": true,
+    "k": 40,
+    "from_search": true,
+    "status": [
+     200,
+     200,
+     200
+    ]
+   }
+  },
+  {
+   "id": "fe:flow.search.cold",
+   "ok": true,
+   "method": "runtime",
+   "how": "before the first new words the CLAP helper is idle with no process; after it, ready, one clap_helper.py child of the server; the page said it was waking it",
+   "expected": {
+    "before": "idle",
+    "after": "ready",
+    "processes": [
+     0,
+     1
+    ],
+    "waking_message": true
+   },
+   "observed": {
+    "before": "idle",
+    "after": "ready",
+    "processes": [
+     0,
+     1
+    ],
+    "waking_message": true
+   }
+  },
+  {
+   "id": "fe:flow.search.warm",
+   "ok": true,
+   "method": "runtime",
+   "how": "browser-seen latency: cold (helper starts) > warm (helper up, new words) and > cached (words already embedded)",
+   "expected": {
+    "cold_slowest": true
+   },
+   "observed": {
+    "cold_slowest": true
+   }
+  },
+  {
+   "id": "fe:flow.search.text-cache",
+   "ok": true,
+   "method": "runtime",
+   "how": "data/clap/text_cache.<model>.json in the sandbox gains exactly the two new queries' keys",
+   "expected": {
+    "added": 2,
+    "has_q1": true,
+    "has_q2": true
+   },
+   "observed": {
+    "added": 2,
+    "has_q1": true,
+    "has_q2": true
+   }
+  },
+  {
+   "id": "fe:flow.search.render",
+   "ok": true,
+   "method": "runtime",
+   "how": "setSearch(): store.ui.search holds k results, #m-results lists them grouped, the song list shows a lit count",
+   "expected": {
+    "n": 40,
+    "rows": true,
+    "lit": true
+   },
+   "observed": {
+    "n": 40,
+    "rows": true,
+    "lit": true
+   }
+  },
+  {
+   "id": "fe:flow.decide.queue",
+   "ok": true,
+   "method": "runtime",
+   "how": "Q opens the tab: GET /api/queue from queue.js (its tab observer), 200",
+   "expected": {
+    "from_queue": true,
+    "status": 200
+   },
+   "observed": {
+    "from_queue": true,
+    "status": 200
+   }
+  },
+  {
+   "id": "fe:flow.decide.post",
+   "ok": true,
+   "method": "runtime",
+   "how": "Y: POST /api/decide from queue.js through panel.js's post(), body {pairs: [[a, b]], verdict: confirm} with the pair's file ids, 200",
+   "expected": {
+    "pairs": [
+     [
+      "2288c8b70f",
+      "5654872f17"
+     ]
+    ],
+    "verdict": "confirm",
+    "stack": [
+     "js:panel",
+     "js:queue"
+    ],
+    "status": 200
+   },
+   "observed": {
+    "pairs": [
+     [
+      "2288c8b70f",
+      "5654872f17"
+     ]
+    ],
+    "verdict": "confirm",
+    "stack": [
+     "js:panel",
+     "js:queue"
+    ],
+    "status": 200
+   }
+  },
+  {
+   "id": "fe:flow.decide.file",
+   "ok": true,
+   "method": "runtime",
+   "how": "decisions.json in the sandbox: exactly one change, links[a|b] = confirm (pair sorted)",
+   "expected": {
+    "links_changed": [
+     "2288c8b70f|5654872f17"
+    ],
+    "value": "confirm",
+    "was": null,
+    "other_sections_changed": []
+   },
+   "observed": {
+    "links_changed": [
+     "2288c8b70f|5654872f17"
+    ],
+    "value": "confirm",
+    "was": null,
+    "other_sections_changed": []
+   }
+  },
+  {
+   "id": "fe:flow.decide.refetch",
+   "ok": true,
+   "method": "runtime",
+   "how": "after the POST answers: reloadFamilies() in store.js GETs /api/families; its families event makes queue.js GET /api/queue and rules.js GET /api/rules",
+   "expected": {
+    "families": {
+     "from": "js:store",
+     "after_post": true
+    },
+    "queue": {
+     "from": "js:queue",
+     "after_post": true
+    },
+    "rules": {
+     "from": "js:rules",
+     "after_post": true
+    }
+   },
+   "observed": {
+    "families": {
+     "from": "js:store",
+     "after_post": true
+    },
+    "queue": {
+     "from": "js:queue",
+     "after_post": true
+    },
+    "rules": {
+     "from": "js:rules",
+     "after_post": true
+    }
+   }
+  },
+  {
+   "id": "fe:flow.decide.merged",
+   "ok": true,
+   "method": "runtime",
+   "how": "families recomputed: the two files' families were different and are now one; songs (stats.pieces) down by one; the pair left the queue",
+   "expected": {
+    "before_same": false,
+    "after_same": true,
+    "pieces": 155,
+    "still_queued": false
+   },
+   "observed": {
+    "before_same": false,
+    "after_same": true,
+    "pieces": 155,
+    "still_queued": false
+   }
+  },
+  {
+   "id": "fe:flow.state.put",
+   "ok": true,
+   "method": "runtime",
+   "how": "each change (save a search, make an island, delete it) sends exactly one PUT /api/state from store.js's saveState() timer, body the whole {islands, searches}, 200",
+   "expected": [
+    {
+     "puts": 1,
+     "from_store": true,
+     "status": 200,
+     "keys": [
+      "islands",
+      "searches"
+     ]
+    },
+    {
+     "puts": 1,
+     "from_store": true,
+     "status": 200,
+     "keys": [
+      "islands",
+      "searches"
+     ]
+    },
+    {
+     "puts": 1,
+     "from_store": true,
+     "status": 200,
+     "keys": [
+      "islands",
+      "searches"
+     ]
+    }
+   ],
+   "observed": [
+    {
+     "puts": 1,
+     "from_store": true,
+     "status": 200,
+     "keys": [
+      "islands",
+      "searches"
+     ]
+    },
+    {
+     "puts": 1,
+     "from_store": true,
+     "status": 200,
+     "keys": [
+      "islands",
+      "searches"
+     ]
+    },
+    {
+     "puts": 1,
+     "from_store": true,
+     "status": 200,
+     "keys": [
+      "islands",
+      "searches"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fe:flow.state.file",
+   "ok": true,
+   "method": "runtime",
+   "how": "state.json in the sandbox equals each PUT's body (the server replaces the file whole): searches +1, islands +1 with the looped dots, then islands back",
+   "expected": {
+    "search_added": 1,
+    "island_added": 1,
+    "island_members": true,
+    "island_removed": true,
+    "equals_body": [
+     true,
+     true,
+     true
+    ]
+   },
+   "observed": {
+    "search_added": 1,
+    "island_added": 1,
+    "island_members": true,
+    "island_removed": true,
+    "equals_body": [
+     true,
+     true,
+     true
+    ]
+   }
+  },
+  {
+   "id": "fe:finding.state-delete",
+   "ok": true,
+   "method": "runtime",
+   "how": "one click on × for an island, then for a saved search, with a probe counting inputs, sheets and dialogs: PUT /api/state follows with nothing in between, and state.json has one fewer of each",
+   "expected": {
+    "island": {
+     "inputs": 1,
+     "sheets": 0,
+     "dialogs": 0,
+     "writes": [
+      "api:PUT /api/state"
+     ],
+     "ok": true
+    },
+    "search": {
+     "inputs": 1,
+     "sheets": 0,
+     "dialogs": 0,
+     "writes": [
+      "api:PUT /api/state"
+     ],
+     "ok": true
+    },
+    "islands": -1,
+    "searches": -1
+   },
+   "observed": {
+    "island": {
+     "inputs": 1,
+     "sheets": 0,
+     "dialogs": 0,
+     "writes": [
+      "api:PUT /api/state"
+     ],
+     "ok": true
+    },
+    "search": {
+     "inputs": 1,
+     "sheets": 0,
+     "dialogs": 0,
+     "writes": [
+      "api:PUT /api/state"
+     ],
+     "ok": true
+    },
+    "islands": -1,
+    "searches": -1
+   }
+  },
+  {
+   "id": "fe:flow.adopt.select",
+   "ok": true,
+   "method": "runtime",
+   "how": "picking the song in the list: only GET /api/peaks/<id> from panel.js, each for a file of that family",
+   "expected": {
+    "all_peaks_from_panel": true,
+    "in_family": true,
+    "some": true
+   },
+   "observed": {
+    "all_peaks_from_panel": true,
+    "in_family": true,
+    "some": true
+   }
+  },
+  {
+   "id": "fe:flow.adopt.preview-no-write",
+   "ok": true,
+   "method": "runtime",
+   "how": "after the sheet opened and the title was edited (two previews): fixture vault, shoebox CLI state and decisions.json byte-identical (sha256 of every file)",
+   "expected": {
+    "vault": [],
+    "shoebox_state": [],
+    "decisions": true
+   },
+   "observed": {
+    "vault": [],
+    "shoebox_state": [],
+    "decisions": true
+   }
+  },
+  {
+   "id": "fe:flow.adopt.preview",
+   "ok": true,
+   "method": "runtime",
+   "how": "POST /api/adopt-preview from panel.js when the sheet opens and again after a title edit; body {title, date, projects, versions, stems, star} with the family's file ids; 200",
+   "expected": {
+    "n": 2,
+    "from_panel": true,
+    "keys": [
+     "date",
+     "projects",
+     "star",
+     "stems",
+     "title",
+     "versions"
+    ],
+    "versions_in_family": true,
+    "status": true
+   },
+   "observed": {
+    "n": 2,
+    "from_panel": true,
+    "keys": [
+     "date",
+     "projects",
+     "star",
+     "stems",
+     "title",
+     "versions"
+    ],
+    "versions_in_family": true,
+    "status": true
+   }
+  },
+  {
+   "id": "fe:flow.adopt.confirm-step",
+   "ok": true,
+   "method": "runtime",
+   "how": "nothing that writes (shoeboxes/new, append, adopted, title) is sent before Write to vault is pressed",
+   "expected": [],
+   "observed": []
+  },
+  {
+   "id": "fe:flow.adopt.write",
+   "ok": true,
+   "method": "runtime",
+   "how": "Write to vault, from panel.js in this order: adopt-preview (fresh), shoeboxes/new, one append per previewed line (to the new box), adopted, title; all 200",
+   "expected": {
+    "order": [
+     "api:POST /api/adopt-preview",
+     "api:POST /api/shoeboxes/new",
+     "api:POST /api/shoeboxes/<box>/append",
+     "api:POST /api/adopted",
+     "api:POST /api/title"
+    ],
+    "appends": 2,
+    "to_new_box": true,
+    "from_panel": true,
+    "all_200": true
+   },
+   "observed": {
+    "order": [
+     "api:POST /api/adopt-preview",
+     "api:POST /api/shoeboxes/new",
+     "api:POST /api/shoeboxes/<box>/append",
+     "api:POST /api/adopted",
+     "api:POST /api/title"
+    ],
+    "appends": 2,
+    "to_new_box": true,
+    "from_panel": true,
+    "all_200": true
+   }
+  },
+  {
+   "id": "fe:flow.adopt.vault",
+   "ok": true,
+   "method": "runtime",
+   "how": "the vault after Write: one new box (its lid), LOG.md appended by the shoebox CLI, every previewed line in the lid, the fixture box untouched",
+   "expected": {
+    "new_boxes": 1,
+    "changed": [
+     "LOG.md",
+     "Shoeboxes/<new box>/",
+     "Shoeboxes/<new box>/<new box>.md"
+    ],
+    "lines_in_lid": true,
+    "fixture_untouched": true
+   },
+   "observed": {
+    "new_boxes": 1,
+    "changed": [
+     "LOG.md",
+     "Shoeboxes/<new box>/",
+     "Shoeboxes/<new box>/<new box>.md"
+    ],
+    "lines_in_lid": true,
+    "fixture_untouched": true
+   }
+  },
+  {
+   "id": "fe:flow.adopt.decisions",
+   "ok": true,
+   "method": "runtime",
+   "how": "decisions.json after Write: adopted[family] names the new box, titles[family] the typed title",
+   "expected": {
+    "adopted": true,
+    "title": "fe verify box"
+   },
+   "observed": {
+    "adopted": true,
+    "title": "fe verify box"
+   }
+  },
+  {
+   "id": "fe:flow.adopt.reload",
+   "ok": true,
+   "method": "runtime",
+   "how": "then store.js reloads: GET /api/families (reloadFamilies) and GET /api/shoeboxes (reloadBoxes), after /api/adopted answered",
+   "expected": {
+    "families": true,
+    "shoeboxes": true
+   },
+   "observed": {
+    "families": true,
+    "shoeboxes": true
+   }
+  },
+  {
+   "id": "fe:flow.drop",
+   "ok": true,
+   "method": "runtime",
+   "how": "drag a dot onto a lighthouse: a sheet shows the line (vault untouched while it is open); append line → POST /api/shoeboxes/<box>/drop from map.js {file_id, why}; the lid gains exactly that line under In the box; then GET /api/shoeboxes",
+   "expected": {
+    "untouched_while_open": true,
+    "from_map": true,
+    "body": {
+     "file_id": "029551f65a",
+     "why": "<str>"
+    },
+    "status": 200,
+    "lines_added": 1,
+    "section": "## In the box",
+    "same_as_shown": true,
+    "changed": [
+     "Shoeboxes/<fixture box>/<fixture box>.md"
+    ],
+    "reload": true
+   },
+   "observed": {
+    "untouched_while_open": true,
+    "from_map": true,
+    "body": {
+     "file_id": "029551f65a",
+     "why": "<str>"
+    },
+    "status": 200,
+    "lines_added": 1,
+    "section": "## In the box",
+    "same_as_shown": true,
+    "changed": [
+     "Shoeboxes/<fixture box>/<fixture box>.md"
+    ],
+    "reload": true
+   }
+  },
+  {
+   "id": "fe:finding.drop-line-twice",
+   "ok": true,
+   "method": "runtime",
+   "how": "the drop sheet shows its line without asking the server (no request but hover audio while it opens), the POST carries no line, and the lid still gains the line: the browser (map.js) and the server (vault.py) each build it. They matched for this bounce",
+   "expected": {
+    "requests_for_sheet": 0,
+    "line_shown": true,
+    "body_keys": [
+     "file_id",
+     "why"
+    ],
+    "lid_gained_line": true,
+    "same": true
+   },
+   "observed": {
+    "requests_for_sheet": 0,
+    "line_shown": true,
+    "body_keys": [
+     "file_id",
+     "why"
+    ],
+    "lid_gained_line": true,
+    "same": true
+   }
+  },
+  {
+   "id": "fe:finding.rule-add-double-get",
+   "ok": true,
+   "method": "runtime",
+   "how": "recorded traffic of adding one title rule: one POST /api/rules, then GET /api/rules once from the families event (store.js on the stack) and once more from add() itself",
+   "expected": {
+    "posts": 1,
+    "gets": 2,
+    "through_event": 1,
+    "direct": 1
+   },
+   "observed": {
+    "posts": 1,
+    "gets": 2,
+    "through_event": 1,
+    "direct": 1
+   }
+  },
+  {
+   "id": "fe:finding.one-click-writes",
+   "ok": true,
+   "method": "runtime",
+   "how": "each done once with a probe counting trusted inputs, sheets and browser dialogs: one click or key, the POST, nothing in between, and decisions.json changed. Control: dragging a version out of its cluster (the same split) opens a sheet and sends nothing until it is answered",
+   "expected": {
+    "writes": {
+     "star": {
+      "inputs": 1,
+      "sheets": 0,
+      "dialogs": 0,
+      "writes": [
+       "api:POST /api/star"
+      ],
+      "ok": true
+     },
+     "confirm": {
+      "inputs": 1,
+      "sheets": 0,
+      "dialogs": 0,
+      "writes": [
+       "api:POST /api/decide"
+      ],
+      "ok": true
+     },
+     "reject": {
+      "inputs": 1,
+      "sheets": 0,
+      "dialogs": 0,
+      "writes": [
+       "api:POST /api/decide"
+      ],
+      "ok": true
+     },
+     "split": {
+      "inputs": 1,
+      "sheets": 0,
+      "dialogs": 0,
+      "writes": [
+       "api:POST /api/split"
+      ],
+      "ok": true
+     },
+     "queue-y": {
+      "inputs": 1,
+      "sheets": 0,
+      "dialogs": 0,
+      "writes": [
+       "api:POST /api/decide"
+      ],
+      "ok": true
+     },
+     "queue-n": {
+      "inputs": 1,
+      "sheets": 0,
+      "dialogs": 0,
+      "writes": [
+       "api:POST /api/decide"
+      ],
+      "ok": true
+     },
+     "queue-r": {
+      "inputs": 1,
+      "sheets": 0,
+      "dialogs": 0,
+      "writes": [
+       "api:POST /api/decide",
+       "api:POST /api/rules"
+      ],
+      "ok": true
+     },
+     "rule-delete": {
+      "inputs": 1,
+      "sheets": 0,
+      "dialogs": 0,
+      "writes": [
+       "api:POST /api/rules/delete"
+      ],
+      "ok": true
+     }
+    },
+    "saved": {
+     "star": true,
+     "confirm": true,
+     "reject": true,
+     "split": true,
+     "queue-y": true,
+     "queue-n": true,
+     "queue-r": true,
+     "rule-delete": true
+    },
+    "drag_split": {
+     "asks": true,
+     "writes": 0
+    }
+   },
+   "observed": {
+    "writes": {
+     "star": {
+      "inputs": 1,
+      "sheets": 0,
+      "dialogs": 0,
+      "writes": [
+       "api:POST /api/star"
+      ],
+      "ok": true
+     },
+     "confirm": {
+      "inputs": 1,
+      "sheets": 0,
+      "dialogs": 0,
+      "writes": [
+       "api:POST /api/decide"
+      ],
+      "ok": true
+     },
+     "reject": {
+      "inputs": 1,
+      "sheets": 0,
+      "dialogs": 0,
+      "writes": [
+       "api:POST /api/decide"
+      ],
+      "ok": true
+     },
+     "split": {
+      "inputs": 1,
+      "sheets": 0,
+      "dialogs": 0,
+      "writes": [
+       "api:POST /api/split"
+      ],
+      "ok": true
+     },
+     "queue-y": {
+      "inputs": 1,
+      "sheets": 0,
+      "dialogs": 0,
+      "writes": [
+       "api:POST /api/decide"
+      ],
+      "ok": true
+     },
+     "queue-n": {
+      "inputs": 1,
+      "sheets": 0,
+      "dialogs": 0,
+      "writes": [
+       "api:POST /api/decide"
+      ],
+      "ok": true
+     },
+     "queue-r": {
+      "inputs": 1,
+      "sheets": 0,
+      "dialogs": 0,
+      "writes": [
+       "api:POST /api/decide",
+       "api:POST /api/rules"
+      ],
+      "ok": true
+     },
+     "rule-delete": {
+      "inputs": 1,
+      "sheets": 0,
+      "dialogs": 0,
+      "writes": [
+       "api:POST /api/rules/delete"
+      ],
+      "ok": true
+     }
+    },
+    "saved": {
+     "star": true,
+     "confirm": true,
+     "reject": true,
+     "split": true,
+     "queue-y": true,
+     "queue-n": true,
+     "queue-r": true,
+     "rule-delete": true
+    },
+    "drag_split": {
+     "asks": true,
+     "writes": 0
+    }
+   }
+  },
+  {
+   "id": "fe:finding.adopt-unseen",
+   "ok": true,
+   "method": "runtime",
+   "how": "in the adopt sheet, type a new title and press Write to vault at once: the preview on screen at the click (read in a capture listener) has the old title, and the fixture vault gets a box with the new one, from that one click",
+   "expected": {
+    "preview_on_screen": true,
+    "new_title_on_screen": false,
+    "boxes_made": 1,
+    "box_has_new_title": true
+   },
+   "observed": {
+    "preview_on_screen": true,
+    "new_title_on_screen": false,
+    "boxes_made": 1,
+    "box_has_new_title": true
+   }
+  },
+  {
+   "id": "fe:finding.d3-global",
+   "ok": true,
+   "method": "runtime",
+   "how": "load the page in a separate browser with only the d3 script blocked, then again with it: map.js throws ReferenceError and nothing starts (no API call at all), then the same page starts (its expected errors are not counted in fe:runtime.console-clean)",
+   "expected": {
+    "blocked": {
+     "reference_error": true,
+     "api_calls": 0,
+     "started": false
+    },
+    "with_d3": {
+     "started": true
+    },
+    "imported_by": []
+   },
+   "observed": {
+    "blocked": {
+     "reference_error": true,
+     "api_calls": 0,
+     "started": false
+    },
+    "with_d3": {
+     "started": true
+    },
+    "imported_by": []
+   }
+  },
+  {
+   "id": "fe:finding.showtab-global",
+   "ok": true,
+   "method": "runtime",
+   "how": "in the same separate browser: Q (queue.js) switches tabs by calling window.showTab, which app.js sets; with that global removed, Q does nothing and reports nothing",
+   "expected": {
+    "calls": 1,
+    "tab": "tab-queue",
+    "without": {
+     "tab": "tab-families",
+     "errors": 0
+    }
+   },
+   "observed": {
+    "calls": 1,
+    "tab": "tab-queue",
+    "without": {
+     "tab": "tab-families",
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "fe:runtime.console-clean",
+   "ok": true,
+   "method": "runtime",
+   "how": "console errors and uncaught exceptions in the page during every flow (cdp b.errors)",
+   "expected": {},
+   "observed": {}
+  },
+  {
+   "id": "fe:runtime.explained",
+   "ok": true,
+   "method": "runtime",
+   "how": "every request the page made in the whole run (flows, finding probes and in between) maps to a model node and is explained by an edge (index.html, an import, or an http edge from a module on its initiator stack / with an <audio> element)",
+   "expected": [],
+   "observed": []
+  },
+  {
+   "id": "fe:finding.endpoints-unused",
+   "ok": true,
+   "method": "runtime",
+   "how": "endpoints lib.js has a helper for but no module calls (static), looked for in every request recorded in this run (all flows and probes): none was requested",
+   "expected": {
+    "static": [
+     "api:GET /api/files/<id>",
+     "api:GET /api/vault-file",
+     "api:POST /api/open-als/<id>"
+    ],
+    "requested": []
+   },
+   "observed": {
+    "static": [
+     "api:GET /api/files/<id>",
+     "api:GET /api/vault-file",
+     "api:POST /api/open-als/<id>"
+    ],
+    "requested": []
+   }
+  },
+  {
+   "id": "fe:flow.load.sequence",
+   "ok": true,
+   "method": "runtime",
+   "how": "the flow:load steps' requests vs the recorded segments: each step's requests seen from its module, in the drawn order, and nothing recorded that no step explains",
+   "expected": {
+    "problems": [],
+    "unexplained": []
+   },
+   "observed": {
+    "problems": [],
+    "unexplained": []
+   }
+  },
+  {
+   "id": "fe:flow.play.sequence",
+   "ok": true,
+   "method": "runtime",
+   "how": "the flow:play steps' requests vs the recorded segments: each step's requests seen from its module, in the drawn order, and nothing recorded that no step explains",
+   "expected": {
+    "problems": [],
+    "unexplained": []
+   },
+   "observed": {
+    "problems": [],
+    "unexplained": []
+   }
+  },
+  {
+   "id": "fe:flow.search.sequence",
+   "ok": true,
+   "method": "runtime",
+   "how": "the flow:search steps' requests vs the recorded segments: each step's requests seen from its module, in the drawn order, and nothing recorded that no step explains",
+   "expected": {
+    "problems": [],
+    "unexplained": []
+   },
+   "observed": {
+    "problems": [],
+    "unexplained": []
+   }
+  },
+  {
+   "id": "fe:flow.decide.sequence",
+   "ok": true,
+   "method": "runtime",
+   "how": "the flow:decide steps' requests vs the recorded segments: each step's requests seen from its module, in the drawn order, and nothing recorded that no step explains",
+   "expected": {
+    "problems": [],
+    "unexplained": []
+   },
+   "observed": {
+    "problems": [],
+    "unexplained": []
+   }
+  },
+  {
+   "id": "fe:flow.state.sequence",
+   "ok": true,
+   "method": "runtime",
+   "how": "the flow:state steps' requests vs the recorded segments: each step's requests seen from its module, in the drawn order, and nothing recorded that no step explains",
+   "expected": {
+    "problems": [],
+    "unexplained": []
+   },
+   "observed": {
+    "problems": [],
+    "unexplained": []
+   }
+  },
+  {
+   "id": "fe:flow.adopt.sequence",
+   "ok": true,
+   "method": "runtime",
+   "how": "the flow:adopt steps' requests vs the recorded segments: each step's requests seen from its module, in the drawn order, and nothing recorded that no step explains",
+   "expected": {
+    "problems": [],
+    "unexplained": []
+   },
+   "observed": {
+    "problems": [],
+    "unexplained": []
+   }
+  },
+  {
+   "id": "fe:sandbox.t7-unchanged",
+   "ok": true,
+   "method": "runtime",
+   "how": "tools/arch/sandbox.py down: every file under /Volumes/T7/01_bounced_audio has the same size and mtime as before the run",
+   "expected": {
+    "t7_unchanged": true,
+    "changed": []
+   },
+   "observed": {
+    "t7_unchanged": true,
+    "changed": []
+   }
+  },
+  {
+   "id": "fe:sandbox.down",
+   "ok": true,
+   "method": "runtime",
+   "how": "sandbox down stopped the server and the CLAP helper (no orphans) and removed its folder unless --keep",
+   "expected": {
+    "orphans": [],
+    "removed": true
+   },
+   "observed": {
+    "orphans": [],
+    "removed": true
+   }
+  },
+  {
+   "id": "fe:model.checks-known",
+   "ok": true,
+   "method": "static",
+   "how": "every check id named in frontend.json is one this verifier produced, or a be: check in results/backend.json (and it passed)",
+   "expected": {
+    "unknown": [],
+    "failing": []
+   },
+   "observed": {
+    "unknown": [],
+    "failing": []
+   }
+  },
+  {
+   "id": "fe:model.every-claim-checked",
+   "ok": true,
+   "method": "static",
+   "how": "every node (groups and notes aside), edge, finding and flow step lists at least one check",
+   "expected": [],
+   "observed": []
+  },
+  {
+   "id": "fe:model.no-typed-numbers",
+   "ok": true,
+   "method": "static",
+   "how": "the digit rule of tools/arch/build.py on every label, detail, title, trigger and reason; every placeholder is a measurement this run made",
+   "expected": {
+    "typed": [],
+    "unknown": []
+   },
+   "observed": {
+    "typed": [],
+    "unknown": []
+   }
+  },
+  {
+   "id": "fe:privacy.output",
+   "ok": true,
+   "method": "runtime",
+   "how": "the results and the model contain none of the sandbox's song titles, file names, folders, project names or box names (word match, ≥ 5 characters)",
+   "expected": {
+    "leaks": 0,
+    "scanned": true
+   },
+   "observed": {
+    "leaks": 0,
+    "scanned": true
+   }
+  }
+ ],
+ "measurements": {
+  "m:fe.html.stylesheets": {
+   "value": 4,
+   "unit": "stylesheets",
+   "how": "<link rel=stylesheet> tags in web/index.html"
+  },
+  "m:fe.d3.version": {
+   "value": "7.9.0",
+   "unit": "version",
+   "how": "banner of web/vendor/d3-7.9.0.min.js"
+  },
+  "m:fe.modules": {
+   "value": 12,
+   "unit": "modules",
+   "how": "web/*.js"
+  },
+  "m:fe.imports.static": {
+   "value": 39,
+   "unit": "imports",
+   "how": "static import statements in web/*.js"
+  },
+  "m:fe.imports.drawn": {
+   "value": 22,
+   "unit": "edges",
+   "how": "import edges drawn between js: modules (the rest are the two hubs)"
+  },
+  "m:fe.imports.cycle_modules": {
+   "value": 4,
+   "unit": "modules",
+   "how": "size of the import cycle (strongly connected component)"
+  },
+  "m:fe.imports.store_importers": {
+   "value": 10,
+   "unit": "modules",
+   "how": "modules that import store.js"
+  },
+  "m:fe.imports.lib_importers": {
+   "value": 7,
+   "unit": "modules",
+   "how": "modules that import lib.js"
+  },
+  "m:fe.endpoints.called": {
+   "value": 25,
+   "unit": "endpoints",
+   "how": "distinct method+path the front end calls (static)"
+  },
+  "m:fe.endpoints.unused": {
+   "value": 3,
+   "unit": "helpers",
+   "how": "lib.js helpers no module calls"
+  },
+  "m:fe.endpoints.http_edges": {
+   "value": 30,
+   "unit": "edges",
+   "how": "module → endpoint pairs"
+  },
+  "m:fe.events": {
+   "value": 11,
+   "unit": "events",
+   "how": "distinct event names on the store bus"
+  },
+  "m:fe.audio.deck_elements": {
+   "value": 2,
+   "unit": "count",
+   "how": "constant read from web/player.js"
+  },
+  "m:fe.audio.hover_voices": {
+   "value": 3,
+   "unit": "count",
+   "how": "constant read from web/map.js"
+  },
+  "m:fe.audio.play_fade_s": {
+   "value": 0.12,
+   "unit": "s",
+   "how": "constant read from web/player.js"
+  },
+  "m:fe.audio.line_clip_s": {
+   "value": 15,
+   "unit": "s",
+   "how": "constant read from web/player.js"
+  },
+  "m:fe.audio.line_fade_s": {
+   "value": 1.5,
+   "unit": "s",
+   "how": "constant read from web/player.js"
+  },
+  "m:fe.audio.listen_radius_px": {
+   "value": 120,
+   "unit": "px",
+   "how": "constant read from web/map.js"
+  },
+  "m:fe.state.save_debounce_ms": {
+   "value": 250,
+   "unit": "ms",
+   "how": "setTimeout delay in saveState(), web/store.js"
+  },
+  "m:fe.adopt.preview_debounce_ms": {
+   "value": 200,
+   "unit": "ms",
+   "how": "setTimeout delay before the adopt sheet previews a title edit, web/panel.js"
+  },
+  "m:fe.sandbox.shoebox_cli": {
+   "value": "real",
+   "unit": "mode",
+   "how": "tools/arch/sandbox.py up: the real `shoebox` CLI if it writes only under the fixture vault and SHOEBOX_STATE, else a stub"
+  },
+  "m:fe.load.requests": {
+   "value": 25,
+   "unit": "requests",
+   "how": "everything the browser fetched during the load (CDP Network)"
+  },
+  "m:fe.load.modules": {
+   "value": 12,
+   "unit": "modules",
+   "how": "module scripts fetched during the load"
+  },
+  "m:fe.load.api_calls": {
+   "value": 7,
+   "unit": "requests",
+   "how": "API calls during the load"
+  },
+  "m:fe.load.total_ms": {
+   "value": 257,
+   "unit": "ms",
+   "how": "GET / sent → last load API call finished, as the browser saw it"
+  },
+  "m:fe.load.api_ms": {
+   "value": 192,
+   "unit": "ms",
+   "how": "first load API call sent → last finished"
+  },
+  "m:fe.load.families_ms": {
+   "value": 28,
+   "unit": "ms",
+   "how": "GET /api/families during the load, sent → finished (browser)"
+  },
+  "m:fe.load.files_ms": {
+   "value": 20,
+   "unit": "ms",
+   "how": "GET /api/files during the load, sent → finished (browser)"
+  },
+  "m:fe.load.kb": {
+   "value": 1282,
+   "unit": "KiB",
+   "how": "bytes on the wire for the whole load"
+  },
+  "m:fe.play.audio_status": {
+   "value": 206,
+   "unit": "HTTP status",
+   "how": "status of the <audio> element's requests"
+  },
+  "m:fe.play.audio_requests": {
+   "value": 2,
+   "unit": "requests",
+   "how": "ranged audio requests after one click (start, then seek)"
+  },
+  "m:fe.play.panel_peaks": {
+   "value": 8,
+   "unit": "requests",
+   "how": "peaks requests panel.js makes when the click selects the family"
+  },
+  "m:fe.play.first_byte_ms": {
+   "value": 11,
+   "unit": "ms",
+   "how": "first request after the click sent → first audio response headers"
+  },
+  "m:fe.play.peaks_ms": {
+   "value": 1,
+   "unit": "ms",
+   "how": "GET /api/peaks/<id> from player.js, sent → finished"
+  },
+  "m:fe.finding.peaks_per_click": {
+   "value": 2,
+   "unit": "requests",
+   "how": "GET /api/peaks/<id> for the clicked bounce after one click"
+  },
+  "m:fe.play.xfade_polls": {
+   "value": 84,
+   "unit": "polls",
+   "how": "player.debug() readings taken during the crossfade"
+  },
+  "m:fe.search.k": {
+   "value": 40,
+   "unit": "results",
+   "how": "k in the POST /api/search body"
+  },
+  "m:fe.search.cold_ms": {
+   "value": 1847,
+   "unit": "ms",
+   "how": "POST /api/search with new words and the helper idle, sent → finished (browser)"
+  },
+  "m:fe.search.warm_ms": {
+   "value": 25,
+   "unit": "ms",
+   "how": "POST /api/search with new words, helper running (browser)"
+  },
+  "m:fe.search.cached_ms": {
+   "value": 15,
+   "unit": "ms",
+   "how": "POST /api/search with words already in the text cache (browser)"
+  },
+  "m:fe.search.status_ms": {
+   "value": 1,
+   "unit": "ms",
+   "how": "GET /api/search/status before the cold search (browser)"
+  },
+  "m:fe.decide.post_ms": {
+   "value": 3,
+   "unit": "ms",
+   "how": "POST /api/decide, sent → finished (browser)"
+  },
+  "m:fe.decide.families_ms": {
+   "value": 22,
+   "unit": "ms",
+   "how": "GET /api/families after the decision (browser)"
+  },
+  "m:fe.decide.roundtrip_ms": {
+   "value": 127,
+   "unit": "ms",
+   "how": "POST /api/decide sent → last refetch finished"
+  },
+  "m:fe.decide.pieces_before": {
+   "value": 156,
+   "unit": "songs",
+   "how": "store.stats.pieces before Y"
+  },
+  "m:fe.decide.pieces_after": {
+   "value": 155,
+   "unit": "songs",
+   "how": "store.stats.pieces after the refetch"
+  },
+  "m:fe.state.put_ms": {
+   "value": 3,
+   "unit": "ms",
+   "how": "PUT /api/state, sent → finished (browser)"
+  },
+  "m:fe.state.island_members": {
+   "value": 3,
+   "unit": "bounces",
+   "how": "files in the island made by the loop"
+  },
+  "m:fe.adopt.previews": {
+   "value": 2,
+   "unit": "requests",
+   "how": "POST /api/adopt-preview before Write (open + one title edit)"
+  },
+  "m:fe.adopt.appends": {
+   "value": 2,
+   "unit": "requests",
+   "how": "POST /api/shoeboxes/<box>/append on Write"
+  },
+  "m:fe.adopt.write_ms": {
+   "value": 169,
+   "unit": "ms",
+   "how": "Write to vault: first request sent → last finished"
+  },
+  "m:fe.adopt.new_ms": {
+   "value": 51,
+   "unit": "ms",
+   "how": "POST /api/shoeboxes/new (runs the shoebox CLI), browser-seen"
+  },
+  "m:fe.adopt.cli_state_files": {
+   "value": 1,
+   "unit": "files",
+   "how": "files the shoebox CLI changed in SHOEBOX_STATE"
+  },
+  "m:fe.finding.rule_add_gets": {
+   "value": 2,
+   "unit": "requests",
+   "how": "GET /api/rules after adding one rule"
+  },
+  "m:fe.finding.one_click_writes": {
+   "value": 8,
+   "unit": "actions",
+   "how": "ways to write decisions.json with one click or key and no confirm, each tried in the run"
+  },
+  "m:fe.console_errors": {
+   "value": 0,
+   "unit": "errors",
+   "how": "console errors + exceptions over the whole run"
+  },
+  "m:fe.requests": {
+   "value": 126,
+   "unit": "requests",
+   "how": "every request the page made over the whole run (flows and finding probes)"
+  },
+  "m:fe.t7.files_checked": {
+   "value": 428,
+   "unit": "files",
+   "how": "files compared by sandbox down"
+  },
+  "m:fe.run_s": {
+   "value": 42.9,
+   "unit": "s",
+   "how": "wall time of this verifier run"
+  },
+  "m:fe.privacy.strings": {
+   "value": 1205,
+   "unit": "strings",
+   "how": "private strings the output was scanned for"
+  }
+ },
+ "_traffic": {
+  "load": [
+   {
+    "target": "web:index.html",
+    "method": "GET",
+    "status": 200,
+    "type": "Document",
+    "mime": "text/html",
+    "t": 0,
+    "ms": 21,
+    "ttfb": 22,
+    "kb": 2.2,
+    "initiator": "other",
+    "stack": []
+   },
+   {
+    "target": "web:css",
+    "method": "GET",
+    "status": 200,
+    "type": "Stylesheet",
+    "mime": "text/css",
+    "t": 24,
+    "ms": 8,
+    "ttfb": 8,
+    "kb": 4.8,
+    "initiator": "parser",
+    "stack": [],
+    "from": "web:index.html"
+   },
+   {
+    "target": "web:css",
+    "method": "GET",
+    "status": 200,
+    "type": "Stylesheet",
+    "mime": "text/css",
+    "t": 24,
+    "ms": 11,
+    "ttfb": 11,
+    "kb": 3.3,
+    "initiator": "parser",
+    "stack": [],
+    "from": "web:index.html"
+   },
+   {
+    "target": "web:css",
+    "method": "GET",
+    "status": 200,
+    "type": "Stylesheet",
+    "mime": "text/css",
+    "t": 24,
+    "ms": 12,
+    "ttfb": 12,
+    "kb": 11.4,
+    "initiator": "parser",
+    "stack": [],
+    "from": "web:index.html"
+   },
+   {
+    "target": "web:css",
+    "method": "GET",
+    "status": 200,
+    "type": "Stylesheet",
+    "mime": "text/css",
+    "t": 24,
+    "ms": 11,
+    "ttfb": 11,
+    "kb": 3.9,
+    "initiator": "parser",
+    "stack": [],
+    "from": "web:index.html"
+   },
+   {
+    "target": "web:vendor/d3",
+    "method": "GET",
+    "status": 200,
+    "type": "Script",
+    "mime": "text/javascript",
+    "t": 24,
+    "ms": 21,
+    "ttfb": 23,
+    "kb": 273.3,
+    "initiator": "parser",
+    "stack": [],
+    "from": "web:index.html"
+   },
+   {
+    "target": "js:app",
+    "method": "GET",
+    "status": 200,
+    "type": "Script",
+    "mime": "text/javascript",
+    "t": 24,
+    "ms": 12,
+    "ttfb": 12,
+    "kb": 3,
+    "initiator": "parser",
+    "stack": [],
+    "from": "web:index.html"
+   },
+   {
+    "target": "js:store",
+    "method": "GET",
+    "status": 200,
+    "type": "Script",
+    "mime": "text/javascript",
+    "t": 50,
+    "ms": 5,
+    "ttfb": 5,
+    "kb": 4.6,
+    "initiator": "script",
+    "stack": [],
+    "from": "js:app"
+   },
+   {
+    "target": "js:player",
+    "method": "GET",
+    "status": 200,
+    "type": "Script",
+    "mime": "text/javascript",
+    "t": 50,
+    "ms": 9,
+    "ttfb": 14,
+    "kb": 12.5,
+    "initiator": "script",
+    "stack": [],
+    "from": "js:app"
+   },
+   {
+    "target": "js:map",
+    "method": "GET",
+    "status": 200,
+    "type": "Script",
+    "mime": "text/javascript",
+    "t": 50,
+    "ms": 6,
+    "ttfb": 6,
+    "kb": 45.4,
+    "initiator": "script",
+    "stack": [],
+    "from": "js:app"
+   },
+   {
+    "target": "js:search",
+    "method": "GET",
+    "status": 200,
+    "type": "Script",
+    "mime": "text/javascript",
+    "t": 50,
+    "ms": 6,
+    "ttfb": 6,
+    "kb": 8.3,
+    "initiator": "script",
+    "stack": [],
+    "from": "js:app"
+   },
+   {
+    "target": "js:islands",
+    "method": "GET",
+    "status": 200,
+    "type": "Script",
+    "mime": "text/javascript",
+    "t": 50,
+    "ms": 6,
+    "ttfb": 6,
+    "kb": 3.7,
+    "initiator": "script",
+    "stack": [],
+    "from": "js:app"
+   },
+   {
+    "target": "js:list",
+    "method": "GET",
+    "status": 200,
+    "type": "Script",
+    "mime": "text/javascript",
+    "t": 50,
+    "ms": 5,
+    "ttfb": 5,
+    "kb": 6.1,
+    "initiator": "script",
+    "stack": [],
+    "from": "js:app"
+   },
+   {
+    "target": "js:panel",
+    "method": "GET",
+    "status": 200,
+    "type": "Script",
+    "mime": "text/javascript",
+    "t": 50,
+    "ms": 9,
+    "ttfb": 14,
+    "kb": 26.4,
+    "initiator": "script",
+    "stack": [],
+    "from": "js:app"
+   },
+   {
+    "target": "js:queue",
+    "method": "GET",
+    "status": 200,
+    "type": "Script",
+    "mime": "text/javascript",
+    "t": 50,
+    "ms": 9,
+    "ttfb": 14,
+    "kb": 9.7,
+    "initiator": "script",
+    "stack": [],
+    "from": "js:app"
+   },
+   {
+    "target": "js:timeline",
+    "method": "GET",
+    "status": 200,
+    "type": "Script",
+    "mime": "text/javascript",
+    "t": 50,
+    "ms": 9,
+    "ttfb": 14,
+    "kb": 6.6,
+    "initiator": "script",
+    "stack": [],
+    "from": "js:app"
+   },
+   {
+    "target": "js:rules",
+    "method": "GET",
+    "status": 200,
+    "type": "Script",
+    "mime": "text/javascript",
+    "t": 50,
+    "ms": 9,
+    "ttfb": 14,
+    "kb": 3.6,
+    "initiator": "script",
+    "stack": [],
+    "from": "js:app"
+   },
+   {
+    "target": "js:lib",
+    "method": "GET",
+    "status": 200,
+    "type": "Script",
+    "mime": "text/javascript",
+    "t": 55,
+    "ms": 4,
+    "ttfb": 9,
+    "kb": 2.8,
+    "initiator": "script",
+    "stack": [],
+    "from": "js:store"
+   },
+   {
+    "target": "api:GET /api/files",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 65,
+    "ms": 20,
+    "ttfb": 20,
+    "kb": 486.2,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:store",
+     "js:app"
+    ]
+   },
+   {
+    "target": "api:GET /api/families",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 65,
+    "ms": 28,
+    "ttfb": 28,
+    "kb": 233.7,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:store",
+     "js:app"
+    ]
+   },
+   {
+    "target": "api:GET /api/shoeboxes",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 65,
+    "ms": 3,
+    "ttfb": 3,
+    "kb": 0.8,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:store",
+     "js:app"
+    ]
+   },
+   {
+    "target": "api:GET /api/state",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 65,
+    "ms": 1,
+    "ttfb": 1,
+    "kb": 0.2,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:store",
+     "js:app"
+    ]
+   },
+   {
+    "target": "api:GET /api/map",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 65,
+    "ms": 4,
+    "ttfb": 4,
+    "kb": 123.9,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:store",
+     "js:app"
+    ]
+   },
+   {
+    "target": "api:GET /api/queue",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 223,
+    "ms": 34,
+    "ttfb": 34,
+    "kb": 4.8,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:queue",
+     "js:app"
+    ]
+   },
+   {
+    "target": "api:GET /api/rules",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 223,
+    "ms": 17,
+    "ttfb": 17,
+    "kb": 0.2,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:rules",
+     "js:app"
+    ]
+   }
+  ],
+  "play.click": [
+   {
+    "target": "api:GET /api/peaks/<id>",
+    "method": "GET",
+    "id": "029551f65a",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 2245,
+    "ms": 1,
+    "ttfb": 10,
+    "kb": 5.5,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:player",
+     "js:map"
+    ]
+   },
+   {
+    "target": "api:GET /api/peaks/<id>",
+    "method": "GET",
+    "id": "669c3aa64b",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 2250,
+    "ms": 2,
+    "ttfb": 5,
+    "kb": 5.8,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel"
+    ]
+   },
+   {
+    "target": "api:GET /api/peaks/<id>",
+    "method": "GET",
+    "id": "a78d7b8a54",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 2250,
+    "ms": 2,
+    "ttfb": 5,
+    "kb": 5.8,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel"
+    ]
+   },
+   {
+    "target": "api:GET /api/peaks/<id>",
+    "method": "GET",
+    "id": "869558a2d9",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 2250,
+    "ms": 2,
+    "ttfb": 5,
+    "kb": 5.8,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel"
+    ]
+   },
+   {
+    "target": "api:GET /api/peaks/<id>",
+    "method": "GET",
+    "id": "758dc04d89",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 2250,
+    "ms": 2,
+    "ttfb": 5,
+    "kb": 5.8,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel"
+    ]
+   },
+   {
+    "target": "api:GET /api/peaks/<id>",
+    "method": "GET",
+    "id": "ac8e5001ed",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 2250,
+    "ms": 3,
+    "ttfb": 5,
+    "kb": 5.9,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel"
+    ]
+   },
+   {
+    "target": "api:GET /api/peaks/<id>",
+    "method": "GET",
+    "id": "72de3e57af",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 2250,
+    "ms": 3,
+    "ttfb": 5,
+    "kb": 5.9,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel"
+    ]
+   },
+   {
+    "target": "api:GET /api/peaks/<id>",
+    "method": "GET",
+    "id": "36c1caf378",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 2250,
+    "ms": 3,
+    "ttfb": 5,
+    "kb": 5.9,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel"
+    ]
+   },
+   {
+    "target": "api:GET /api/peaks/<id>",
+    "method": "GET",
+    "id": "029551f65a",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 2250,
+    "ms": 3,
+    "ttfb": 5,
+    "kb": 5.5,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel"
+    ]
+   },
+   {
+    "target": "api:GET /api/audio/<id>",
+    "method": "GET",
+    "id": "029551f65a",
+    "status": 206,
+    "type": "Media",
+    "mime": "audio/wav",
+    "t": 2255,
+    "ms": 3,
+    "ttfb": 1,
+    "kb": null,
+    "initiator": "other",
+    "stack": [],
+    "range": "bytes=0-",
+    "contentRange": "bytes 0-18473935/18473936",
+    "failed": "canceled"
+   },
+   {
+    "target": "api:GET /api/audio/<id>",
+    "method": "GET",
+    "id": "029551f65a",
+    "status": 206,
+    "type": "Media",
+    "mime": "audio/wav",
+    "t": 2258,
+    "ms": 19257,
+    "ttfb": 1,
+    "kb": null,
+    "initiator": "other",
+    "stack": [],
+    "range": "bytes=12681216-",
+    "contentRange": "bytes 12681216-18473935/18473936",
+    "failed": "canceled"
+   }
+  ],
+  "play.xfade": [
+   {
+    "target": "api:GET /api/peaks/<id>",
+    "method": "GET",
+    "id": "669c3aa64b",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 4326,
+    "ms": 3,
+    "ttfb": 17,
+    "kb": 5.8,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:player",
+     "js:panel"
+    ]
+   },
+   {
+    "target": "api:GET /api/audio/<id>",
+    "method": "GET",
+    "id": "669c3aa64b",
+    "status": 206,
+    "type": "Media",
+    "mime": "audio/wav",
+    "t": 4344,
+    "ms": 5,
+    "ttfb": 2,
+    "kb": null,
+    "initiator": "other",
+    "stack": [],
+    "range": "bytes=0-",
+    "contentRange": "bytes 0-51957865/51957866",
+    "failed": "canceled"
+   },
+   {
+    "target": "api:GET /api/audio/<id>",
+    "method": "GET",
+    "id": "669c3aa64b",
+    "status": 206,
+    "type": "Media",
+    "mime": "audio/wav",
+    "t": 4348,
+    "ms": 17167,
+    "ttfb": 2,
+    "kb": null,
+    "initiator": "other",
+    "stack": [],
+    "range": "bytes=39256064-",
+    "contentRange": "bytes 39256064-51957865/51957866",
+    "failed": "canceled"
+   }
+  ],
+  "search.cold": [
+   {
+    "target": "api:GET /api/search/status",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 6892,
+    "ms": 1,
+    "ttfb": 13,
+    "kb": 0.4,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:search"
+    ]
+   },
+   {
+    "target": "api:POST /api/search",
+    "method": "POST",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 6906,
+    "ms": 1847,
+    "ttfb": 1847,
+    "kb": 25,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:search"
+    ],
+    "body": {
+     "q": "<str>",
+     "pins": [],
+     "unpins": [],
+     "k": 40
+    }
+   }
+  ],
+  "search.warm": [
+   {
+    "target": "api:GET /api/search/status",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 9318,
+    "ms": 2,
+    "ttfb": 2,
+    "kb": 0.5,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:search"
+    ]
+   },
+   {
+    "target": "api:POST /api/search",
+    "method": "POST",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 9321,
+    "ms": 25,
+    "ttfb": 25,
+    "kb": 25.6,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:search"
+    ],
+    "body": {
+     "q": "<str>",
+     "pins": [],
+     "unpins": [],
+     "k": 40
+    }
+   }
+  ],
+  "search.cached": [
+   {
+    "target": "api:GET /api/search/status",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 9861,
+    "ms": 2,
+    "ttfb": 7,
+    "kb": 0.5,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:search"
+    ]
+   },
+   {
+    "target": "api:POST /api/search",
+    "method": "POST",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 9869,
+    "ms": 15,
+    "ttfb": 15,
+    "kb": 25,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:search"
+    ],
+    "body": {
+     "q": "<str>",
+     "pins": [],
+     "unpins": [],
+     "k": 40
+    }
+   }
+  ],
+  "decide.open": [
+   {
+    "target": "api:GET /api/queue",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 10408,
+    "ms": 38,
+    "ttfb": 38,
+    "kb": 4.8,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:queue"
+    ]
+   }
+  ],
+  "decide.y": [
+   {
+    "target": "api:POST /api/decide",
+    "method": "POST",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 10997,
+    "ms": 3,
+    "ttfb": 7,
+    "kb": 0.2,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel",
+     "js:queue"
+    ],
+    "body": {
+     "pairs": [
+      [
+       "2288c8b70f",
+       "5654872f17"
+      ]
+     ],
+     "verdict": "confirm"
+    }
+   },
+   {
+    "target": "api:GET /api/families",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 11004,
+    "ms": 22,
+    "ttfb": 22,
+    "kb": 233.7,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:store",
+     "js:queue"
+    ]
+   },
+   {
+    "target": "api:GET /api/queue",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 11094,
+    "ms": 30,
+    "ttfb": 30,
+    "kb": 4.5,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:queue",
+     "js:store"
+    ]
+   },
+   {
+    "target": "api:GET /api/rules",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 11094,
+    "ms": 24,
+    "ttfb": 17,
+    "kb": 0.2,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:rules",
+     "js:store"
+    ]
+   }
+  ],
+  "state.search": [
+   {
+    "target": "api:PUT /api/state",
+    "method": "PUT",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 13053,
+    "ms": 1,
+    "ttfb": 1,
+    "kb": 0.2,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:store"
+    ],
+    "body": {
+     "islands": [],
+     "searches": "[1]"
+    }
+   }
+  ],
+  "state.island": [
+   {
+    "target": "api:PUT /api/state",
+    "method": "PUT",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 15708,
+    "ms": 3,
+    "ttfb": 3,
+    "kb": 0.2,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:store"
+    ],
+    "body": {
+     "islands": "[1]",
+     "searches": "[1]"
+    }
+   }
+  ],
+  "state.delete": [
+   {
+    "target": "api:PUT /api/state",
+    "method": "PUT",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 16789,
+    "ms": 3,
+    "ttfb": 3,
+    "kb": 0.2,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:store"
+    ],
+    "body": {
+     "islands": [],
+     "searches": "[1]"
+    }
+   }
+  ],
+  "finding.search-delete": [
+   {
+    "target": "api:PUT /api/state",
+    "method": "PUT",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 17799,
+    "ms": 3,
+    "ttfb": 3,
+    "kb": 0.2,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:store"
+    ],
+    "body": {
+     "islands": [],
+     "searches": []
+    }
+   }
+  ],
+  "adopt.select": [
+   {
+    "target": "api:GET /api/peaks/<id>",
+    "method": "GET",
+    "id": "2288c8b70f",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 18658,
+    "ms": 1,
+    "ttfb": 13,
+    "kb": 5.9,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel"
+    ]
+   },
+   {
+    "target": "api:GET /api/peaks/<id>",
+    "method": "GET",
+    "id": "5654872f17",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 18659,
+    "ms": 2,
+    "ttfb": 13,
+    "kb": 5,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel"
+    ]
+   }
+  ],
+  "adopt.open": [
+   {
+    "target": "api:POST /api/adopt-preview",
+    "method": "POST",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 19223,
+    "ms": 10,
+    "ttfb": 11,
+    "kb": 0.8,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel"
+    ],
+    "body": {
+     "title": "<str>",
+     "date": "<str>",
+     "projects": [],
+     "versions": [
+      "2288c8b70f",
+      "5654872f17"
+     ],
+     "stems": [],
+     "star": null
+    }
+   }
+  ],
+  "adopt.title": [
+   {
+    "target": "api:POST /api/adopt-preview",
+    "method": "POST",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 20064,
+    "ms": 12,
+    "ttfb": 12,
+    "kb": 0.8,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel"
+    ],
+    "body": {
+     "title": "<str>",
+     "date": "<str>",
+     "projects": [],
+     "versions": [
+      "2288c8b70f",
+      "5654872f17"
+     ],
+     "stems": [],
+     "star": null
+    }
+   }
+  ],
+  "adopt.write": [
+   {
+    "target": "api:POST /api/adopt-preview",
+    "method": "POST",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 20675,
+    "ms": 14,
+    "ttfb": 14,
+    "kb": 0.8,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel"
+    ],
+    "body": {
+     "title": "<str>",
+     "date": "<str>",
+     "projects": [],
+     "versions": [
+      "2288c8b70f",
+      "5654872f17"
+     ],
+     "stems": [],
+     "star": null
+    }
+   },
+   {
+    "target": "api:POST /api/shoeboxes/new",
+    "method": "POST",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 20690,
+    "ms": 51,
+    "ttfb": 51,
+    "kb": 0.5,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel"
+    ],
+    "body": {
+     "title": "<str>",
+     "date": "<str>",
+     "ableton": []
+    }
+   },
+   {
+    "target": "api:POST /api/shoeboxes/<box>/append",
+    "method": "POST",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 20741,
+    "ms": 1,
+    "ttfb": 1,
+    "kb": 0.2,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel"
+    ],
+    "body": {
+     "section": "Production",
+     "line": "<str>"
+    }
+   },
+   {
+    "target": "api:POST /api/shoeboxes/<box>/append",
+    "method": "POST",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 20742,
+    "ms": 1,
+    "ttfb": 1,
+    "kb": 0.2,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel"
+    ],
+    "body": {
+     "section": "Production",
+     "line": "<str>"
+    }
+   },
+   {
+    "target": "api:POST /api/adopted",
+    "method": "POST",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 20743,
+    "ms": 1,
+    "ttfb": 1,
+    "kb": 0.2,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel"
+    ],
+    "body": {
+     "family": "2288c8b70f",
+     "box": "<str>"
+    }
+   },
+   {
+    "target": "api:POST /api/title",
+    "method": "POST",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 20744,
+    "ms": 1,
+    "ttfb": 1,
+    "kb": 0.2,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel"
+    ],
+    "body": {
+     "family": "2288c8b70f",
+     "title": "<str>"
+    }
+   },
+   {
+    "target": "api:GET /api/families",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 20745,
+    "ms": 13,
+    "ttfb": 13,
+    "kb": 233.8,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:store",
+     "js:panel"
+    ]
+   },
+   {
+    "target": "api:GET /api/shoeboxes",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 20745,
+    "ms": 1,
+    "ttfb": 1,
+    "kb": 1.5,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:store",
+     "js:panel"
+    ]
+   },
+   {
+    "target": "api:GET /api/queue",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 20813,
+    "ms": 31,
+    "ttfb": 31,
+    "kb": 4.5,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:queue",
+     "js:store"
+    ]
+   },
+   {
+    "target": "api:GET /api/rules",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 20813,
+    "ms": 31,
+    "ttfb": 31,
+    "kb": 0.2,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:rules",
+     "js:store"
+    ]
+   }
+  ],
+  "adopt.drop": [
+   {
+    "target": "api:POST /api/shoeboxes/<box>/drop",
+    "method": "POST",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 23857,
+    "ms": 4,
+    "ttfb": 17,
+    "kb": 0.2,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:map"
+    ],
+    "body": {
+     "file_id": "029551f65a",
+     "why": "<str>"
+    }
+   },
+   {
+    "target": "api:GET /api/shoeboxes",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 23875,
+    "ms": 1,
+    "ttfb": 2,
+    "kb": 1.7,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:store",
+     "js:map"
+    ]
+   }
+  ],
+  "finding.select": [
+   {
+    "target": "api:GET /api/peaks/<id>",
+    "method": "GET",
+    "id": "2b38261cb1",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 24592,
+    "ms": 2,
+    "ttfb": 13,
+    "kb": 6,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel"
+    ]
+   },
+   {
+    "target": "api:GET /api/peaks/<id>",
+    "method": "GET",
+    "id": "dc2214b63a",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 24592,
+    "ms": 2,
+    "ttfb": 13,
+    "kb": 6,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel"
+    ]
+   },
+   {
+    "target": "api:GET /api/peaks/<id>",
+    "method": "GET",
+    "id": "618eda1e6d",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 27025,
+    "ms": 4,
+    "ttfb": 16,
+    "kb": 5.4,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel"
+    ]
+   },
+   {
+    "target": "api:GET /api/peaks/<id>",
+    "method": "GET",
+    "id": "48305313e9",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 27026,
+    "ms": 3,
+    "ttfb": 16,
+    "kb": 5.8,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel"
+    ]
+   },
+   {
+    "target": "api:GET /api/peaks/<id>",
+    "method": "GET",
+    "id": "860d8202d2",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 27026,
+    "ms": 3,
+    "ttfb": 16,
+    "kb": 6,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel"
+    ]
+   },
+   {
+    "target": "api:GET /api/peaks/<id>",
+    "method": "GET",
+    "id": "03922f9ddb",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 35228,
+    "ms": 3,
+    "ttfb": 12,
+    "kb": 5.5,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel"
+    ]
+   }
+  ],
+  "finding.star": [
+   {
+    "target": "api:POST /api/star",
+    "method": "POST",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 24986,
+    "ms": 2,
+    "ttfb": 17,
+    "kb": 0.2,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel"
+    ],
+    "body": {
+     "family": [
+      "2b38261cb1",
+      "dc2214b63a"
+     ],
+     "file": "dc2214b63a"
+    }
+   },
+   {
+    "target": "api:GET /api/families",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 25003,
+    "ms": 24,
+    "ttfb": 24,
+    "kb": 233.8,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:store",
+     "js:panel"
+    ]
+   },
+   {
+    "target": "api:GET /api/queue",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 25094,
+    "ms": 31,
+    "ttfb": 31,
+    "kb": 4.5,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:queue",
+     "js:store"
+    ]
+   },
+   {
+    "target": "api:GET /api/rules",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 25094,
+    "ms": 17,
+    "ttfb": 17,
+    "kb": 0.2,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:rules",
+     "js:store"
+    ]
+   }
+  ],
+  "finding.confirm": [
+   {
+    "target": "api:POST /api/decide",
+    "method": "POST",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 25670,
+    "ms": 2,
+    "ttfb": 14,
+    "kb": 0.2,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel"
+    ],
+    "body": {
+     "pairs": [
+      [
+       "2b38261cb1",
+       "dc2214b63a"
+      ]
+     ],
+     "verdict": "confirm"
+    }
+   },
+   {
+    "target": "api:GET /api/families",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 25685,
+    "ms": 24,
+    "ttfb": 24,
+    "kb": 233.9,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:store",
+     "js:panel"
+    ]
+   },
+   {
+    "target": "api:GET /api/queue",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 25779,
+    "ms": 30,
+    "ttfb": 30,
+    "kb": 4.5,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:queue",
+     "js:store"
+    ]
+   },
+   {
+    "target": "api:GET /api/rules",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 25779,
+    "ms": 30,
+    "ttfb": 31,
+    "kb": 0.2,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:rules",
+     "js:store"
+    ]
+   }
+  ],
+  "finding.reject": [
+   {
+    "target": "api:POST /api/decide",
+    "method": "POST",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 26352,
+    "ms": 3,
+    "ttfb": 5,
+    "kb": 0.2,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel"
+    ],
+    "body": {
+     "pairs": [
+      [
+       "2b38261cb1",
+       "dc2214b63a"
+      ]
+     ],
+     "verdict": "reject"
+    }
+   },
+   {
+    "target": "api:GET /api/families",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 26358,
+    "ms": 23,
+    "ttfb": 23,
+    "kb": 233.8,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:store",
+     "js:panel"
+    ]
+   },
+   {
+    "target": "api:GET /api/queue",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 26445,
+    "ms": 33,
+    "ttfb": 33,
+    "kb": 4.5,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:queue",
+     "js:store"
+    ]
+   },
+   {
+    "target": "api:GET /api/rules",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 26445,
+    "ms": 23,
+    "ttfb": 23,
+    "kb": 0.2,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:rules",
+     "js:store"
+    ]
+   }
+  ],
+  "finding.split": [
+   {
+    "target": "api:POST /api/split",
+    "method": "POST",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 27488,
+    "ms": 31,
+    "ttfb": 32,
+    "kb": 0.2,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel"
+    ],
+    "body": {
+     "ids": [
+      "618eda1e6d"
+     ]
+    }
+   },
+   {
+    "target": "api:GET /api/families",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 27520,
+    "ms": 15,
+    "ttfb": 15,
+    "kb": 233.6,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:store",
+     "js:panel"
+    ]
+   },
+   {
+    "target": "api:GET /api/queue",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 27594,
+    "ms": 31,
+    "ttfb": 31,
+    "kb": 4.8,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:queue",
+     "js:store"
+    ]
+   },
+   {
+    "target": "api:GET /api/rules",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 27594,
+    "ms": 18,
+    "ttfb": 17,
+    "kb": 0.2,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:rules",
+     "js:store"
+    ]
+   }
+  ],
+  "finding.queue-open": [
+   {
+    "target": "api:GET /api/queue",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 30387,
+    "ms": 38,
+    "ttfb": 38,
+    "kb": 4.8,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:queue"
+    ]
+   }
+  ],
+  "finding.queue-y": [
+   {
+    "target": "api:POST /api/decide",
+    "method": "POST",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 30873,
+    "ms": 3,
+    "ttfb": 16,
+    "kb": 0.2,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel",
+     "js:queue"
+    ],
+    "body": {
+     "pairs": [
+      [
+       "100fcf5460",
+       "6d66ba4509"
+      ]
+     ],
+     "verdict": "confirm"
+    }
+   },
+   {
+    "target": "api:GET /api/families",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 30889,
+    "ms": 24,
+    "ttfb": 24,
+    "kb": 233.5,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:store",
+     "js:queue"
+    ]
+   },
+   {
+    "target": "api:GET /api/queue",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 30978,
+    "ms": 30,
+    "ttfb": 30,
+    "kb": 4.4,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:queue",
+     "js:store"
+    ]
+   },
+   {
+    "target": "api:GET /api/rules",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 30978,
+    "ms": 24,
+    "ttfb": 17,
+    "kb": 0.2,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:rules",
+     "js:store"
+    ]
+   }
+  ],
+  "finding.queue-n": [
+   {
+    "target": "api:POST /api/decide",
+    "method": "POST",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 31497,
+    "ms": 1,
+    "ttfb": 10,
+    "kb": 0.2,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel",
+     "js:queue"
+    ],
+    "body": {
+     "pairs": [
+      [
+       "d6712847f4",
+       "71686caeeb"
+      ]
+     ],
+     "verdict": "reject"
+    }
+   },
+   {
+    "target": "api:GET /api/families",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 31507,
+    "ms": 17,
+    "ttfb": 17,
+    "kb": 233.5,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:store",
+     "js:queue"
+    ]
+   },
+   {
+    "target": "api:GET /api/queue",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 31581,
+    "ms": 30,
+    "ttfb": 30,
+    "kb": 4.1,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:queue",
+     "js:store"
+    ]
+   },
+   {
+    "target": "api:GET /api/rules",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 31581,
+    "ms": 22,
+    "ttfb": 16,
+    "kb": 0.2,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:rules",
+     "js:store"
+    ]
+   }
+  ],
+  "finding.queue-r": [
+   {
+    "target": "api:POST /api/decide",
+    "method": "POST",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 32104,
+    "ms": 2,
+    "ttfb": 15,
+    "kb": 0.2,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel",
+     "js:queue"
+    ],
+    "body": {
+     "pairs": [
+      [
+       "7efab9ecb3",
+       "e447abdbd7"
+      ]
+     ],
+     "verdict": "confirm"
+    }
+   },
+   {
+    "target": "api:POST /api/rules",
+    "method": "POST",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 32120,
+    "ms": 2,
+    "ttfb": 2,
+    "kb": 0.3,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel",
+     "js:queue"
+    ],
+    "body": {
+     "from": "<str>",
+     "to": "<str>"
+    }
+   },
+   {
+    "target": "api:GET /api/families",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 32122,
+    "ms": 20,
+    "ttfb": 20,
+    "kb": 233,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:store",
+     "js:queue"
+    ]
+   },
+   {
+    "target": "api:GET /api/queue",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 32204,
+    "ms": 31,
+    "ttfb": 31,
+    "kb": 3.3,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:queue",
+     "js:store"
+    ]
+   },
+   {
+    "target": "api:GET /api/rules",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 32204,
+    "ms": 31,
+    "ttfb": 31,
+    "kb": 0.3,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:rules",
+     "js:store"
+    ]
+   }
+  ],
+  "finding.rule-add": [
+   {
+    "target": "api:POST /api/rules",
+    "method": "POST",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 33373,
+    "ms": 4,
+    "ttfb": 13,
+    "kb": 0.3,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:rules"
+    ],
+    "body": {
+     "from": "<str>",
+     "to": "<str>"
+    }
+   },
+   {
+    "target": "api:GET /api/families",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 33387,
+    "ms": 25,
+    "ttfb": 25,
+    "kb": 233,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:store",
+     "js:rules"
+    ]
+   },
+   {
+    "target": "api:GET /api/queue",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 33476,
+    "ms": 33,
+    "ttfb": 33,
+    "kb": 3.3,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:queue",
+     "js:store"
+    ]
+   },
+   {
+    "target": "api:GET /api/rules",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 33476,
+    "ms": 18,
+    "ttfb": 18,
+    "kb": 0.5,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:rules",
+     "js:store"
+    ]
+   },
+   {
+    "target": "api:GET /api/rules",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 33476,
+    "ms": 42,
+    "ttfb": 42,
+    "kb": 0.5,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:rules"
+    ]
+   }
+  ],
+  "finding.rule-delete": [
+   {
+    "target": "api:POST /api/rules/delete",
+    "method": "POST",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 34394,
+    "ms": 3,
+    "ttfb": 11,
+    "kb": 0.2,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:rules"
+    ],
+    "body": {
+     "id": "<str>"
+    }
+   },
+   {
+    "target": "api:GET /api/families",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 34406,
+    "ms": 24,
+    "ttfb": 24,
+    "kb": 233,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:store",
+     "js:rules"
+    ]
+   },
+   {
+    "target": "api:GET /api/queue",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 34495,
+    "ms": 31,
+    "ttfb": 31,
+    "kb": 3.3,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:queue",
+     "js:store"
+    ]
+   },
+   {
+    "target": "api:GET /api/rules",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 34495,
+    "ms": 17,
+    "ttfb": 17,
+    "kb": 0.3,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:rules",
+     "js:store"
+    ]
+   }
+  ],
+  "finding.adopt-open": [
+   {
+    "target": "api:POST /api/adopt-preview",
+    "method": "POST",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 35685,
+    "ms": 14,
+    "ttfb": 14,
+    "kb": 0.7,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel"
+    ],
+    "body": {
+     "title": "<str>",
+     "date": "<str>",
+     "projects": [],
+     "versions": [
+      "03922f9ddb"
+     ],
+     "stems": [],
+     "star": null
+    }
+   }
+  ],
+  "finding.adopt-unseen": [
+   {
+    "target": "api:POST /api/adopt-preview",
+    "method": "POST",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 36252,
+    "ms": 12,
+    "ttfb": 12,
+    "kb": 0.7,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel"
+    ],
+    "body": {
+     "title": "<str>",
+     "date": "<str>",
+     "projects": [],
+     "versions": [
+      "03922f9ddb"
+     ],
+     "stems": [],
+     "star": null
+    }
+   },
+   {
+    "target": "api:POST /api/shoeboxes/new",
+    "method": "POST",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 36265,
+    "ms": 48,
+    "ttfb": 48,
+    "kb": 0.6,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel"
+    ],
+    "body": {
+     "title": "<str>",
+     "date": "<str>",
+     "ableton": []
+    }
+   },
+   {
+    "target": "api:POST /api/shoeboxes/<box>/append",
+    "method": "POST",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 36313,
+    "ms": 1,
+    "ttfb": 1,
+    "kb": 0.2,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel"
+    ],
+    "body": {
+     "section": "Production",
+     "line": "<str>"
+    }
+   },
+   {
+    "target": "api:POST /api/adopted",
+    "method": "POST",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 36314,
+    "ms": 1,
+    "ttfb": 1,
+    "kb": 0.2,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel"
+    ],
+    "body": {
+     "family": "03922f9ddb",
+     "box": "<str>"
+    }
+   },
+   {
+    "target": "api:POST /api/title",
+    "method": "POST",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 36315,
+    "ms": 1,
+    "ttfb": 1,
+    "kb": 0.2,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel"
+    ],
+    "body": {
+     "family": "03922f9ddb",
+     "title": "<str>"
+    }
+   },
+   {
+    "target": "api:GET /api/families",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 36316,
+    "ms": 13,
+    "ttfb": 13,
+    "kb": 233.1,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:store",
+     "js:panel"
+    ]
+   },
+   {
+    "target": "api:GET /api/shoeboxes",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 36316,
+    "ms": 1,
+    "ttfb": 1,
+    "kb": 2.3,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:store",
+     "js:panel"
+    ]
+   },
+   {
+    "target": "api:GET /api/queue",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 36382,
+    "ms": 30,
+    "ttfb": 30,
+    "kb": 3.3,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:queue",
+     "js:store"
+    ]
+   },
+   {
+    "target": "api:GET /api/rules",
+    "method": "GET",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 36382,
+    "ms": 37,
+    "ttfb": 37,
+    "kb": 0.3,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:rules",
+     "js:store"
+    ]
+   },
+   {
+    "target": "api:POST /api/adopt-preview",
+    "method": "POST",
+    "status": 200,
+    "type": "Fetch",
+    "mime": "application/json",
+    "t": 36388,
+    "ms": 32,
+    "ttfb": 32,
+    "kb": 0.7,
+    "initiator": "js:lib",
+    "stack": [
+     "js:lib",
+     "js:panel"
+    ],
+    "body": {
+     "title": "<str>",
+     "date": "<str>",
+     "projects": [],
+     "versions": [
+      "03922f9ddb"
+     ],
+     "stems": [],
+     "star": null
+    }
+   }
+  ]
+ }
+}

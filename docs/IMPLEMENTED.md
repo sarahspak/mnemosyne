@@ -51,7 +51,7 @@ Status is **done**, **partly**, **in progress** (being built now) or **not yet**
 
 Newest first.
 
-- **2026-12-17**: architecture diagram for a design review (commit: HASH1; diagram and report generated in the
+- **2026-12-17**: architecture diagram for a design review (commit: ea285c7; diagram and report generated in the
   commit after it). Eight draw.io pages in `docs/architecture/`, where every box, arrow and number has a check
   that passed (`tools/arch/validate.py`). No app code changed. Built by three agents in parallel; the lead added
   the shoebox write finding, the hand-off steps in the flows, and tests that break the app on purpose. The bugs
