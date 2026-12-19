@@ -160,5 +160,5 @@ button.p-stemBtn.on::after { content: " ▾"; }
 #p-adopt .p-form label.p-chk { flex-direction: row; align-items: center; }
 #p-adopt #p-adTitle { width: 300px; font-size: 15px; }
 #p-adopt #p-adDate { width: 120px; color: var(--dim); }
-#p-adopt pre { max-height: 44vh; overflow: auto; }
+#p-adopt pre { max-height: 56vh; overflow: auto; }
 #p-adopt a { color: var(--ping); }

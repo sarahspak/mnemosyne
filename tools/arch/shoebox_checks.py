@@ -400,17 +400,16 @@ print(json.dumps({"14 min 50 s": after(890), "15 min 10 s": after(910), "past mi
         note = vault / "Shoeboxes" / p["box"] / f"{p['box']}.md"
         text = note.read_text()
         added = (vault / "LOG.md").read_text()[len(log):]
-        shown_log = [c.split("←  ", 1)[1] for c in p["cli"] if c.startswith("LOG.md")]
-        prod = [l for l in text.split("## Production\n")[1].split("\n## ")[0].split("\n") if l.strip()]
-        want = [c.split("←  ", 1)[1] for c in p["cli"] if c.startswith("## Production")] + [x["line"] for x in p["writes"]]
-        front = all(c.split("  ", 1)[1].split(": ", 1)[1].strip('"') in text.split("---")[1] for c in p["cli"] if c.startswith("frontmatter"))
+        timeless = re.sub(r"(?m)^(created|updated): \d{4}-\d\d-\d\d \d\d:\d\d$", r"\1: (the time it's written)", text)
+        want, prod = p["note"].splitlines(), timeless.splitlines()
+        lines = all(x["line"] in want for x in p["writes"])
         changed = {k for k in digest(vault).items() ^ tree.items()}
-        ok = (st == s2 == 200 and quiet and prod == want and front and [l for l in added.split("\n") if l.strip()] == shown_log
+        ok = (st == s2 == 200 and quiet and p["note"] == timeless and lines and [l for l in added.split("\n") if l.strip()] == p["log"]
               and {k for k, _ in changed} == {"LOG.md", str(note.relative_to(vault))} and adopted() == p["box"] and w["already"] == [] and [x for x in w["written"] if "line" in x] ==
               [{"section": x["section"], "line": x["line"]} for x in p["writes"]])
         s3, p3 = preview({**song, "title": "arch: adopted", "date": "2026-02-03"})
-        return ok and p3["exists"] and p3["box"] == p["box"] + " 2", "the note, the project lines and the log entry are what was shown, and nothing else in the vault changed", {
-            "preview_wrote_nothing": quiet, "lines_shown": len(want), "lines_written": len(prod), "log_lines_shown": len(shown_log), "files_changed": len({k for k, _ in changed}),
+        return ok and p3["exists"] and p3["box"] == p["box"] + " 2", "the whole new note (but for its two times) and the log entry are what was shown, and nothing else in the vault changed", {
+            "preview_wrote_nothing": quiet, "lines_shown": len(want), "lines_written": len(prod), "log_lines_shown": len(p["log"]), "files_changed": len({k for k, _ in changed}),
             "same": prod == want, "remembered": adopted() == p["box"], "name_taken_next_time": p3["exists"]}
     R.guard("be:box.adopt-as-shown", "runtime", "preview and write an adopt (real `shoebox` command, one Ableton project); the new note, LOG.md and the "
             "whole vault compared with the preview", adopt)

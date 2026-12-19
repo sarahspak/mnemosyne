@@ -133,7 +133,7 @@ Files, audio and the vault:
 | `GET audio/<id>` | the audio (HTTP Range, so the player can seek); AIFF is served as a cached WAV |
 | `GET peaks/<id>` | 1200 waveform peaks, 0–255 |
 | `GET shoeboxes` | every box: stage, bpm, key, feeling, items, linked file paths |
-| `POST shoeboxes/preview` | `{do: "drop", box, file_id, why?}` or `{do: "adopt", family, title, date, …}` → `{token, box, writes: [{section, line, there}]}`; writes nothing |
+| `POST shoeboxes/preview` | `{do: "drop", box, file_id, why?}` or `{do: "adopt", family, title, date, …}` → `{token, box, writes: [{section, line, there}]}`, and for an adopt `note` (the whole new note) and `log` (the lines for `LOG.md`); writes nothing |
 | `POST shoeboxes/write` | `{token}`: writes exactly what that preview said, once. 410: the token is used, unknown or over 15 minutes old. 409: the box came or went since. 500: what was written and what wasn't |
 | `GET vault-file?box=&file=` | a file inside a box (e.g. its cover) |
 | `POST reveal/<id>` | shows the bounce in Finder |

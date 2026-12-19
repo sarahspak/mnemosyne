@@ -143,6 +143,9 @@ requirement says that it was dropped, and when.
       new preview, and the write button waits until it's on screen. The server enforces this: it writes only what it
       previewed, once.
     - One piece of code builds the lines, on the server. The page shows what it's given.
+    - Adopting a song shows **the whole new note**, the blank template included, and the lines for `LOG.md` (asked for on
+      2026-12-18; until then the template was summed up as "new note"). The note's two times are only known when it's
+      written, and it says so.
     - **Writes never overlap**, and a box's note is replaced whole, so it can't be left half written or lose older text. If
       the note was changed somewhere else (in Obsidian, say) in the same moment, the change is kept.
     - If adopting a song fails partway, the app says what was written and what wasn't. It never guesses or writes twice.

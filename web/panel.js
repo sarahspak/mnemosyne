@@ -505,9 +505,10 @@ function adoptBody() {
 }
 
 const adoptText = (r) => [
-  `A new shoebox, “${r.box}”${r.exists ? " (the plain name is taken)" : ""}:`,
-  ...r.cli.map((l) => "   " + l),
-  ...(r.writes.length ? ["", `Then, in ${r.box}.md:`, ...r.writes.map((w) => `   ## ${w.section}  ←  ${w.line}`)] : []),
+  `A new shoebox, “${r.box}”${r.exists ? " (the plain name is taken)" : ""}. Its whole note (scroll to see it all):`,
+  "",
+  ...r.note.trimEnd().split("\n").map((l) => (l && "   " + l)),
+  ...(r.log.length ? ["", "Added to LOG.md:", "", ...r.log.map((l) => "   " + l)] : []),
 ].join("\n");
 
 function openAdopt() {

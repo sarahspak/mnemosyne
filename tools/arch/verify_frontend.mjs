@@ -917,7 +917,7 @@ async function runtime(rec) {
       await b.idle({ quiet: 500, timeout: 15000, ignore: isMedia });
       done("adopt.title");
       const shown = await ev(`document.querySelector('#p-adPreview').textContent`);
-      const lines = shown.split("\n").filter((l) => /^ {3}## .+ {2}← {2}/.test(l)).map((l) => l.replace(/^ {3}## .+? {2}← {2}/, ""));
+      const lines = shown.split("\n").map((l) => l.replace(/^ {3}/, ""));
       const vault1 = hashTree(sb.vault), sbs1 = hashTree(sb.shoebox_state), dec1 = fileHash(DEC);
       check("fe:flow.adopt.preview-no-write", "runtime", "after the sheet opened and the title was edited (two previews): fixture vault, shoebox CLI state and decisions.json byte-identical (sha256 of every file)",
         { vault: [], shoebox_state: [], decisions: true }, { vault: treeDiff(vault0, vault1), shoebox_state: treeDiff(sbs0, sbs1), decisions: dec0 === dec1 });
@@ -945,11 +945,12 @@ async function runtime(rec) {
       check("fe:flow.adopt.write", "runtime", "Write to vault sends one request that writes, from writes.js: POST /api/shoeboxes/write with nothing but the token; no new preview; 200",
         { sent: ["api:POST /api/shoeboxes/write"], keys: ["token"], from_writes: true, all_200: true },
         { sent: sent.map(targetOf), keys: Object.keys(parseBody(sent[0] || {}) || {}), from_writes: sent.every((r) => stackIds(r)[1] === "js:writes"), all_200: W.every((r) => r.status === 200) });
-      const around = lid.split("\n").filter((l) => l.trim() && !shown.includes(l.trim()));   // the command's empty note, summed up on the sheet as "new note"
-      check("fe:flow.adopt.vault", "runtime", "the vault after Write: one new box, LOG.md appended by the shoebox CLI, every line the sheet showed in the note, no line linking a file or naming one of the song's files that it did not show, the fixture box untouched",
-        { new_boxes: 1, changed: ["LOG.md", "Shoeboxes/<new box>/", "Shoeboxes/<new box>/<new box>.md"], lines_in_lid: true, unshown_about_song: 0, fixture_untouched: true },
-        { new_boxes: newDirs.length, changed: sorted(vd.map((k) => (boxName ? k.split(boxName).join("<new box>") : k))), lines_in_lid: lines.length > 0 && lines.every((l) => lid.includes(l)),
-          unshown_about_song: around.filter((l) => /file:\/\//.test(l) || fam.members.some((id) => l.includes(byId.get(id).name))).length,
+      const note = lid.trimEnd().split("\n").map((l) => l.replace(/^(created|updated): \d{4}-\d\d-\d\d \d\d:\d\d$/, "$1: (the time it's written)"));
+      const from = lines.indexOf("---"), around = note.filter((l) => !lines.includes(l));
+      check("fe:flow.adopt.vault", "runtime", "the vault after Write: one new box, LOG.md appended by the shoebox CLI, the new note line for line what the sheet showed (but for its two times), the fixture box untouched",
+        { new_boxes: 1, changed: ["LOG.md", "Shoeboxes/<new box>/", "Shoeboxes/<new box>/<new box>.md"], same_note: true, unshown: 0, fixture_untouched: true },
+        { new_boxes: newDirs.length, changed: sorted(vd.map((k) => (boxName ? k.split(boxName).join("<new box>") : k))), same_note: from > 0 && lines.slice(from, from + note.length).join("\n") === note.join("\n"),
+          unshown: around.length,
           fixture_untouched: Object.keys(vault1).filter((k) => !k.startsWith(`Shoeboxes/${boxName}`) && k !== "LOG.md").every((k) => vault1[k] === vault2[k]) });
       const dd = readJson(DEC);
       check("fe:flow.adopt.decisions", "runtime", "decisions.json after Write: adopted[family] names the new box, titles[family] the typed title",

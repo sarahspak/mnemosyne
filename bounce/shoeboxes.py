@@ -3,7 +3,8 @@
   GET  /api/shoeboxes          every box
   POST /api/shoeboxes/preview  {do: "drop", box, file_id, why?}: one line under "In the box"
                                {do: "adopt", family, title, date, projects, versions, stems, star}: a new box for a song
-                               → {token, box, writes: [{section, line, there}], ...}; writes nothing
+                               → {token, box, writes: [{section, line, there}], ...}; writes nothing. For an adopt also
+                                 note: the whole new note, and log: the lines for LOG.md
   POST /api/shoeboxes/write    {token} → does what that preview said → {box, written, already}
 
 This is the only place that builds the lines, and a write has no way in but a token. A token works once, for 15
@@ -107,7 +108,7 @@ def _adopt(body, files):
 
     token = _keep({"box": box, "check": check, "steps": [(boxed, make), (items, lambda: vault.add_lines(box, items)), (noted, note)]})
     return {"token": token, "box": box, "new": True, "exists": made["exists"], "title": title, "date": date, "projects": projects,
-            "cli": made["cli"], "writes": vault.look(None, items, made["text"])}
+            "note": vault.whole(made["text"], items), "log": made["log"], "writes": vault.look(None, items, made["text"])}
 
 
 # ---------- writing it ----------

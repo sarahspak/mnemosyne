@@ -142,7 +142,7 @@ def next_name(title, date):
 
 def dry_run(title, date, ableton):
     """What `shoebox new` would write, found by running it on an empty stand-in for the vault. Returns {box, exists,
-    cli: [the lines, for showing], log: is there a LOG.md?, text: the new note}."""
+    log: [the lines for LOG.md], text: the new note}."""
     box = next_name(title, date)
     log = (config.VAULT / "LOG.md").exists()
     with tempfile.TemporaryDirectory(prefix="mnemosyne-") as tmp:
@@ -155,13 +155,7 @@ def dry_run(title, date, ableton):
         lid = _cli_new(title, date, ableton, {"SHOEBOX_VAULT": str(vault), "SHOEBOX_STATE": f"{tmp}/state"})
         text = lid.read_text()
         logged = [l for l in (vault / "LOG.md").read_text().splitlines() if l.strip()] if log else []
-    fm, body = _frontmatter(text)
-    cli = [f"Shoeboxes/{lid.stem}/{lid.name}  (new note, stage: {fm.get('stage')})"]
-    cli += [f"frontmatter  {k}: {fm[k]}" for k in ("bpm", "key") if fm.get(k)]
-    cli += [f'frontmatter  ableton: "{p}"' for p in fm.get("ableton") or []]
-    cli += [f"## Production  ←  {l}" for l in _sections(body).get("Production", []) if l.strip() and not l.startswith("%%")]
-    cli += [f"LOG.md  ←  {l}" for l in logged]
-    return {"box": lid.stem, "exists": box != _name(title, date), "cli": cli, "log": log, "text": text}
+    return {"box": lid.stem, "exists": box != _name(title, date), "log": logged, "text": text}
 
 
 def new_box(title, date, ableton, box):
@@ -208,9 +202,12 @@ def _insert(text, section, line):
     return text[:at] + ("\n" * gap + new).replace("\n", eol) + text[at:]
 
 
+FRONT_RE = re.compile(r"---\r?\n(?:.*\n)*?---\r?(?:\n|$)")
+
+
 def _bump_updated(text):
     """`updated:` in the front matter (and only there) says now. A note without one is left without."""
-    m = re.match(r"---\r?\n(?:.*\n)*?---\r?(?:\n|$)", text)
+    m = FRONT_RE.match(text)
     head = m[0] if m else ""
     return re.sub(r"(?m)^updated:[^\r\n]*", f"updated: {dt.datetime.now():%Y-%m-%d %H:%M}", head, count=1) + text[len(head):]
 
@@ -233,6 +230,14 @@ def look(name, items, text=None):
         text = lid_of(name).read_bytes().decode("utf-8", "surrogateescape")
     _, _, already = _add(text, items)
     return [{**i, "there": i in already} for i in items]
+
+
+def whole(text, items):
+    """A new note as it will be with these items in it. Its two times are only known when it's written, so they say that."""
+    text, _, _ = _add(text, items)
+    head = FRONT_RE.match(text)
+    head = head[0] if head else ""
+    return re.sub(r"(?m)^(created|updated):[^\r\n]*", r"\1: (the time it's written)", head) + text[len(head):]
 
 
 def lid_of(name):
