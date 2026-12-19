@@ -1,9 +1,9 @@
 {
  "owner": "backend",
  "tool": "tools/arch/verify_backend.py",
- "commit": "193d523",
+ "commit": "4e3ca3e",
  "dirty": false,
- "ran_at": "2026-12-18T03:24:48-05:00",
+ "ran_at": "2026-12-18T20:34:09-05:00",
  "checks": [
   {
    "id": "be:modules.complete",
@@ -471,7 +471,7 @@
    "observed": {
     "functions_reached": {
      "proc:run.sh": 50,
-     "proc:server": 161,
+     "proc:server": 162,
      "proc:clap-helper": 1
     },
     "missing": [],
@@ -872,10 +872,10 @@
     },
     "seconds": {
      "migrate": 0.11,
-     "scan": 0.11,
-     "analyze": 0.76,
-     "fingerprint": 4.34,
-     "embed": 2.07
+     "scan": 0.32,
+     "analyze": 23.97,
+     "fingerprint": 7.34,
+     "embed": 14.38
     }
    }
   },
@@ -1015,7 +1015,7 @@
     "riff": true,
     "cache_file_made": true,
     "type": "audio/wav",
-    "first_play_ms": 32
+    "first_play_ms": 152
    }
   },
   {
@@ -1181,13 +1181,13 @@
    "how": "the same 40 simultaneous PUTs: answers, and the traceback in the sandbox's server.log",
    "expected": "some PUTs answer 500 because state.tmp is gone",
    "observed": {
-    "failed": 23,
+    "failed": 21,
     "of": 40,
     "statuses": [
      "500"
     ],
     "rounds": 1,
-    "log_lines_FileNotFoundError_state.tmp": 23
+    "log_lines_FileNotFoundError_state.tmp": 21
    }
   },
   {
@@ -1318,8 +1318,8 @@
    "expected": ">= 30 calls",
    "observed": {
     "calls": 40,
-    "p50": 9.7,
-    "p95": 10.1
+    "p50": 17.0,
+    "p95": 19.8
    }
   },
   {
@@ -1374,9 +1374,9 @@
    "how": "client wall time of POST /api/search: first new query, ten more new queries, one repeat",
    "expected": "cold > warm, >= 10 warm",
    "observed": {
-    "m:search.cold_ms": 1754,
-    "m:search.warm_p50_ms": 12,
-    "m:search.cached_ms": 3,
+    "m:search.cold_ms": 3331,
+    "m:search.warm_p50_ms": 22,
+    "m:search.cached_ms": 5,
     "m:search.warm_calls": 10
    }
   },
@@ -1387,8 +1387,8 @@
    "how": "ps -o rss of the server and helper pids after the searches",
    "expected": "both > 0",
    "observed": {
-    "m:rss.server_mb": 63.8,
-    "m:rss.helper_mb": 583.8
+    "m:rss.server_mb": 66.2,
+    "m:rss.helper_mb": 587.8
    }
   },
   {
@@ -1701,7 +1701,7 @@
      "folder": null,
      "listed": 0,
      "seconds": 0.0,
-     "processes_before": 1,
+     "processes_before": 5,
      "processes_left": 0
     },
     "step 4": {
@@ -1785,7 +1785,7 @@
     "helper_alive_after": false,
     "server_same_pid": true,
     "children_after": 0,
-    "polls_that_failed": 1
+    "polls_that_failed": 2
    }
   },
   {
@@ -1824,8 +1824,8 @@
    "how": "PUT state without a pause while the server switches folder and starts again",
    "expected": "the last save answered 200 is the one in the old folder's file; none reaches the new one",
    "observed": {
-    "saves_answered_200": 7346,
-    "last_saved": 7346,
+    "saves_answered_200": 4696,
+    "last_saved": 4696,
     "answers": [
      "200",
      "409",
@@ -2023,10 +2023,10 @@
    "how": "12 s of writes while another process reads and saves the same note every 0 to 60 ms, at moments of its own",
    "expected": "none of the other program's saves lost",
    "observed": {
-    "their_saves": 338,
+    "their_saves": 356,
     "theirs_lost": 0,
-    "our_writes": 40,
-    "ours_overwritten_by_them": 0
+    "our_writes": 37,
+    "ours_overwritten_by_them": 1
    }
   },
   {
@@ -2038,8 +2038,8 @@
    "observed": {
     "kills": 40,
     "broken_notes": 0,
-    "lines_written": 1074,
-    "cut_off_with_a_temp_file": 15,
+    "lines_written": 633,
+    "cut_off_with_a_temp_file": 19,
     "temp_files_after_start": 0
    }
   },
@@ -2137,11 +2137,11 @@
    "ok": true,
    "method": "runtime",
    "how": "preview and write an adopt (real `shoebox` command, one Ableton project); the new note, LOG.md and the whole vault compared with the preview",
-   "expected": "the note, the project lines and the log entry are what was shown, and nothing else in the vault changed",
+   "expected": "the whole new note (but for its two times) and the log entry are what was shown, and nothing else in the vault changed",
    "observed": {
     "preview_wrote_nothing": true,
-    "lines_shown": 6,
-    "lines_written": 6,
+    "lines_shown": 33,
+    "lines_written": 33,
     "log_lines_shown": 2,
     "files_changed": 2,
     "same": true,
@@ -2620,22 +2620,22 @@
    "how": "wall time of `uv run python -m bounce.migrate` with BOUNCE_DATA on the sandbox copy (only new files)"
   },
   "m:startup.scan_s": {
-   "value": 0.1,
+   "value": 0.3,
    "unit": "s",
    "how": "wall time of `uv run python -m bounce.scan` with BOUNCE_DATA on the sandbox copy (only new files)"
   },
   "m:startup.analyze_s": {
-   "value": 0.8,
+   "value": 24.0,
    "unit": "s",
    "how": "wall time of `uv run python -m bounce.analyze` with BOUNCE_DATA on the sandbox copy (only new files)"
   },
   "m:startup.fingerprint_s": {
-   "value": 4.3,
+   "value": 7.3,
    "unit": "s",
    "how": "wall time of `uv run python -m bounce.fingerprint` with BOUNCE_DATA on the sandbox copy (only new files)"
   },
   "m:startup.embed_s": {
-   "value": 2.1,
+   "value": 14.4,
    "unit": "s",
    "how": "wall time of `uv run python -m bounce.embed` with BOUNCE_DATA on the sandbox copy (only new files)"
   },
@@ -2710,12 +2710,12 @@
    "how": "sandbox start \u2192 first 200 from /api/files"
   },
   "m:startup.total_s": {
-   "value": 7.6,
+   "value": 46.3,
    "unit": "s",
    "how": "sum of the step times + server ready"
   },
   "m:sandbox.port": {
-   "value": 65335,
+   "value": 58037,
    "unit": "port",
    "how": "the sandbox's free loopback port (never 8417)"
   },
@@ -2750,7 +2750,7 @@
    "how": "simultaneous PUT /api/state sent in one round"
   },
   "m:state.concurrent_put_errors": {
-   "value": 23,
+   "value": 21,
    "unit": "requests",
    "how": "of those, answers that were not 200 (varies by run)"
   },
@@ -2785,22 +2785,22 @@
    "how": "sequential GET /api/families after one warm-up"
   },
   "m:families.p50_ms": {
-   "value": 9.7,
+   "value": 17.0,
    "unit": "ms",
    "how": "client wall time, 50th percentile"
   },
   "m:families.p95_ms": {
-   "value": 10.1,
+   "value": 19.8,
    "unit": "ms",
    "how": "client wall time, 95th percentile"
   },
   "m:families.server_p50_ms": {
-   "value": 4.0,
+   "value": 7.0,
    "unit": "ms",
    "how": "the response's own `ms` field, 50th percentile"
   },
   "m:queue.p50_ms": {
-   "value": 17.6,
+   "value": 27.2,
    "unit": "ms",
    "how": "client wall time of GET /api/queue over 15 calls"
   },
@@ -2810,12 +2810,12 @@
    "how": "the tail percentile reported"
   },
   "m:search.cold_ms": {
-   "value": 1754,
+   "value": 3331,
    "unit": "ms",
    "how": "first new query: spawns the helper, loads CLAP, embeds, ranks"
   },
   "m:search.warm_p50_ms": {
-   "value": 12,
+   "value": 22,
    "unit": "ms",
    "how": "10 new queries through the running helper, 50th percentile"
   },
@@ -2825,17 +2825,17 @@
    "how": "warm queries timed"
   },
   "m:search.cached_ms": {
-   "value": 3,
+   "value": 5,
    "unit": "ms",
    "how": "a repeated query: text vector from the cache, no helper call"
   },
   "m:rss.helper_mb": {
-   "value": 583.8,
+   "value": 587.8,
    "unit": "MB",
    "how": "ps rss of the helper after the warm queries"
   },
   "m:rss.server_mb": {
-   "value": 63.8,
+   "value": 66.2,
    "unit": "MB",
    "how": "ps rss of the server after the warm queries"
   },
@@ -2895,7 +2895,7 @@
    "how": "routes with a POST or PUT in server.METHODS"
   },
   "m:verify.seconds": {
-   "value": 123.1,
+   "value": 244.6,
    "unit": "s",
    "how": "wall time of this verifier run"
   }
@@ -2906,6 +2906,6 @@
   "measure": 6,
   "failed": [],
   "total": 117,
-  "seconds": 123.1
+  "seconds": 244.6
  }
 }
